@@ -14,3 +14,4 @@ lib
 .vs
 /samples/benchmark/BenchmarkDotNet.Artifacts
 *.snupkg
+_site

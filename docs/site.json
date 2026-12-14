@@ -1,0 +1,53 @@
+{
+  // The documentation website: built by Net.Code.ADONet.Site from this folder, published by .github/workflows/pages.yml.
+  // Every Markdown page must be listed in a section or match an "unlisted" pattern; the build fails otherwise.
+  "title": "Net.Code.ADONet",
+  "description": "A small fluent API over ADO.NET for .NET: run SQL, bind parameters, map rows to your own types, without the DBNull noise. Not an ORM.",
+  "repository": "https://github.com/jhgbrt/yadal",
+  "branch": "master",
+  "siteUrl": "https://jhgbrt.github.io/yadal/",
+  "tabs": [
+    { "title": "Get started", "section": "start" },
+    { "title": "Guide", "section": "guide" },
+    { "title": "Reference", "section": "reference" },
+    { "title": "NuGet", "url": "https://www.nuget.org/packages/Net.Code.ADONet" },
+    { "title": "GitHub", "url": "https://github.com/jhgbrt/yadal" }
+  ],
+  "sections": [
+    {
+      "id": "start",
+      "title": "Get started",
+      "pages": [
+        { "path": "index.md", "title": "Overview" },
+        "INSTALL.md",
+        "QUICKSTART.md"
+      ]
+    },
+    {
+      "id": "guide",
+      "searchWeight": 1.3,
+      "title": "Guide",
+      "pages": [
+        { "path": "CONNECTIONS.md", "title": "Connections and lifetime" },
+        { "path": "COMMANDS.md", "title": "Commands and parameters" },
+        { "path": "READING.md", "title": "Reading results" },
+        { "path": "MAPPING.md", "title": "Mapping rows to types" },
+        { "path": "SOURCE_GENERATOR.md", "title": "Generated mappers and AOT" },
+        { "path": "CRUD.md", "title": "CRUD helpers" },
+        { "path": "TRANSACTIONS.md", "title": "Transactions" },
+        { "path": "PROVIDERS.md", "title": "Databases and providers" },
+        { "path": "SQL_SERVER.md", "title": "SQL Server extras" },
+        { "path": "LOGGING.md", "title": "Logging" }
+      ]
+    },
+    {
+      "id": "reference",
+      "searchWeight": 0.8,
+      "title": "Reference",
+      "pages": [
+        { "path": "RELEASE_NOTES.md", "title": "Release notes" },
+        { "path": "README.md", "title": "All pages" }
+      ]
+    }
+  ]
+}

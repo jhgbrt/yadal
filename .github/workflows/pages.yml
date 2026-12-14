@@ -1,0 +1,55 @@
+name: Pages
+
+# Builds the documentation site from docs/ with Net.Code.ADONet.Site and deploys it to GitHub Pages. The site build fails
+# on any broken link or missing page. Requires Settings > Pages > Source: GitHub Actions.
+on:
+  push:
+    branches:
+      - master
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Configure Pages
+        uses: actions/configure-pages@v6
+
+      - name: Setup .NET
+        uses: actions/setup-dotnet@v6
+        with:
+          global-json-file: global.json
+
+      - name: Check the examples in the documentation
+        run: dotnet test Net.Code.ADONet.Tests.Unit --configuration Release --filter "FullyQualifiedName~DocumentationSnippetTests"
+
+      - name: Build documentation
+        run: dotnet run --project Net.Code.ADONet.Site --configuration Release -- docs _site
+
+      - name: Upload site
+        uses: actions/upload-pages-artifact@v5
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+
+    steps:
+      - name: Deploy
+        id: deployment
+        uses: actions/deploy-pages@v5

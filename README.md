@@ -1,4 +1,5 @@
 [![CI](https://github.com/jhgbrt/yadal/actions/workflows/buildandtest.yml/badge.svg)](https://github.com/jhgbrt/yadal/actions/workflows/buildandtest.yml)
+[![Docs](https://github.com/jhgbrt/yadal/actions/workflows/pages.yml/badge.svg)](https://jhgbrt.github.io/yadal/)
 [![NuGet](https://img.shields.io/nuget/v/Net.Code.ADONet.svg)](https://www.nuget.org/packages/Net.Code.ADONet)
 [![Downloads](https://img.shields.io/nuget/dt/Net.Code.ADONet.svg)](https://www.nuget.org/packages/Net.Code.ADONet)
 
@@ -58,4 +59,5 @@ var products = db.Sql("SELECT Id, Name, Price FROM Product").AsEnumerable(Produc
 The reflection-based mapping (`AsEnumerable<T>()`, `WithParameters(object)`, the CRUD helpers) and the
 `dynamic` APIs are annotated as not trimming/AOT compatible; the generated mappers are.
 
-For more information and examples, see the [wiki](https://github.com/jhgbrt/yadal/wiki).
+Documentation: **[jhgbrt.github.io/yadal](https://jhgbrt.github.io/yadal/)**, with a [quickstart](https://jhgbrt.github.io/yadal/QUICKSTART.html),
+a guide to every part of the API and the [release notes](https://jhgbrt.github.io/yadal/RELEASE_NOTES.html).

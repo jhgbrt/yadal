@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{{title}}</title>
+  <meta name="description" content="{{description}}">
+  <meta property="og:title" content="{{title}}">
+  <meta property="og:description" content="{{description}}">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cellipse cx='16' cy='8' rx='10' ry='4' fill='none' stroke='%2373dca0' stroke-width='2.5'/%3E%3Cpath d='M6 8v16c0 2.2 4.5 4 10 4s10-1.8 10-4V8M6 16c0 2.2 4.5 4 10 4s10-1.8 10-4' fill='none' stroke='%2373dca0' stroke-width='2.5'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="{{root}}assets/site.css">
+  <script>document.documentElement.dataset.theme = localStorage.getItem("theme") || (matchMedia("(prefers-color-scheme: light)").matches ? "light" : "dark");</script>
+  <script src="{{root}}assets/site.js" defer></script>
+</head>
+<body class="{{body_class}}" data-root="{{root}}">
+  <a class="skip" href="#content">Skip to content</a>
+  <header class="site-header">
+    <button type="button" class="menu" aria-label="Show navigation" aria-expanded="false" aria-controls="sidebar-panel"><span></span></button>
+    <a class="brand" href="{{root}}"><span class="mark" aria-hidden="true"></span>{{site_title}}</a>
+    <nav class="tabs" aria-label="Site">{{tabs}}</nav>
+    <div class="tools">
+      <button type="button" class="search-open" aria-label="Search" aria-keyshortcuts="/"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><span>Search</span><kbd>/</kbd></button>
+      <button type="button" class="theme-toggle" aria-label="Switch between light and dark"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a9 9 0 1 0 9 9 7 7 0 0 1-9-9Z"/></svg></button>
+    </div>
+  </header>
+
+  <div class="frame">
+    <aside class="sidebar-panel" id="sidebar-panel">{{sidebar}}</aside>
+    <main id="content" class="content">
+      <article class="prose">
+        {{breadcrumb}}
+        {{content}}
+      </article>
+      {{pager}}
+      <footer class="page-footer">
+        <span>{{edit}}</span>
+        <span>Net.Code.ADONet is MIT licensed · <a href="{{repository}}">Source on GitHub</a></span>
+      </footer>
+    </main>
+    <aside class="toc-panel">{{toc}}</aside>
+  </div>
+
+  <dialog class="search" aria-label="Search the documentation">
+    <form method="dialog" class="search-box">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+      <input type="search" placeholder="Search the documentation" aria-label="Search" autocomplete="off" spellcheck="false">
+      <kbd>Esc</kbd>
+    </form>
+    <ol class="search-results" role="listbox"></ol>
+    <p class="search-empty" hidden>No pages match. Try a shorter word, such as "parameter" or "mapping".</p>
+  </dialog>
+</body>
+</html>
