@@ -118,7 +118,8 @@ internal static class QueryFactory<T>
 
     static readonly ConcurrentDictionary<MappingConvention, Query> cache = new();
 
-    internal static Query Get(MappingConvention convention) => cache.GetOrAdd(convention, Create);
+    internal static Query Get(MappingConvention convention) => cache.GetOrAddBounded(convention, Create);
+    internal static int CacheCount => cache.Count;
     private static Query Create(MappingConvention convention)
     {
         var insertColumns = string.Join(", ", InsertProperties.Select(p => p.GetColumnName(convention)));

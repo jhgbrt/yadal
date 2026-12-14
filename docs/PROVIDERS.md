@@ -25,7 +25,7 @@ Net.Code.ADONet talks to the database through its ADO.NET provider, so it works 
 
 The convention converts a name at each capital letter: `OrderDate` becomes `ORDER_DATE` for Oracle and `order_date` for PostgreSQL. Reading back, a column is first matched exactly, then ignoring case, so `ORDER_DATE` and `order_date` both find `OrderDate`.
 
-A run of capitals counts as separate words: `OrderID` becomes `ORDER_I_D`. Name such properties `OrderId`, or use `[Column("ORDER_ID")]`.
+A run of capitals is one word: `OrderID` becomes `ORDER_ID`, and `XMLData` becomes `XML_DATA`. (Before 7.2 it became `ORDER_I_D`; columns named that way are still found, through `FromDb`.)
 
 In your own SQL, the convention plays no part in the names you write; it only applies when a column in the result is matched to a property. With PostgreSQL, `SELECT order_date FROM ...` fills `OrderDate`.
 
@@ -66,6 +66,8 @@ Console.WriteLine(db.Count<Note>()); // 1
 record Note(string Text);
 ```
 
-`ToDb` maps a .NET name to a database name. `FromDb` is part of the convention but not used for reading: columns are matched to properties through `ToDb`. `Escape` is the parameter prefix.
+`ToDb` maps a .NET name to a database name. `FromDb` maps a column name back to a .NET name; it is used when a column matches no property through `ToDb`. `Escape` is the parameter prefix.
+
+Create a configuration once and reuse it, for example in a static field. Conventions are compared by their delegates, so a new configuration with new lambdas for every `Db` defeats the caches the library keeps per convention.
 
 A configuration with a command hook does not use `DbBatch` for the CRUD helpers; see [batching](CRUD.md#batching).

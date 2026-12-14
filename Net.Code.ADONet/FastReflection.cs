@@ -51,24 +51,25 @@ internal sealed class FastReflection<T>
     private static readonly Type Type = typeof(FastReflection<T>);
     public static FastReflection<T> Instance = new();
     public IReadOnlyDictionary<string, Action<T, object?>> GetSettersForType(MappingConvention convention)
-        => _setters.GetOrAdd(
+        => _setters.GetOrAddBounded(
             (typeof(T), convention),
-            d => d.type.GetProperties().Where(TypeExtensions.IsWritable)
+            d => d.Item1.GetProperties().Where(TypeExtensions.IsWritable)
             .ToDictionary(p => p.GetColumnName(convention), GetSetDelegate)
         );
     private readonly ConcurrentDictionary<(Type type, MappingConvention convention), IReadOnlyDictionary<string, Action<T, object?>>> _setters = new();
+    internal int SetterCacheCount => _setters.Count;
 
     /// <summary>
     /// Same as <see cref="GetSettersForType"/>, but keyed case-insensitively. When two properties map to column
     /// names that differ only in case, the first one wins; look up exact matches with GetSettersForType first.
     /// </summary>
     public IReadOnlyDictionary<string, Action<T, object?>> GetSettersForTypeIgnoreCase(MappingConvention convention)
-        => _settersIgnoreCase.GetOrAdd(
+        => _settersIgnoreCase.GetOrAddBounded(
             (typeof(T), convention),
             key =>
             {
                 var result = new Dictionary<string, Action<T, object?>>(StringComparer.OrdinalIgnoreCase);
-                foreach (var setter in GetSettersForType(key.convention))
+                foreach (var setter in GetSettersForType(key.Item2))
                     result.TryAdd(setter.Key, setter.Value);
                 return result;
             });

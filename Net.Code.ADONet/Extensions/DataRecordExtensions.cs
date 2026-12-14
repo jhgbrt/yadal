@@ -15,14 +15,20 @@ internal static class DataRecordExtensions
             var convention = config.MappingConvention;
             var setters = FastReflection<T>.Instance.GetSettersForType(convention);
             var settersIgnoreCase = FastReflection<T>.Instance.GetSettersForTypeIgnoreCase(convention);
+            // last resort: compare .NET names, with the convention's FromDb applied to both sides
+            var settersByName = new Dictionary<string, Action<T, object?>>(StringComparer.OrdinalIgnoreCase);
+            foreach (var s in setters)
+                settersByName.TryAdd(convention.FromDb(s.Key), s.Value);
 
             var list = new List<Setter<T>>(reader.FieldCount);
             for (var i = 0; i < reader.FieldCount; i++)
             {
                 var columnName = reader.GetName(i);
                 // exact match first; then case-insensitive, like the record constructor path
-                // (IDataRecord.GetOrdinal) and the source generated mappers
-                if (setters.TryGetValue(columnName, out var setter) || settersIgnoreCase.TryGetValue(columnName, out setter))
+                // and the source generated mappers; then by .NET name through FromDb
+                if (setters.TryGetValue(columnName, out var setter)
+                    || settersIgnoreCase.TryGetValue(columnName, out setter)
+                    || settersByName.TryGetValue(convention.FromDb(columnName), out setter))
                 {
                     list.Add(new(i, setter));
                 }
@@ -53,7 +59,14 @@ internal static class DataRecordExtensions
                     foreach (var setter in setterMap)
                     {
                         var val = DBNullHelper.FromDb(record.GetValue(setter.FieldIndex));
-                        setter.SetValue(item, val);
+                        try
+                        {
+                            setter.SetValue(item, val);
+                        }
+                        catch (NullReferenceException) when (val is null)
+                        {
+                            throw NullMapping.NotNullable(record.GetName(setter.FieldIndex), type);
+                        }
                     }
                     return item;
                 };
@@ -61,18 +74,52 @@ internal static class DataRecordExtensions
             else
             {
                 // resolve column ordinals and per-parameter converters once, not for every row
-                var ordinals = properties.Select(p => reader.GetOrdinal(p.GetColumnName(config.MappingConvention))).ToArray();
-                var converters = constructor.GetParameters().Select(p => CreateConverter(p.ParameterType)).ToArray();
+                var ordinals = properties.Select(p => reader.GetColumnOrdinal(p, type, config.MappingConvention)).ToArray();
+                var parameters = constructor.GetParameters();
+                var converters = parameters.Select(p => CreateConverter(p.ParameterType)).ToArray();
+                // a NULL for a non-nullable value type parameter is an error, as it is for a property setter
+                var notNullable = parameters.Select(p => p.ParameterType.IsValueType && Nullable.GetUnderlyingType(p.ParameterType) is null).ToArray();
                 return record =>
                 {
                     var values = new object?[ordinals.Length];
                     for (var i = 0; i < ordinals.Length; i++)
                     {
-                        values[i] = converters[i](DBNullHelper.FromDb(record.GetValue(ordinals[i])));
+                        var value = DBNullHelper.FromDb(record.GetValue(ordinals[i]));
+                        if (value is null && notNullable[i])
+                            throw NullMapping.NotNullable(record.GetName(ordinals[i]), type);
+                        values[i] = converters[i](value);
                     }
                     return (T)constructor.Invoke(values);
                 };
             }
+        }
+    }
+
+    extension(IDataRecord reader)
+    {
+        // The column for a constructor parameter: by the name the mapping convention gives the property
+        // (the provider's GetOrdinal falls back to a case-insensitive match), else by comparing the
+        // .NET names that the convention's FromDb gives the columns.
+        private int GetColumnOrdinal(PropertyInfo property, Type type, MappingConvention convention)
+        {
+            var columnName = property.GetColumnName(convention);
+            foreach (var comparison in (StringComparison[])[StringComparison.Ordinal, StringComparison.OrdinalIgnoreCase])
+            {
+                for (var i = 0; i < reader.FieldCount; i++)
+                {
+                    if (string.Equals(reader.GetName(i), columnName, comparison))
+                        return i;
+                }
+            }
+            var name = convention.FromDb(columnName);
+            for (var i = 0; i < reader.FieldCount; i++)
+            {
+                if (string.Equals(convention.FromDb(reader.GetName(i)), name, StringComparison.OrdinalIgnoreCase))
+                    return i;
+            }
+            throw new InvalidOperationException(
+                $"Cannot map to {type}: the result has no column '{columnName}' for the constructor parameter '{property.Name}'. "
+                + "Every parameter of the constructor needs a column; alias the column in the query, or map to a class with settable properties.");
         }
     }
 
@@ -87,8 +134,8 @@ internal static class DataRecordExtensions
     private static Func<object?, object?> CreateConverter(Type type)
         => (Func<object?, object?>)CreateConverterMethod.MakeGenericMethod(type).Invoke(null, null)!;
 
-    // - null (DBNull) is passed through unchanged, as before: ConstructorInfo.Invoke turns it into
-    //   default(T) for non-nullable value type parameters and null otherwise.
+    // - null (DBNull) is passed through unchanged; the mapper has already rejected it for
+    //   non-nullable value type parameters.
     // - values already assignable to the parameter type are passed through as-is (e.g. a Guid for
     //   an object parameter, a byte[] for an IEnumerable<byte> parameter).
     // - anything else is converted with the same semantics as the property setter path.

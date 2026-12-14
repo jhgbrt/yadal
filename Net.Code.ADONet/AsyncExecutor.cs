@@ -1,4 +1,4 @@
-﻿using System.Threading;
+using System.Threading;
 
 using Microsoft.Extensions.Logging;
 
@@ -6,7 +6,7 @@ namespace Net.Code.ADONet;
 
 public partial class CommandBuilder
 {
-    private record struct AsyncExecutor(DbCommand Command, ILogger logger)
+    private record struct AsyncExecutor(DbCommand Command, ILogger logger, bool logParameterValues)
     {
         /// <summary>
         /// executes the query as a datareader
@@ -37,7 +37,7 @@ public partial class CommandBuilder
 
         private async Task<DbCommand> PrepareAsync(CancellationToken cancellationToken)
         {
-            Logger.LogCommand(logger, Command);
+            Logger.LogCommand(logger, Command, logParameterValues);
             var connection = Command.Connection ?? throw new InvalidOperationException("The command has no connection");
             if (connection.State == ConnectionState.Closed)
                 await connection.OpenAsync(cancellationToken).ConfigureAwait(false);

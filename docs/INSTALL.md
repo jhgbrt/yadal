@@ -10,14 +10,14 @@ dotnet add package Net.Code.ADONet
 
 ```xml tab="PackageReference"
 <ItemGroup>
-  <PackageReference Include="Net.Code.ADONet" Version="7.1.0" />
+  <PackageReference Include="Net.Code.ADONet" Version="7.2.0" />
 </ItemGroup>
 ```
 
 ```xml tab="Central package management"
 <!-- Directory.Packages.props -->
 <ItemGroup>
-  <PackageVersion Include="Net.Code.ADONet" Version="7.1.0" />
+  <PackageVersion Include="Net.Code.ADONet" Version="7.2.0" />
 </ItemGroup>
 
 <!-- In the project file -->

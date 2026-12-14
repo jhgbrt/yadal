@@ -26,7 +26,30 @@ Console.WriteLine(db.Sql("SELECT Balance FROM Account WHERE Id = 1").AsScalar<in
 
 Use `await db.Connection.BeginTransactionAsync()` in async code, after `await db.ConnectAsync()` so the connection is opened asynchronously.
 
-**SQL Server requires every command on the connection to carry the transaction.** A command without it fails with "ExecuteNonQuery requires the command to have a transaction". The [CRUD helpers](CRUD.md) take no transaction, so with SQL Server, run them in a `TransactionScope` instead. `BulkCopy` takes the transaction as an argument; see [SQL Server extras](SQL_SERVER.md#bulk-copy). PostgreSQL (Npgsql) and SQLite run every command on the connection in its transaction, with or without `InTransaction`.
+The [CRUD helpers](CRUD.md) take the transaction as an argument:
+
+```csharp
+using System.ComponentModel.DataAnnotations;
+using Microsoft.Data.Sqlite;
+using Net.Code.ADONet;
+
+await using var db = new Db("Data Source=:memory:", SqliteFactory.Instance);
+await db.Sql("CREATE TABLE Item (Id INTEGER PRIMARY KEY, Name TEXT)").AsNonQueryAsync();
+
+await db.ConnectAsync();
+await using (var transaction = await db.Connection.BeginTransactionAsync())
+{
+    await db.InsertAsync([new Item(1, "a"), new Item(2, "b")], transaction, CancellationToken.None);
+    Console.WriteLine(await db.CountAsync<Item>(transaction, CancellationToken.None)); // 2
+    await transaction.RollbackAsync();
+}
+
+Console.WriteLine(await db.CountAsync<Item>()); // 0
+
+record Item([property: Key] int Id, string Name);
+```
+
+**SQL Server requires every command on the connection to carry the transaction.** A command without it fails with "ExecuteNonQuery requires the command to have a transaction". So pass the transaction to every command and helper, including `BulkCopy` (see [SQL Server extras](SQL_SERVER.md#bulk-copy)). PostgreSQL (Npgsql) and SQLite run every command on the connection in its transaction, with or without it.
 
 ## TransactionScope
 

@@ -79,6 +79,16 @@ namespace Net.Code.ADONet.Tests.Unit.Extensions
             const string pascalCase = "SomeSentenceBlah";
             Assert.Equal("SOME_SENTENCE_BLAH", pascalCase.ToUpperWithUnderscores());
         }
+        [Theory]
+        [InlineData("OrderID", "ORDER_ID")]
+        [InlineData("XMLParser", "XML_PARSER")]
+        [InlineData("Address2Line", "ADDRESS2_LINE")]
+        [InlineData("Id", "ID")]
+        [InlineData("ID", "ID")]
+        [InlineData("A", "A")]
+        [InlineData("", "")]
+        public void ToUpperWithUnderscores_KeepsRunsOfCapitalsTogether(string name, string expected)
+            => Assert.Equal(expected, name.ToUpperWithUnderscores());
         [Fact]
         public void PascalCaseToLowerWithUnderscores()
         {

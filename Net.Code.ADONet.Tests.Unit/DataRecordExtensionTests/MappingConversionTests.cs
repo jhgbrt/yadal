@@ -1,4 +1,4 @@
-#nullable enable
+﻿#nullable enable
 using System;
 using System.Collections.Generic;
 using System.Data;
@@ -177,14 +177,23 @@ namespace Net.Code.ADONet.Tests.Unit.DataRecordExtensionTests
         }
 
         [Fact]
-        public void Record_WithDbNullForNonNullableValueTypeParameters_MapsToDefault()
+        public void Record_WithDbNullForNonNullableValueTypeParameter_Throws_LikeAPropertySetter()
+        {
+            // until 7.1, the constructor path silently passed default(T); the setter path threw
+            var table = CreateTable(("Id", typeof(int)), ("Count", typeof(long)), ("Kind", typeof(long)), ("Key", typeof(Guid)), ("Name", typeof(string)));
+            table.Rows.Add(1, DBNull.Value, 0L, Guid.Empty, "x");
+
+            var e = Assert.Throws<NullReferenceException>(() => MapAll<NonNullableRecord>(table).Single());
+            Assert.Contains("'Count'", e.Message);
+        }
+
+        [Fact]
+        public void Record_WithDbNullForReferenceTypeParameter_MapsToNull()
         {
             var table = CreateTable(("Id", typeof(int)), ("Count", typeof(long)), ("Kind", typeof(long)), ("Key", typeof(Guid)), ("Name", typeof(string)));
-            table.Rows.Add(1, DBNull.Value, DBNull.Value, DBNull.Value, DBNull.Value);
+            table.Rows.Add(1, 0L, 0L, Guid.Empty, DBNull.Value);
 
-            var result = MapAll<NonNullableRecord>(table).Single();
-
-            Assert.Equal(new NonNullableRecord(1, 0, default, Guid.Empty, null), result);
+            Assert.Null(MapAll<NonNullableRecord>(table).Single().Name);
         }
 
         private class TableCommand : FakeCommand

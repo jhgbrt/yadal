@@ -1,4 +1,4 @@
-﻿using System.Threading;
+using System.Threading;
 
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Abstractions;
@@ -100,6 +100,12 @@ public class Db : IDb
     }
 #endif
 
+    /// <summary>
+    /// Whether commands log the values of their parameters, at Trace level. Off by default: only the parameter
+    /// names are logged, because values can be passwords or personal data. Turn it on for debugging only.
+    /// </summary>
+    public bool LogParameterValues { get; set; }
+
     public void Connect()
     {
         if (_connection.State != ConnectionState.Open)
@@ -167,7 +173,7 @@ public class Db : IDb
         // the connection is opened (synchronously or asynchronously) when the command is executed
         var cmd = _connection.CreateCommand();
         Config.PrepareCommand(cmd);
-        return new CommandBuilder(cmd, Config, _logger).OfType(commandType).WithCommandText(command);
+        return new CommandBuilder(cmd, Config, _logger) { LogParameterValues = LogParameterValues }.OfType(commandType).WithCommandText(command);
     }
 
     /// <summary>
@@ -181,7 +187,7 @@ public class Db : IDb
     /// provider supports it (one round trip per <paramref name="batchSize"/> statements); otherwise reuses
     /// a single command.
     /// </summary>
-    internal void ExecuteForEach(string sql, IEnumerable<IEnumerable<(string name, object? value)>> parameterSets, int batchSize = DefaultBatchSize)
+    internal void ExecuteForEach(string sql, IEnumerable<IEnumerable<(string name, object? value)>> parameterSets, DbTransaction? transaction = null, int batchSize = DefaultBatchSize)
     {
 #if NET8_0_OR_GREATER
         if (CanCreateBatch)
@@ -189,13 +195,15 @@ public class Db : IDb
             Connect();
             foreach (var chunk in parameterSets.Chunk(batchSize))
             {
-                using var batch = CreateBatch(sql, chunk);
+                using var batch = CreateBatch(sql, chunk, transaction);
                 batch.ExecuteNonQuery();
             }
             return;
         }
 #endif
         using var commandBuilder = Sql(sql);
+        if (transaction is not null)
+            commandBuilder.InTransaction(transaction);
         foreach (var parameters in parameterSets)
         {
             foreach (var (name, value) in parameters)
@@ -205,7 +213,7 @@ public class Db : IDb
     }
 
     /// <inheritdoc cref="ExecuteForEach"/>
-    internal async Task ExecuteForEachAsync(string sql, IEnumerable<IEnumerable<(string name, object? value)>> parameterSets, CancellationToken cancellationToken, int batchSize = DefaultBatchSize)
+    internal async Task ExecuteForEachAsync(string sql, IEnumerable<IEnumerable<(string name, object? value)>> parameterSets, DbTransaction? transaction, CancellationToken cancellationToken, int batchSize = DefaultBatchSize)
     {
 #if NET8_0_OR_GREATER
         if (CanCreateBatch)
@@ -213,7 +221,7 @@ public class Db : IDb
             await ConnectAsync(cancellationToken).ConfigureAwait(false);
             foreach (var chunk in parameterSets.Chunk(batchSize))
             {
-                var batch = CreateBatch(sql, chunk);
+                var batch = CreateBatch(sql, chunk, transaction);
                 await using var _ = batch.ConfigureAwait(false);
                 await batch.ExecuteNonQueryAsync(cancellationToken).ConfigureAwait(false);
             }
@@ -221,6 +229,8 @@ public class Db : IDb
         }
 #endif
         using var commandBuilder = Sql(sql);
+        if (transaction is not null)
+            commandBuilder.InTransaction(transaction);
         foreach (var parameters in parameterSets)
         {
             foreach (var (name, value) in parameters)
@@ -234,9 +244,10 @@ public class Db : IDb
 #if NET8_0_OR_GREATER
     private bool CanCreateBatch => Config.HasNoCommandPreparation && _connection.CanCreateBatch;
 
-    private DbBatch CreateBatch(string sql, IEnumerable<IEnumerable<(string name, object? value)>> parameterSets)
+    private DbBatch CreateBatch(string sql, IEnumerable<IEnumerable<(string name, object? value)>> parameterSets, DbTransaction? transaction)
     {
         var batch = _connection.CreateBatch();
+        batch.Transaction = transaction;
         DbCommand? parameterFactory = null;
         try
         {

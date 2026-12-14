@@ -47,6 +47,8 @@ By default a property `UnitPrice` reads the column `UnitPrice`. Set `ColumnNamin
 | `NamingConvention.lowercase` | `unit_price` | PostgreSQL |
 | `NamingConvention.UPPERCASE` | `UNIT_PRICE` | Oracle, DB2 |
 
+A run of capitals is one word: `OrderID` reads `ORDER_ID` with `UPPERCASE`.
+
 ```csharp fragment
 [MapFromDataRecord(ColumnNamingConvention = NamingConvention.UPPERCASE)]
 public partial record Product(int Id, string Name, decimal UnitPrice);
@@ -56,7 +58,7 @@ Providers look up column names ignoring case when there is no exact match, so on
 
 ## Supported property types
 
-`string`, `bool`, `byte`, `short`, `int`, `long`, `float`, `double`, `decimal`, `char`, `Guid`, `DateTime`, `DateTimeOffset`, `DateOnly`, `TimeOnly`, `TimeSpan`, `byte[]` and enums, and the nullable forms of each. A nullable property reads `NULL` as `null`; a non-nullable one throws on `NULL`.
+`string`, `bool`, `byte`, `short`, `int`, `long`, `float`, `double`, `decimal`, `char`, `Guid`, `DateTime`, `DateTimeOffset`, `DateOnly`, `TimeOnly`, `TimeSpan`, `byte[]` and enums, and the nullable forms of each. A nullable property reads `NULL` as `null`. A non-nullable value type throws a `NullReferenceException` that names the column, like the [reflection-based mapping](MAPPING.md#values); a non-nullable `string` or `byte[]` leaves it to the provider, which throws.
 
 A property of any other type is reported as error `ADONET001`, and no mapper is generated for that type.
 

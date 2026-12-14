@@ -41,7 +41,7 @@ public static class ConvertTo<T>
 
     private static T? ConvertRefType(object? value) => IsNull(value) ? default : ConvertPrivate(value!);
 
-    private static T ConvertValueType(object? value) => IsNull(value) ? throw new NullReferenceException("Value is DbNull") : ConvertPrivate(value!);
+    private static T ConvertValueType(object? value) => IsNull(value) ? throw new NullReferenceException($"Value is DbNull (NULL), which cannot be converted to the non-nullable value type {typeof(T).Name}. Use {typeof(T).Name}? instead.") : ConvertPrivate(value!);
 
     private static T ConvertPrivate(object value) => value switch
     {

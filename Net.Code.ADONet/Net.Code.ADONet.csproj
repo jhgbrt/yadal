@@ -1,4 +1,4 @@
-﻿<?xml version="1.0" encoding="utf-8"?>
+<?xml version="1.0" encoding="utf-8"?>
 <Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup>
     <TargetFrameworks>netstandard2.1;net8.0</TargetFrameworks>
@@ -13,6 +13,20 @@
     <RepositoryUrl>https://github.com/jhgbrt/yadal</RepositoryUrl>
     <PackageTags>ado.net</PackageTags>
     <PackageReleaseNotes>
+7.2.0
+Binary compatible with 7.1.0 (verified with package validation). Full notes: https://jhgbrt.github.io/yadal/RELEASE_NOTES.html
+New:
+- CRUD helpers (Insert, Update, Delete, SelectOne, SelectAll, Count and their async forms) take a DbTransaction. SqlClient requires it on every command while a transaction is active.
+- Db.LogParameterValues: parameter values are only logged when it is set.
+Changed:
+- A NULL for a non-nullable value type throws NullReferenceException naming the column, for records and generated mappers too. Records silently got default(T); generated mappers threw the provider's exception.
+- Names with a run of capitals map as one word: OrderID is ORDER_ID (was ORDER_I_D) for Oracle, DB2 and PostgreSQL, also in generated mappers. Columns named the old way are still found, through MappingConvention.FromDb, which is now used.
+- Parameter values are no longer logged by default; set Db.LogParameterValues to log them.
+- A missing column for a record constructor parameter throws InvalidOperationException naming the column (was the provider's exception).
+- Caches kept per mapping convention are bounded, so conventions built from new lambdas for every Db no longer grow memory.
+Fixed:
+- BulkCopyAsync ignored its cancellation token while opening the connection.
+
 7.1.0
 Binary compatible with 7.0.0 (verified with package validation).
 New:
@@ -51,12 +65,12 @@ Fixed:
 - Patched vulnerable transitive dependencies (System.Security.Cryptography.Pkcs, Microsoft.Bcl.Memory).
     </PackageReleaseNotes>
     <PackageReadmeFile>README.md</PackageReadmeFile>
-    <Version>7.1.0</Version>
-    <AssemblyVersion>7.1.0</AssemblyVersion>
-    <FileVersion>7.1.0</FileVersion>
+    <Version>7.2.0</Version>
+    <AssemblyVersion>7.2.0</AssemblyVersion>
+    <FileVersion>7.2.0</FileVersion>
     <!-- fail the pack on binary breaking changes compared to the last published version -->
     <EnablePackageValidation>true</EnablePackageValidation>
-    <PackageValidationBaselineVersion>7.0.0</PackageValidationBaselineVersion>
+    <PackageValidationBaselineVersion>7.1.0</PackageValidationBaselineVersion>
     <LangVersion>preview</LangVersion>
     <Nullable>enable</Nullable>
     <PublishRepositoryUrl>true</PublishRepositoryUrl>

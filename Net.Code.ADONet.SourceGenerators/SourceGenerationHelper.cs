@@ -1,4 +1,4 @@
-﻿using Microsoft.CodeAnalysis;
+using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
 using Microsoft.CodeAnalysis.Operations;
@@ -38,7 +38,7 @@ namespace Net.Code.ADONet.SourceGenerators
             {
                 builder.Write($"return new {mapper.Name} (");
 
-                builder.Write(string.Join(",", mapper.Properties.Select(GetValueExpression)));
+                builder.Write(string.Join(",", mapper.Properties.Select(p => GetValueExpression(p, mapper))));
 
                 builder.WriteLine(");");
 
@@ -50,13 +50,20 @@ namespace Net.Code.ADONet.SourceGenerators
 
                 foreach (var p in mapper.Properties)
                 {
-                    builder.WriteLine($"{p.Name} = {GetValueExpression(p)},");
+                    builder.WriteLine($"{p.Name} = {GetValueExpression(p, mapper)},");
                 }
                 builder.WriteClosingBracket(true);
             }
 
-            builder.WriteClosingBracket()
-                .WriteClosingBracket();
+            builder.WriteClosingBracket();
+
+            if (mapper.Properties.Any(p => p.IsValueType && !p.Nullable))
+            {
+                // the same exception, with the same message, as the reflection-based mapping
+                builder.WriteLine($"private static System.NullReferenceException NullValue(IDataRecord record, int ordinal) => new(\"Column '\" + record.GetName(ordinal) + \"' is NULL, but the {mapper.Name} member it maps to is a non-nullable value type. Make that member nullable (e.g. int?), or filter or replace NULL in the query.\");");
+            }
+
+            builder.WriteClosingBracket();
 
             return new(builder.ToString(), $"{mapper.Namespace??"global"}.{mapper.Name}MapFromDataRecordExtension.g.cs");
 
@@ -64,15 +71,18 @@ namespace Net.Code.ADONet.SourceGenerators
 
         private static string OrdinalVariable(PropertyInfo property) => $"__ordinal_{property.Name}";
 
-        // Nullable value types (int?) and annotated nullable reference types (string?)
-        // map DBNull to null; non-nullable properties read the value directly.
-        private static string GetValueExpression(PropertyInfo property)
+        // Nullable value types (int?) and annotated nullable reference types (string?) map DBNull to null.
+        // Non-nullable value types throw the same exception as the reflection-based mapping on DBNull;
+        // non-nullable reference types read the value directly (the provider throws on DBNull).
+        private static string GetValueExpression(PropertyInfo property, MapperInfo mapper)
         {
             var ordinal = OrdinalVariable(property);
             var getValue = $"record.{property.Getter}({ordinal})";
-            return property.Nullable
-                ? $"record.IsDBNull({ordinal}) ? null : {getValue}"
-                : getValue;
+            if (property.Nullable)
+                return $"record.IsDBNull({ordinal}) ? null : {getValue}";
+            if (property.IsValueType)
+                return $"record.IsDBNull({ordinal}) ? throw NullValue(record, {ordinal}) : {getValue}";
+            return getValue;
         }
     }
 
@@ -93,6 +103,7 @@ namespace Net.Code.ADONet.SourceGenerators
         /// </summary>
         public string? Getter { get; } = GetGetter(UnwrapNullable(symbol.Type));
         public bool Nullable { get; } = symbol.Type.NullableAnnotation is NullableAnnotation.Annotated;
+        public bool IsValueType { get; } = symbol.Type.IsValueType;
         public Location? Location { get; } = symbol.Locations.FirstOrDefault();
 
         private static ITypeSymbol UnwrapNullable(ITypeSymbol type) => type switch
@@ -191,22 +202,24 @@ internal static class StringExtensions
 
     public static string ToUpperWithUnderscores(this string source) => string.Join("_", SplitUpperCase(source).Select(s => s.ToUpperInvariant()));
     public static string ToLowerWithUnderscores(this string source) => string.Join("_", SplitUpperCase(source).Select(s => s.ToLowerInvariant()));
+    // Splits at each word start: an upper case letter after a lower case letter or a digit ("OrderDate"
+    // -> "Order", "Date"), or the last capital of a run that is followed by a lower case letter
+    // ("XMLParser" -> "XML", "Parser"). A run of capitals is one word: "OrderID" -> "Order", "ID".
     private static IEnumerable<string> SplitUpperCase(string source)
     {
         var wordStart = 0;
-        var letters = source.ToCharArray();
-        var previous = char.MinValue;
-        for (var i = 1; i < letters.Length; i++)
+        for (var i = 1; i < source.Length; i++)
         {
-            if (char.IsUpper(letters[i]) && !char.IsWhiteSpace(previous))
+            var previous = source[i - 1];
+            var startsWord = char.IsUpper(source[i])
+                && (char.IsLower(previous) || char.IsDigit(previous)
+                    || (char.IsUpper(previous) && i + 1 < source.Length && char.IsLower(source[i + 1])));
+            if (startsWord)
             {
-                yield return new string(letters, wordStart, i - wordStart);
+                yield return source.Substring(wordStart, i - wordStart);
                 wordStart = i;
             }
-
-            previous = letters[i];
         }
-
-        yield return new string(letters, wordStart, letters.Length - wordStart);
+        yield return source.Substring(wordStart);
     }
 }

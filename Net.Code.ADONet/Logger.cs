@@ -21,14 +21,15 @@ public static partial class Logger
     [Obsolete("This is no longer used, pas an ILogger to the Db constructor instead", true)]
     public static Action<string>? Log = null;
 
-    internal static void LogCommand(ILogger logger, IDbCommand command)
+    internal static void LogCommand(ILogger logger, IDbCommand command, bool includeValues = false)
     {
         if (logger.IsEnabled(LogLevel.Trace))
         {
             LogQuery(logger, LogLevel.Trace, command.CommandText);
 
+            // values can be sensitive (passwords, personal data): only logged when asked for
             var kv = from p in command.Parameters.OfType<DbParameter>()
-                     select $"{p.ParameterName}: \"{p.Value}\"";
+                     select includeValues ? $"{p.ParameterName}: \"{p.Value}\"" : $"{p.ParameterName}: ?";
             LogParameters(logger, LogLevel.Trace, $"{{ {string.Join(",", kv)} }}");
         }
 

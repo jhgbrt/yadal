@@ -315,7 +315,12 @@ public partial class CommandBuilder(DbCommand command, DbConfig config, ILogger?
     [RequiresDynamicCode(Trimming.DynamicCodeMessage)]
     public T Single<T>() => AsEnumerable<T>().Single();
 
-    private Executor Execute => new(Command, logger ?? NullLogger.Instance);
+    private Executor Execute => new(Command, logger ?? NullLogger.Instance, LogParameterValues);
+
+    /// <summary>
+    /// Whether the parameter values are logged (at Trace level), or only their names. Set from <see cref="Db.LogParameterValues"/>.
+    /// </summary>
+    internal bool LogParameterValues { get; set; }
 
     /// <summary>
     /// Executes the command as a statement, returning the number of rows affected asynchronously
@@ -443,5 +448,5 @@ public partial class CommandBuilder(DbCommand command, DbConfig config, ILogger?
 
     public void Dispose() => Command.Dispose();
 
-    private AsyncExecutor ExecuteAsync => new(Command, logger ?? NullLogger.Instance);
+    private AsyncExecutor ExecuteAsync => new(Command, logger ?? NullLogger.Instance, LogParameterValues);
 }

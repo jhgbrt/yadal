@@ -88,7 +88,7 @@ public static class DbExtensions
         [RequiresDynamicCode(Trimming.DynamicCodeMessage)]
         public async ValueTask BulkCopyAsync<T>(IEnumerable<T> items, SqlTransaction? transaction, CancellationToken cancellationToken = default)
         {
-            await db.ConnectAsync().ConfigureAwait(false);
+            await (db is Db concrete ? concrete.ConnectAsync(cancellationToken) : db.ConnectAsync()).ConfigureAwait(false);
             using var bcp = GetBulkCopy<T>(db, GetSqlConnection(db.Connection), transaction);
             var datareader = items.AsDataReader();
             await using var _ = datareader.ConfigureAwait(false);

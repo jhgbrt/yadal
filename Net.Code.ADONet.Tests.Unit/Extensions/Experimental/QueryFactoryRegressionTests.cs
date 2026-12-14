@@ -150,7 +150,7 @@ namespace Net.Code.ADONet.Tests.Unit.Extensions.Experimental
             for (int i = 0; i < n; i++)
             {
                 Assert.Equal($"SELECT p{i}_Id, p{i}_Name FROM p{i}_ConcurrencyEntity", results[i].SelectAll);
-                Assert.Same(results[i], QueryFactory<ConcurrencyEntity>.Get(conventions[i]));
+                Assert.Equal(results[i], QueryFactory<ConcurrencyEntity>.Get(conventions[i])); // equal, not necessarily cached: the cache is bounded
             }
         }
     }

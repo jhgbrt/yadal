@@ -2,6 +2,28 @@
 
 Net.Code.ADONet follows semantic versioning: a minor or patch version does not break code that compiles against an earlier version with the same major number. Since 7.0, every package is checked against the previous release for binary compatibility.
 
+## 7.2.0
+
+Binary compatible with 7.1.0. Fixes from a review of 7.1; some change behaviour, so read the **Changed** list before you upgrade.
+
+### New
+
+- **Transactions in the CRUD helpers.** `Insert`, `Update`, `Delete`, `SelectOne`, `SelectAll`, `Count` and their async forms have an overload that takes a `DbTransaction`. SQL Server requires the transaction on every command while one is active, so until now the helpers could not be used in a SQL Server transaction except through `TransactionScope`. Batches run in the transaction too. See [Transactions](TRANSACTIONS.md).
+- **`Db.LogParameterValues`**, to log parameter values; see below.
+
+### Changed
+
+- **`NULL` for a non-nullable value type throws everywhere**, with a `NullReferenceException` that names the column. Until now a record (constructor) silently got the default value, `0` or `false`; a class (setter) threw with the message "Value is DbNull"; a generated mapper threw the provider's exception. If you relied on the default, make the property nullable, or use `COALESCE` in the query. See [Values](MAPPING.md#values).
+- **A run of capitals is one word** in the naming conventions: `OrderID` maps to `ORDER_ID` for Oracle and DB2, and to `order_id` for PostgreSQL, also in generated mappers with `NamingConvention.UPPERCASE` or `lowercase`. It was `ORDER_I_D`. Columns named the old way are still found when reading, through `FromDb`. The CRUD helpers write the new names.
+- **`MappingConvention.FromDb` is used:** a column that matches no property through `ToDb` is matched by its .NET name.
+- **Parameter values are not logged by default**, because they can be passwords or personal data. Set `Db.LogParameterValues` to log them. See [Logging](LOGGING.md#parameter-values).
+- A missing column for a record's constructor parameter throws an `InvalidOperationException` that names the column, instead of the provider's exception.
+- The caches kept per mapping convention hold at most 32 conventions. A convention built from new lambdas for every `Db` no longer makes them grow without limit.
+
+### Fixed
+
+- `BulkCopyAsync` did not pass its cancellation token when it opened the connection.
+
 ## 7.1.0
 
 Binary compatible with 7.0.0.

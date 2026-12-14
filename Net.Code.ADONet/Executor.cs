@@ -1,10 +1,10 @@
-﻿using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Logging;
 
 namespace Net.Code.ADONet;
 
 public partial class CommandBuilder
 {
-    private record struct Executor(DbCommand Command, ILogger logger)
+    private record struct Executor(DbCommand Command, ILogger logger, bool logParameterValues)
     {
         /// <summary>
         /// executes the query as a datareader
@@ -23,7 +23,7 @@ public partial class CommandBuilder
 
         private DbCommand Prepare()
         {
-            Logger.LogCommand(logger, Command);
+            Logger.LogCommand(logger, Command, logParameterValues);
             var connection = Command.Connection ?? throw new InvalidOperationException("The command has no connection");
             if (connection.State == ConnectionState.Closed)
                 connection.Open();

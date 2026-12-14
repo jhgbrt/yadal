@@ -1,4 +1,4 @@
-using Microsoft.CodeAnalysis;
+﻿using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp;
 using System.ComponentModel.DataAnnotations.Schema;
 using System.Data;
@@ -79,6 +79,22 @@ public class MapFromDataRecordRuntimeTests
         Assert.Equal(1, Get(p, "Id"));
         Assert.Equal("Alice", Get(p, "Name"));
         Assert.Null(Get(p, "MiddleName"));
+    }
+
+    [Theory]
+    [MemberData(nameof(Kinds))]
+    public void Throws_NamingTheColumn_WhenNullForNonNullableValueTypeProperty(string kind)
+    {
+        var map = GeneratedMapper.Create(SourceFor(kind), "My.Namespace.PersonMapper", "ToPerson");
+
+        using var reader = CreateReader(("Id", typeof(int)), ("Name", typeof(string)), ("MiddleName", typeof(string)))
+            .With(DBNull.Value, "Alice", "A.");
+
+        Assert.True(reader.Read());
+        var e = Record.Exception(() => map(reader));
+        if (e is System.Reflection.TargetInvocationException { InnerException: { } inner }) e = inner;
+        var nullReference = Assert.IsType<NullReferenceException>(e);
+        Assert.Contains("'Id'", nullReference.Message);
     }
 
     const string DateTimeClassSource = """

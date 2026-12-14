@@ -4,7 +4,7 @@ This page describes how `AsEnumerable<T>()`, `AsEnumerableAsync<T>()`, `Single<T
 
 ## Two shapes of type
 
-**A record, or a class with one constructor that takes every property.** When `T` has exactly one public constructor, and its parameters have the same names and types, in the same order, as the public properties, each row is passed to that constructor. A positional record is the typical case. Every property must have a column in the result; a missing column throws.
+**A record, or a class with one constructor that takes every property.** When `T` has exactly one public constructor, and its parameters have the same names and types, in the same order, as the public properties, each row is passed to that constructor. A positional record is the typical case. Every property must have a column in the result; a missing column throws an `InvalidOperationException` that names it.
 
 **A class with a parameterless constructor.** Otherwise `T` needs a public parameterless constructor. Each column is written to the public settable property with the same name. A column without a property is ignored, and a property without a column keeps its default value.
 
@@ -40,6 +40,7 @@ A column matches a property when the names are equal, or else when they are equa
 
 - `[Column("name")]` (from `System.ComponentModel.DataAnnotations.Schema`) gives a property another column name.
 - The database's [mapping convention](PROVIDERS.md#naming-conventions) turns property names into column names: `OrderDate` is matched to `ORDER_DATE` for Oracle and DB2, and to `order_date` for PostgreSQL. The convention applies to the name in `[Column]` too.
+- When no column matches that way, the convention's `FromDb` turns the column names back into .NET names, and those are compared with the property names, ignoring case: `ORDER_I_D` still finds `OrderID`.
 - You can always rename in the SQL instead: `SELECT order_date AS OrderDate`.
 
 ## Values
@@ -67,7 +68,30 @@ enum Priority { Low, Normal, High }
 record Ticket(int Id, Priority Priority, DateTime Due, bool? Closed);
 ```
 
-**Make a property nullable when its column can be `NULL`.** A `NULL` in a non-nullable value type property is not handled the same way everywhere: through a constructor it becomes the default value (`0`, `false`), through a property setter it throws a `NullReferenceException`, and a generated mapper throws the provider's exception.
+**Make a property nullable when its column can be `NULL`.** A `NULL` for a non-nullable value type (`int`, `bool`, `DateTime`, an enum) throws a `NullReferenceException` that names the column, whether the value goes through a constructor, a property setter or a [generated mapper](SOURCE_GENERATOR.md). A `NULL` for a reference type, such as `string`, becomes `null`.
+
+```csharp
+using Microsoft.Data.Sqlite;
+using Net.Code.ADONet;
+
+using var db = new Db("Data Source=:memory:", SqliteFactory.Instance);
+db.Execute("CREATE TABLE Score (Player TEXT, Points INTEGER)");
+db.Execute("INSERT INTO Score VALUES ('Ann', NULL)");
+
+try
+{
+    db.Sql("SELECT * FROM Score").Single<Score>();
+}
+catch (NullReferenceException e)
+{
+    Console.WriteLine(e.Message.Split('.')[0]); // Column 'Points' is NULL, but the Score member it maps to is a non-nullable value type
+}
+
+Console.WriteLine(db.Sql("SELECT * FROM Score").Single<NullableScore>().Points is null); // True
+
+record Score(string Player, int Points);
+record NullableScore(string Player, int? Points);
+```
 
 ## Which properties take part
 
