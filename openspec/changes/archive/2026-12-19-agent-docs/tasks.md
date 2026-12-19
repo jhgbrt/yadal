@@ -12,7 +12,7 @@
 - [x] 2.1 Site tests first (or a unit test over `SiteBuilder`): `llms.txt` structure, every listed page once,
       agent guide first, links resolve; `llms-full.txt` order; Markdown copies published
 - [x] 2.2 Implement in `SiteBuilder`; run the link checker over the new files
-- [ ] 2.3 Build the site locally and check `llms.txt` by hand
+- [x] 2.3 Build the site locally and check `llms.txt` by hand
 
 ## 3. Claude Code plugin
 
@@ -37,4 +37,4 @@
 
 - [x] 5.1 `dotnet build` on `Net.Code.ADONet.sln`
 - [x] 5.2 `dotnet test` on `Net.Code.ADONet.Tests.Unit` and `Net.Code.ADONet.SourceGenerators.Tests`
-- [ ] 5.3 `openspec validate --all`; archive this change in the pull request that completes it
+- [x] 5.3 `openspec validate --all`; archive this change in the pull request that completes it
