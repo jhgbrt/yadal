@@ -7,16 +7,23 @@
   <meta name="description" content="{{description}}">
   <meta property="og:title" content="{{title}}">
   <meta property="og:description" content="{{description}}">
-  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cellipse cx='16' cy='8' rx='10' ry='4' fill='none' stroke='%2373dca0' stroke-width='2.5'/%3E%3Cpath d='M6 8v16c0 2.2 4.5 4 10 4s10-1.8 10-4V8M6 16c0 2.2 4.5 4 10 4s10-1.8 10-4' fill='none' stroke='%2373dca0' stroke-width='2.5'/%3E%3C/svg%3E">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%235b3fd9'/%3E%3Cellipse cx='16' cy='10' rx='7' ry='3' fill='none' stroke='white' stroke-width='2.2'/%3E%3Cpath d='M9 10v12c0 1.7 3.1 3 7 3s7-1.3 7-3V10M9 16c0 1.7 3.1 3 7 3s7-1.3 7-3' fill='none' stroke='white' stroke-width='2.2'/%3E%3C/svg%3E">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@400;500;700;800&amp;family=JetBrains+Mono:wght@400;600&amp;display=swap">
   <link rel="stylesheet" href="{{root}}assets/site.css">
-  <script>document.documentElement.dataset.theme = localStorage.getItem("theme") || (matchMedia("(prefers-color-scheme: light)").matches ? "light" : "dark");</script>
+  <script>document.documentElement.dataset.theme = localStorage.getItem("theme") || (matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light");</script>
   <script src="{{root}}assets/site.js" defer></script>
 </head>
 <body class="{{body_class}}" data-root="{{root}}">
   <a class="skip" href="#content">Skip to content</a>
   <header class="site-header">
     <button type="button" class="menu" aria-label="Show navigation" aria-expanded="false" aria-controls="sidebar-panel"><span></span></button>
-    <a class="brand" href="{{root}}"><span class="mark" aria-hidden="true"></span>{{site_title}}</a>
+    <div class="brand-group">
+      <a class="home-link" href="https://jhgbrt.github.io/" aria-label="jhgbrt: all projects"><svg class="mark" viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="8" fill="#5b3fd9" stroke="none"/><path d="M8 22 15 11 24 20" stroke="#fff" stroke-width="2.5" fill="none"/><circle cx="8" cy="22" r="3.5" fill="#fff" stroke="none"/><circle cx="15" cy="11" r="3.5" fill="#fff" stroke="none"/><circle cx="24" cy="20" r="3.5" fill="#fff" stroke="none"/></svg><span>jhgbrt</span></a>
+      <span class="slash" aria-hidden="true">/</span>
+      <a class="brand" href="{{root}}">{{site_title}}</a>
+    </div>
     <nav class="tabs" aria-label="Site">{{tabs}}</nav>
     <div class="tools">
       <button type="button" class="search-open" aria-label="Search" aria-keyshortcuts="/"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><span>Search</span><kbd>/</kbd></button>
@@ -35,6 +42,7 @@
       <footer class="page-footer">
         <span>{{edit}}</span>
         <span>Net.Code.ADONet is MIT licensed · <a href="{{repository}}">Source on GitHub</a></span>
+        <nav class="family" aria-label="jhgbrt libraries"><a class="home-link" href="https://jhgbrt.github.io/">jhgbrt</a><a href="https://jhgbrt.github.io/graph/">graph</a><a href="https://jhgbrt.github.io/netcsv/">netcsv</a><a href="https://jhgbrt.github.io/yadal/" aria-current="true">yadal</a><a href="https://jhgbrt.github.io/diff-match-patch/">diff-match-patch</a><a href="https://jhgbrt.github.io/netpdf/">netpdf</a></nav>
       </footer>
     </main>
     <aside class="toc-panel">{{toc}}</aside>
