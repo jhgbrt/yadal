@@ -1,0 +1,15 @@
+{
+  "mcp": {
+    "roslynk": {
+      "type": "local",
+      "enabled": true,
+      "command": [
+        "dnx",
+        "Roslynk",
+        "--yes",
+        "--",
+        "stdio"
+      ]
+    }
+  }
+}

@@ -1,0 +1,5 @@
+[mcp_servers.roslynk]
+command = "dnx"
+args = ["Roslynk", "--yes", "--", "stdio"]
+
+[mcp_servers.roslynk.env]

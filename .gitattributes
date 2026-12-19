@@ -1,3 +1,9 @@
+# BEGIN apm generated files: /
+/.agents/skills/roslynk/SKILL.md linguist-generated
+/.agents/skills/roslynk/references/tools.md linguist-generated
+/.claude/skills/roslynk/SKILL.md linguist-generated
+/.claude/skills/roslynk/references/tools.md linguist-generated
+# END apm generated files: /
 # Auto detect text files and perform LF normalization
 * text=auto
 

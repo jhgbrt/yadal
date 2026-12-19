@@ -1,0 +1,17 @@
+name: yadal
+version: 1.0.0
+description: Agent context for yadal (ADO.NET data access library)
+targets:
+  - claude
+  - codex
+  - copilot
+  - opencode
+dependencies:
+  apm:
+    - mrpmorris/Roslynk/skills/roslynk#74d12a533c90594c0ce10db914a99a4bcea37ff4
+  mcp:
+    - name: roslynk
+      registry: false
+      transport: stdio
+      command: dnx
+      args: [Roslynk, --yes, --, stdio]

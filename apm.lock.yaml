@@ -1,0 +1,144 @@
+lockfile_version: '4'
+apm_version: 1.0.0
+manifest_targets:
+- claude
+- codex
+- copilot
+- opencode
+dependencies:
+- repo_url: mrpmorris/roslynk
+  materialization_repo_url: mrpmorris/Roslynk
+  name: roslynk
+  host: github.com
+  resolved_commit: 74d12a533c90594c0ce10db914a99a4bcea37ff4
+  resolved_ref: 74d12a533c90594c0ce10db914a99a4bcea37ff4
+  version: unknown
+  virtual_path: skills/roslynk
+  is_virtual: true
+  package_type: claude_skill
+  deployed_files:
+  - .agents/skills/roslynk
+  - .agents/skills/roslynk/SKILL.md
+  - .agents/skills/roslynk/references/tools.md
+  - .claude/skills/roslynk
+  - .claude/skills/roslynk/SKILL.md
+  - .claude/skills/roslynk/references/tools.md
+  deployed_file_hashes:
+    .agents/skills/roslynk/SKILL.md: sha256:106351ec4152a05d44de1e12c227b08231fbdefe11fdf476e2fe4a1675a4b677
+    .agents/skills/roslynk/references/tools.md: sha256:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+    .claude/skills/roslynk/SKILL.md: sha256:106351ec4152a05d44de1e12c227b08231fbdefe11fdf476e2fe4a1675a4b677
+    .claude/skills/roslynk/references/tools.md: sha256:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+  content_hash: sha256:a27f37ca666155c6a668cc21acd0da950ea8c5bf508d03e75816ee3cdd2992c3
+deployments:
+- kind: project-relative
+  target: claude
+  value: .claude/skills/roslynk
+  runtime: null
+  scope: project
+  owners:
+  - mrpmorris/roslynk/skills/roslynk
+  active_owner: mrpmorris/roslynk/skills/roslynk
+  content_hash: null
+- kind: project-relative
+  target: claude
+  value: .claude/skills/roslynk/SKILL.md
+  runtime: null
+  scope: project
+  owners:
+  - mrpmorris/roslynk/skills/roslynk
+  active_owner: mrpmorris/roslynk/skills/roslynk
+  content_hash: sha256:106351ec4152a05d44de1e12c227b08231fbdefe11fdf476e2fe4a1675a4b677
+- kind: project-relative
+  target: claude
+  value: .claude/skills/roslynk/references/tools.md
+  runtime: null
+  scope: project
+  owners:
+  - mrpmorris/roslynk/skills/roslynk
+  active_owner: mrpmorris/roslynk/skills/roslynk
+  content_hash: sha256:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+- kind: project-relative
+  target: codex
+  value: .agents/skills/roslynk
+  runtime: null
+  scope: project
+  owners:
+  - mrpmorris/roslynk/skills/roslynk
+  active_owner: mrpmorris/roslynk/skills/roslynk
+  content_hash: null
+- kind: project-relative
+  target: codex
+  value: .agents/skills/roslynk/SKILL.md
+  runtime: null
+  scope: project
+  owners:
+  - mrpmorris/roslynk/skills/roslynk
+  active_owner: mrpmorris/roslynk/skills/roslynk
+  content_hash: sha256:106351ec4152a05d44de1e12c227b08231fbdefe11fdf476e2fe4a1675a4b677
+- kind: project-relative
+  target: codex
+  value: .agents/skills/roslynk/references/tools.md
+  runtime: null
+  scope: project
+  owners:
+  - mrpmorris/roslynk/skills/roslynk
+  active_owner: mrpmorris/roslynk/skills/roslynk
+  content_hash: sha256:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+- kind: uri
+  target: mcp
+  value: roslynk
+  runtime: claude
+  scope: project
+  owners:
+  - .
+  active_owner: .
+  content_hash: sha256:d79c61c2c6b97cf13db6ddb0eeb94ea948d60fd4a6d91fed6cf6b2042b2c78fb
+- kind: uri
+  target: mcp
+  value: roslynk
+  runtime: codex
+  scope: project
+  owners:
+  - .
+  active_owner: .
+  content_hash: sha256:897901de8ad88ae3999eaef73d5c8fa209746bb43240af2a40e181afb4ccfb09
+- kind: uri
+  target: mcp
+  value: roslynk
+  runtime: copilot
+  scope: project
+  owners:
+  - .
+  active_owner: .
+  content_hash: sha256:d79c61c2c6b97cf13db6ddb0eeb94ea948d60fd4a6d91fed6cf6b2042b2c78fb
+- kind: uri
+  target: mcp
+  value: roslynk
+  runtime: opencode
+  scope: project
+  owners:
+  - .
+  active_owner: .
+  content_hash: sha256:8023807aee20c9c8b3106fe4732d79477bdc675224b1d605fad2759ac48ee9e2
+mcp_servers:
+- roslynk
+mcp_configs:
+  roslynk:
+    name: roslynk
+    transport: stdio
+    args:
+    - Roslynk
+    - --yes
+    - --
+    - stdio
+    registry: false
+    command: dnx
+mcp_target_servers:
+  claude:
+  - roslynk
+  codex:
+  - roslynk
+  copilot:
+  - roslynk
+  opencode:
+  - roslynk
