@@ -30,6 +30,6 @@
 
 ## 4. Validate and archive
 
-- [ ] 4.1 `dotnet build` on `Net.Code.ADONet.sln`
-- [ ] 4.2 `dotnet test` on `Net.Code.ADONet.Tests.Unit` and `Net.Code.ADONet.SourceGenerators.Tests`
+- [x] 4.1 `dotnet build` on `Net.Code.ADONet.sln`
+- [x] 4.2 `dotnet test` on `Net.Code.ADONet.Tests.Unit` and `Net.Code.ADONet.SourceGenerators.Tests`
 - [ ] 4.3 `openspec validate --all`; archive this change in the pull request that completes it
