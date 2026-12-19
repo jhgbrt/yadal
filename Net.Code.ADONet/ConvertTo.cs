@@ -64,13 +64,10 @@ internal static class Converter
         _ when targetType.IsEnum => ConvertToEnum(value, targetType),
         // DateTimeOffset is not IConvertible; same conversion as DataRecordGetterExtensions.GetDateTimeOffset
         DateTime d when targetType == typeof(DateTimeOffset) => new DateTimeOffset(d),
-#if NET6_0_OR_GREATER
         DateOnly or TimeOnly or DateTime or TimeSpan when ConvertDateOrTime(value, targetType) is { } converted => converted,
-#endif
         _ => System.Convert.ChangeType(value, targetType)
     };
 
-#if NET6_0_OR_GREATER
     // DateOnly and TimeOnly are not IConvertible, so Convert.ChangeType cannot map them to or from
     // DateTime/TimeSpan. Npgsql (since v10) returns DateOnly for 'date' and TimeOnly for 'time' columns,
     // while most other providers return DateTime and TimeSpan.
@@ -82,7 +79,6 @@ internal static class Converter
         TimeSpan t when targetType == typeof(TimeOnly) => TimeOnly.FromTimeSpan(t),
         _ => null
     };
-#endif
 
     // Enums: strings are parsed by name (case-insensitive), numeric values are converted
     // to the underlying integral type first (e.g. Int64 from SQLite into an int-based enum).

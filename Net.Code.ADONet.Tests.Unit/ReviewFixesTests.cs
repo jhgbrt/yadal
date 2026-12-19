@@ -32,7 +32,7 @@ public class NullInNonNullableValueTypeTests
     public void Class_Throws_NamingTheColumn()
     {
         using var db = CreateDb();
-        var e = Assert.Throws<NullReferenceException>(() => db.Sql("SELECT Id, Age FROM Person").AsEnumerable<PersonClass>().ToList());
+        var e = Assert.Throws<NullReferenceException>(() => db.Sql("SELECT Id, Age FROM Person").AsEnumerableByReflection<PersonClass>().ToList());
         Assert.Contains("'Age'", e.Message);
     }
 
@@ -40,7 +40,7 @@ public class NullInNonNullableValueTypeTests
     public void Record_Throws_NamingTheColumn_LikeTheClass()
     {
         using var db = CreateDb();
-        var e = Assert.Throws<NullReferenceException>(() => db.Sql("SELECT Id, Age FROM Person").AsEnumerable<PersonRecord>().ToList());
+        var e = Assert.Throws<NullReferenceException>(() => db.Sql("SELECT Id, Age FROM Person").AsEnumerableByReflection<PersonRecord>().ToList());
         Assert.Contains("'Age'", e.Message);
     }
 
@@ -48,14 +48,14 @@ public class NullInNonNullableValueTypeTests
     public void Record_WithNullableParameter_GetsNull()
     {
         using var db = CreateDb();
-        Assert.Null(db.Sql("SELECT Id, Age FROM Person").Single<PersonRecordNullable>().Age);
+        Assert.Null(db.Sql("SELECT Id, Age FROM Person").AsEnumerableByReflection<PersonRecordNullable>().Single().Age);
     }
 
     [Fact]
     public void Record_MissingColumn_ThrowsWithTheColumnName()
     {
         using var db = CreateDb();
-        var e = Assert.Throws<InvalidOperationException>(() => db.Sql("SELECT Id FROM Person").AsEnumerable<PersonRecord>().ToList());
+        var e = Assert.Throws<InvalidOperationException>(() => db.Sql("SELECT Id FROM Person").AsEnumerableByReflection<PersonRecord>().ToList());
         Assert.Contains("'Age'", e.Message);
     }
 }
@@ -88,9 +88,9 @@ public class AcronymNamingTests
         var (connection, db) = Create("ORDER_ID INTEGER, XML_DATA TEXT");
         using (connection)
         {
-            var order = db.Sql("SELECT * FROM ORDERS").Single<Order>();
+            var order = db.Sql("SELECT * FROM ORDERS").AsEnumerableByReflection<Order>().Single();
             Assert.Equal((7, "<x/>"), (order.OrderID, order.XMLData));
-            var record = db.Sql("SELECT * FROM ORDERS").Single<OrderRecord>();
+            var record = db.Sql("SELECT * FROM ORDERS").AsEnumerableByReflection<OrderRecord>().Single();
             Assert.Equal(new OrderRecord(7, "<x/>"), record);
         }
     }
@@ -102,9 +102,9 @@ public class AcronymNamingTests
         var (connection, db) = Create("ORDER_I_D INTEGER, X_M_L_DATA TEXT");
         using (connection)
         {
-            var order = db.Sql("SELECT * FROM ORDERS").Single<Order>();
+            var order = db.Sql("SELECT * FROM ORDERS").AsEnumerableByReflection<Order>().Single();
             Assert.Equal((7, "<x/>"), (order.OrderID, order.XMLData));
-            var record = db.Sql("SELECT * FROM ORDERS").Single<OrderRecord>();
+            var record = db.Sql("SELECT * FROM ORDERS").AsEnumerableByReflection<OrderRecord>().Single();
             Assert.Equal(new OrderRecord(7, "<x/>"), record);
         }
     }

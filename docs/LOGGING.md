@@ -35,4 +35,4 @@ var db = new Db(connectionString, SqlClientFactory.Instance, logger) { LogParame
 
 The log then shows `{ @id: "42" }`. Until 7.1, values were always logged.
 
-The static `Logger.Log` property of earlier versions is obsolete: setting it is a compile error. Pass a logger to the constructor instead.
+The static `Logger.Log` property of earlier versions was removed in 8.0. Pass a logger to the constructor instead.

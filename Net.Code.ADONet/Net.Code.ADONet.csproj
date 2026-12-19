@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup>
-    <TargetFrameworks>netstandard2.1;net8.0</TargetFrameworks>
+    <TargetFramework>net8.0</TargetFramework>
     <SignAssembly>False</SignAssembly>
     <Title>Net.Code.ADONet</Title>
     <Copyright>Copyright Jeroen Haegebaert</Copyright>
@@ -13,6 +13,16 @@
     <RepositoryUrl>https://github.com/jhgbrt/yadal</RepositoryUrl>
     <PackageTags>ado.net</PackageTags>
     <PackageReleaseNotes>
+8.0.0
+Breaking; see https://jhgbrt.github.io/yadal/MIGRATING_TO_8.html for what to write instead.
+- Targets net8.0 only; netstandard2.1 is dropped.
+- AsEnumerable&lt;T&gt;, AsEnumerableAsync&lt;T&gt;, Single&lt;T&gt;, SingleAsync&lt;T&gt; and AsMultiResultSet&lt;T1..T5&gt; require T : IMapFromDataRecord&lt;T&gt;, which the source generator implements for partial [MapFromDataRecord] types. They no longer use reflection and are AOT-safe.
+- Removed the dynamic read API (AsEnumerable(), AsEnumerable(Func&lt;dynamic,T&gt;), AsEnumerableAsync equivalents, AsMultiResultSet()), both Select overloads and Logger.Log.
+- One async method per operation, with CancellationToken cancellationToken = default (binary break; IDb.ConnectAsync also breaks IDb implementations).
+New:
+- IMapFromDataRecord&lt;T&gt;; AsMultiResultSetAsync&lt;T1..T5&gt;; AsMultiResultSet/AsMultiResultSetAsync with one mapping function per result set; AsScalarAsync().
+- Source generator warning ADONET002: a [MapFromDataRecord] type (or a containing type) is not partial.
+
 7.2.0
 Binary compatible with 7.1.0 (verified with package validation). Full notes: https://jhgbrt.github.io/yadal/RELEASE_NOTES.html
 New:
@@ -65,21 +75,19 @@ Fixed:
 - Patched vulnerable transitive dependencies (System.Security.Cryptography.Pkcs, Microsoft.Bcl.Memory).
     </PackageReleaseNotes>
     <PackageReadmeFile>README.md</PackageReadmeFile>
-    <Version>7.2.0</Version>
-    <AssemblyVersion>7.2.0</AssemblyVersion>
-    <FileVersion>7.2.0</FileVersion>
-    <!-- fail the pack on binary breaking changes compared to the last published version -->
+    <Version>8.0.0</Version>
+    <AssemblyVersion>8.0.0</AssemblyVersion>
+    <FileVersion>8.0.0</FileVersion>
+    <!-- fail the pack on binary breaking changes compared to the last published version.
+         8.0.0 breaks compatibility on purpose and has no baseline; set it to 8.0.0 once 8.0.0 is published. -->
     <EnablePackageValidation>true</EnablePackageValidation>
-    <PackageValidationBaselineVersion>7.1.0</PackageValidationBaselineVersion>
     <LangVersion>preview</LangVersion>
+    <IsAotCompatible>true</IsAotCompatible>
     <Nullable>enable</Nullable>
     <PublishRepositoryUrl>true</PublishRepositoryUrl>
     <EmbedUntrackedSources>true</EmbedUntrackedSources>
     <IncludeSymbols>true</IncludeSymbols>
     <SymbolPackageFormat>snupkg</SymbolPackageFormat>
-  </PropertyGroup>
-  <PropertyGroup Condition="'$(TargetFramework)' == 'net8.0'">
-    <IsAotCompatible>true</IsAotCompatible>
   </PropertyGroup>
   <PropertyGroup Condition="'$(GITHUB_ACTIONS)' == 'true'">
     <ContinuousIntegrationBuild>true</ContinuousIntegrationBuild>
@@ -93,8 +101,5 @@ Fixed:
     <PackageReference Include="Microsoft.SourceLink.GitHub" Version="10.0.403" PrivateAssets="All" />
     <None Include="..\Net.Code.ADONet.SourceGenerators\bin\$(Configuration)\netstandard2.0\Net.Code.ADONet.SourceGenerators.dll" Pack="true" PackagePath="analyzers/dotnet/cs" Visible="false" />
     <None Include="..\README.md" Pack="true" PackagePath="\" />
-  </ItemGroup>
-  <ItemGroup Condition="'$(TargetFramework)' == 'netstandard2.1'">
-    <PackageReference Include="System.ComponentModel.Annotations" Version="5.0.0" />
   </ItemGroup>
 </Project>

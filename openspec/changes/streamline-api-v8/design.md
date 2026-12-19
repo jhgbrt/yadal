@@ -42,7 +42,7 @@ problem this change solves.
 ### D3. Constrain the existing method names
 C# does not let two overloads differ only in their constraints, so the unconstrained reflection methods cannot stay
 next to the constrained ones. 8.0 adds the constraint to the existing names. A call with an unannotated type then
-fails with CS0315, and the migration page explains the two fixes: add `[MapFromDataRecord]` and `partial`, or pass a
+fails with CS0311 (CS0315 for a struct), and the migration page explains the two fixes: add `[MapFromDataRecord]` and `partial`, or pass a
 mapping function.
 *Alternative:* new names for the constrained methods (`AsEnumerableOf<T>`). Rejected: a second name is the extra path
 this change removes.
@@ -87,8 +87,10 @@ the pull request that completes it, all before 8.0.0 is published.
 ## Providers and frameworks
 
 Mapping does not depend on the provider: SQL Server, SQLite, Oracle, MySQL and PostgreSQL behave the same. The
-generated `Map` delegates to the existing generated mapper, which already applies the naming convention (upper case
-for Oracle/DB2, lower case for PostgreSQL). Multi-result sets work wherever the provider returns several result sets.
+generated `Map` delegates to the existing generated mapper. Its column names are fixed at compile time by the
+attribute's `ColumnNamingConvention`, not by the provider's `DbConfig`: a type read on Oracle/DB2 (upper case) or
+PostgreSQL (lower case) with multi-word columns must state that convention on the attribute, or use a mapping
+function. This is how the generator already worked in 7.x. Multi-result sets work wherever the provider returns several result sets.
 This excludes Oracle without ref cursors, as today; the integration tests cover the providers that support it.
 
 ## Per-row cost
@@ -103,7 +105,7 @@ virtual` member with a default implementation, which is not a breaking change.
 
 - [Consumers on Unity, Mono or .NET Core 3.x are left on 7.x] → state it in the 8.0 notes; fix only security issues
   on 7.x after 8.0.
-- [Upgrading breaks every call with an unannotated type, with no warning ahead] → accepted with D1; CS0315 points at
+- [Upgrading breaks every call with an unannotated type, with no warning ahead] → accepted with D1; CS0311/CS0315 points at
   each call, the migration page gives the fix, and an agent can apply it across a codebase.
 - [Types from other assemblies cannot carry the attribute] → `AsEnumerable(Func<IDataRecord,T>)` stays for any type.
   The migration page shows the pattern.
@@ -117,6 +119,11 @@ virtual` member with a default implementation, which is not a breaking change.
 2. Use a local or CI build of 8.0.0 in the maintainer's own projects before publishing.
 3. Package validation: no baseline for 8.0.0 (or 7.2.0 with a reviewed `CompatibilitySuppressions.xml`); after
    release, set the baseline to 8.0.0.
+   *Chosen (task 1.2): no baseline.* `EnablePackageValidation` stays on, so the package is still checked on its own
+   (for example its target frameworks), but `PackageValidationBaselineVersion` is removed. A 7.2.0 baseline would need
+   a suppression for every removed and merged member and for the dropped `netstandard2.1` target: a long file that
+   records breaks the release notes and the migration page already list, and that is deleted when the baseline moves
+   to 8.0.0. `dotnet pack` succeeds and the package holds only `lib/net8.0`.
 
 Rollback: consumers stay on 7.2.x. No data or schema is involved.
 

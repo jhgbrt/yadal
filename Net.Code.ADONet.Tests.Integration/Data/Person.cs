@@ -5,7 +5,7 @@ namespace Net.Code.ADONet.Tests.Integration.Data
 {
     [MapFromDataRecord]
     [Table("Persoon")]
-    public class Person
+    public partial class Person
     {
         public int Id { get; set; }
         [Column("EmailAdres")]

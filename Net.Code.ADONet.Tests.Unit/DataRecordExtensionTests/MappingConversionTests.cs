@@ -209,7 +209,7 @@ namespace Net.Code.ADONet.Tests.Unit.DataRecordExtensionTests
             var table = CreateTable(("Id", typeof(long)), ("Kind", typeof(long)), ("NullableKind", typeof(long)));
             table.Rows.Add(1L, 2L, DBNull.Value);
 
-            var result = new CommandBuilder(new TableCommand(table), DbConfig.Default).AsEnumerable<EnumRecord>().ToList();
+            var result = new CommandBuilder(new TableCommand(table), DbConfig.Default).AsEnumerableByReflection<EnumRecord>().ToList();
 
             Assert.Equal(new EnumRecord(1, Kind.B, null), result.Single());
         }
@@ -220,7 +220,7 @@ namespace Net.Code.ADONet.Tests.Unit.DataRecordExtensionTests
             var table = CreateTable(("Id", typeof(long)), ("Kind", typeof(long)), ("NullableKind", typeof(string)));
             table.Rows.Add(1L, 1L, "b");
 
-            var result = new CommandBuilder(new TableCommand(table), DbConfig.Default).AsEnumerable<EnumEntity>().Single();
+            var result = new CommandBuilder(new TableCommand(table), DbConfig.Default).AsEnumerableByReflection<EnumEntity>().Single();
 
             Assert.Equal(Kind.A, result.Kind);
             Assert.Equal(Kind.B, result.NullableKind);

@@ -49,7 +49,8 @@ for (int i = 1; i < 5000; i++)
 
 GC.KeepAlive(posts);
 
-public class Post
+[MapFromDataRecord]
+public partial class Post
 {
     public int Id { get; set; }
     public string? Text { get; set; }

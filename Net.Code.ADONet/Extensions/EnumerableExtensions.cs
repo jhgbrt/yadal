@@ -38,10 +38,8 @@ internal static class EnumerableExtensions
         public override string GetName(int i) => Properties[i].Name;
         public override string GetDataTypeName(int i) => Properties[i].PropertyType.Name;
         public override IEnumerator GetEnumerator() => _enumerator;
-#if NET
         [UnconditionalSuppressMessage("Trimming", "IL2073", Justification = "The reader is only used for SqlBulkCopy and DataTable, with types the caller provides.")]
         [return: DynamicallyAccessedMembers(DynamicallyAccessedMemberTypes.PublicFields | DynamicallyAccessedMemberTypes.PublicProperties)]
-#endif
         public override Type GetFieldType(int i) => Properties[i].PropertyType;
         public override object GetValue(int i)
             => DBNullHelper.ToDb(Getters[Properties[i].Name](_enumerator.Current));

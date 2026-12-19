@@ -73,9 +73,10 @@ public static class DbExtensions
         /// </summary>
         /// <typeparam name="T"></typeparam>
         /// <param name="items"></param>
+        /// <param name="cancellationToken"></param>
         [RequiresUnreferencedCode(Trimming.ReflectionMessage)]
         [RequiresDynamicCode(Trimming.DynamicCodeMessage)]
-        public ValueTask BulkCopyAsync<T>(IEnumerable<T> items) => db.BulkCopyAsync(items, null, CancellationToken.None);
+        public ValueTask BulkCopyAsync<T>(IEnumerable<T> items, CancellationToken cancellationToken = default) => db.BulkCopyAsync(items, null, cancellationToken);
 
         /// <summary>
         /// Bulk copies the items to the table for type T, using the connection of the Db, in the given transaction.
@@ -88,7 +89,7 @@ public static class DbExtensions
         [RequiresDynamicCode(Trimming.DynamicCodeMessage)]
         public async ValueTask BulkCopyAsync<T>(IEnumerable<T> items, SqlTransaction? transaction, CancellationToken cancellationToken = default)
         {
-            await (db is Db concrete ? concrete.ConnectAsync(cancellationToken) : db.ConnectAsync()).ConfigureAwait(false);
+            await db.ConnectAsync(cancellationToken).ConfigureAwait(false);
             using var bcp = GetBulkCopy<T>(db, GetSqlConnection(db.Connection), transaction);
             var datareader = items.AsDataReader();
             await using var _ = datareader.ConfigureAwait(false);

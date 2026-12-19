@@ -15,6 +15,7 @@
 
   <ItemGroup>
     <ProjectReference Include="..\Net.Code.ADONet\Net.Code.ADONet.csproj" />
+    <ProjectReference Include="..\Net.Code.ADONet.SourceGenerators\Net.Code.ADONet.SourceGenerators.csproj" OutputItemType="Analyzer" ReferenceOutputAssembly="false" />
   </ItemGroup>
 
 </Project>

@@ -1,3 +1,5 @@
+using System.Threading;
+
 namespace Net.Code.ADONet;
 
 public interface IDb : IDisposable, IAsyncDisposable
@@ -13,7 +15,7 @@ public interface IDb : IDisposable, IAsyncDisposable
     /// <summary>
     /// Open a connection to the database. Not required.
     /// </summary>
-    Task ConnectAsync();
+    Task ConnectAsync(CancellationToken cancellationToken = default);
     /// <summary>
     /// The actual DbConnection (which will be open)
     /// </summary>

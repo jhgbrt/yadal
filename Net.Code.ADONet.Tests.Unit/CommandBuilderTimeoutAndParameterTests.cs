@@ -173,7 +173,7 @@ namespace Net.Code.ADONet.Tests.Unit
         {
             var command = new FakeCommand(new FakeConnection());
             command.SetResultSet(new[] { new Source { id = 3, NAME = "x" } });
-            var result = new CommandBuilder(command, DbConfig.Default).AsEnumerable<Target>().Single();
+            var result = new CommandBuilder(command, DbConfig.Default).AsEnumerableByReflection<Target>().Single();
             Assert.Equal(3, result.Id);
             Assert.Equal("x", result.Name);
         }
@@ -183,7 +183,7 @@ namespace Net.Code.ADONet.Tests.Unit
         {
             var command = new FakeCommand(new FakeConnection());
             command.SetResultSet(new[] { new Source { id = 3, NAME = "x" } });
-            var result = new CommandBuilder(command, DbConfig.Default).AsEnumerable<TargetWithCaseVariants>().Single();
+            var result = new CommandBuilder(command, DbConfig.Default).AsEnumerableByReflection<TargetWithCaseVariants>().Single();
             Assert.Equal("x", result.NAME);
             Assert.Null(result.Name);
         }

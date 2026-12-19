@@ -58,7 +58,7 @@ public class MapFromDataRecordSnapshotTests
             namespace My.Namespace;
 
             [MapFromDataRecord(ColumnNamingConvention = NamingConvention.{{convention}})]
-            public class Person
+            public partial class Person
             {
                 public int Id { get; set; }
                 [Column("TheAge")]
@@ -117,7 +117,7 @@ public class MapFromDataRecordSnapshotTests
             namespace My.Namespace;
 
             [MapFromDataRecord(ColumnNamingConvention = NamingConvention.{{convention}})]
-            public record Person(int Id, int? Age, string Name);
+            public partial record Person(int Id, int? Age, string Name);
             """;
 
         // Pass the source code to our helper and snapshot test the output

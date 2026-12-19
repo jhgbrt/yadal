@@ -48,7 +48,7 @@ await db.Sql("INSERT INTO Book (Id, Title, Author, Year) VALUES (@id, @title, @a
 var count = await db.Sql("SELECT COUNT(*) FROM Book").AsScalarAsync<int>();
 Console.WriteLine($"{count} books"); // 2 books
 
-// Rows, mapped to a record by column name
+// Rows, mapped to a record by its generated mapper
 await foreach (var book in db.Sql("SELECT * FROM Book ORDER BY Id").AsEnumerableAsync<Book>())
 {
     Console.WriteLine($"{book.Title} by {book.Author} ({book.Year?.ToString() ?? "year unknown"})");
@@ -56,7 +56,8 @@ await foreach (var book in db.Sql("SELECT * FROM Book ORDER BY Id").AsEnumerable
 // Dune by Frank Herbert (1965)
 // The Left Hand of Darkness by Ursula K. Le Guin (year unknown)
 
-record Book(int Id, string Title, string Author, int? Year);
+[MapFromDataRecord]
+public partial record Book(int Id, string Title, string Author, int? Year);
 ```
 
 Run it with `dotnet run`.
@@ -66,11 +67,11 @@ Run it with `dotnet run`.
 - `new Db(connectionString, factory)` created a connection but did not open it. The first command opened it; `await using` closes it at the end.
 - `Sql(...)` returned a `CommandBuilder`. Its `With...` methods add to the command; its `As...` methods run it.
 - `WithParameters(new { ... })` added one parameter per property. The names in the SQL use the parameter prefix of the database: `@` here, `:` for Oracle.
-- `AsEnumerableAsync<Book>()` mapped each row to a `Book`: columns are matched to the constructor parameters by name, and `NULL` became `null`.
+- `[MapFromDataRecord]` on the `partial` record made the source generator write a mapper for `Book` at compile time. `AsEnumerableAsync<Book>()` used it to map each row: columns are matched to the constructor parameters by name, and `NULL` became `null`. No reflection is involved.
 
 ## Next steps
 
 - [Commands and parameters](COMMANDS.md): every way to run a command.
-- [Reading results](READING.md): records, classes, your own mapping function, `dynamic`, multiple result sets.
+- [Reading results](READING.md): generated mappers, your own mapping function, multiple result sets.
 - [CRUD helpers](CRUD.md): insert, update and delete objects without writing the SQL.
 - [Connections and lifetime](CONNECTIONS.md): how to create a `Db` in a web application or with dependency injection.

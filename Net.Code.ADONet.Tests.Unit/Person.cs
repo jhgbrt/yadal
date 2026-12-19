@@ -5,7 +5,8 @@ using Xunit;
 
 namespace Net.Code.ADONet.Tests.Unit
 {
-    public class Person
+    [MapFromDataRecord]
+    public partial class Person
     {
         public int Id { get; set; }
         // ReSharper disable UnusedAutoPropertyAccessor.Local
@@ -41,21 +42,13 @@ namespace Net.Code.ADONet.Tests.Unit
             return data;
         }
 
-        public static void VerifySingleResultSet(IEnumerable<dynamic> result)
+        public static void VerifySingleResultSet(IEnumerable<Person> result)
         {
             Assert.Equal(1, result.Single().Id);
         }
         public static void VerifyDataTable(DataTable result)
         {
             Assert.Equal(1, result.Rows[0]["Id"]);
-        }
-
-        public static void VerifyMultiResultSet(List<IReadOnlyCollection<dynamic>> result)
-        {
-            var all = from list in result
-                from item in list
-                select (int) item.Id;
-            VerifyIds(all);
         }
 
         private static void VerifyIds(IEnumerable<int> all)
@@ -136,10 +129,11 @@ namespace Net.Code.ADONet.Tests.Unit
             VerifyIds(from list in lists from item in list select item.Id);
         }
 
-        public static Person From(object o)
+        public static Person From(IDataRecord r) => new()
         {
-            dynamic d = o;
-            return new Person {Id = d.Id, FirstName = d.FirstName, LastName = d.LastName};
-        }
+            Id = r.GetInt32(r.GetOrdinal("Id")),
+            FirstName = r.GetString(r.GetOrdinal("FirstName")),
+            LastName = r.GetString(r.GetOrdinal("LastName"))
+        };
     }
 }

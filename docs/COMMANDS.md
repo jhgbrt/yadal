@@ -28,9 +28,9 @@ Console.WriteLine(total); // 5.75
 | `AsScalar<T>()` | the first column of the first row, converted to `T` | `ExecuteScalar` |
 | `AsScalar()` | the same, as `object?` | `ExecuteScalar` |
 | `AsReader()` | an `IDataReader`; dispose it | `ExecuteReader` |
-| `AsEnumerable...`, `Select`, `Single<T>`, `AsMultiResultSet...` | rows; see [Reading results](READING.md) | `ExecuteReader` |
+| `AsEnumerable...`, `Single<T>`, `AsMultiResultSet...` | rows; see [Reading results](READING.md) | `ExecuteReader` |
 
-Each has an async counterpart (`AsNonQueryAsync`, `AsScalarAsync<T>`, `AsReaderAsync`, `AsEnumerableAsync...`, `SingleAsync<T>`) that takes an optional `CancellationToken`.
+Each has an async counterpart with the same name plus `Async` (`AsNonQueryAsync`, `AsScalarAsync`, `AsReaderAsync`, `AsEnumerableAsync...`, `SingleAsync<T>`, `AsMultiResultSetAsync...`), with the same parameters and an optional last parameter `CancellationToken cancellationToken = default`.
 
 `AsScalar<T>()` converts the value: a `long` from SQLite to `int`, a `decimal` to `double`, a string or a number to an enum. When the result is `NULL`, or there is no row, it returns `null` for a reference type or a nullable value type. For a non-nullable value type it throws, so ask for `int?` rather than `int` when the result can be `NULL`.
 
@@ -89,7 +89,7 @@ var orders = db.StoredProcedure("GetOrdersForCustomer")
 
 `WithTimeout(TimeSpan)` sets the command timeout. ADO.NET counts in whole seconds, so the timeout is rounded up: 500 ms becomes one second, not zero, which would mean no timeout at all. `TimeSpan.Zero` does mean no timeout.
 
-Every async method takes a `CancellationToken`. For the methods that return `IAsyncEnumerable<T>`, you can also pass it with `WithCancellation`:
+Every async method takes an optional `CancellationToken` as its last parameter. For the methods that return `IAsyncEnumerable<T>`, you can also pass it with `WithCancellation`:
 
 ```csharp fragment
 await foreach (var product in db.Sql("SELECT * FROM Product").AsEnumerableAsync<Product>().WithCancellation(token))

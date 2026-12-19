@@ -18,9 +18,6 @@ public static partial class Logger
     [LoggerMessage(EventId = 3, Level = LogLevel.Trace, Message = "SQL Batch : {count} x {query}")]
     internal static partial void LogBatch(ILogger logger, string query, int count);
 
-    [Obsolete("This is no longer used, pas an ILogger to the Db constructor instead", true)]
-    public static Action<string>? Log = null;
-
     internal static void LogCommand(ILogger logger, IDbCommand command, bool includeValues = false)
     {
         if (logger.IsEnabled(LogLevel.Trace))

@@ -39,8 +39,8 @@ await db.Sql("CREATE TABLE Item (Id INTEGER PRIMARY KEY, Name TEXT)").AsNonQuery
 await db.ConnectAsync();
 await using (var transaction = await db.Connection.BeginTransactionAsync())
 {
-    await db.InsertAsync([new Item(1, "a"), new Item(2, "b")], transaction, CancellationToken.None);
-    Console.WriteLine(await db.CountAsync<Item>(transaction, CancellationToken.None)); // 2
+    await db.InsertAsync([new Item(1, "a"), new Item(2, "b")], transaction);
+    Console.WriteLine(await db.CountAsync<Item>(transaction)); // 2
     await transaction.RollbackAsync();
 }
 

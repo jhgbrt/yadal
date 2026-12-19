@@ -6,3 +6,4 @@
 Rule ID | Category | Severity | Notes
 --------|----------|----------|-------
 ADONET001 | Net.Code.ADONet | Error | MappingGenerator: unsupported property type
+ADONET002 | Net.Code.ADONet | Warning | MappingGenerator: type or containing type is not partial

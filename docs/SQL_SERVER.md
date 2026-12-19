@@ -29,7 +29,9 @@ var products = db.Sql("SELECT p.* FROM Product p JOIN @codes c ON c.Code = p.Cod
     .AsEnumerableAsync<Product>();
 
 record ProductCode(string Code);
-record Product(string Code, string Name, decimal Price);
+
+[MapFromDataRecord]
+public partial record Product(string Code, string Name, decimal Price);
 ```
 
 The list is turned into a `DataTable` with a column per public property, in declaration order.

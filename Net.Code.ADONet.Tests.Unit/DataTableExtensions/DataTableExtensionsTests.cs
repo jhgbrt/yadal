@@ -7,48 +7,6 @@ using Xunit;
 
 namespace Net.Code.ADONet.Tests.Unit.DataTableExtensions
 {
-    public class DataTableExtensionsTests
-    {
-        private DataTable dt;
-
-        public DataTableExtensionsTests()
-        {
-            dt = new DataTable();
-            dt.Columns.Add("Id", typeof (int));
-            dt.Columns.Add("Description", typeof (string));
-            dt.Rows.Add(1, "Description 1");
-        }
-
-        [Fact]
-        public void AsEnumerable()
-        {
-            var item = dt.AsEnumerable().Select(d => new { d.Id, d.Description }).First();
-            Assert.Equal("Description 1", item.Description);
-            Assert.Equal(1, item.Id);
-        }
-
-        [Fact]
-        public void LinqSelect()
-        {
-            var query = from d in dt
-                select new { d.Id, d.Description };
-            var item = query.First();
-            Assert.Equal("Description 1", item.Description);
-            Assert.Equal(1, item.Id);
-        }
-
-        [Fact]
-        public void LinqWhere()
-        {
-            var query = from d in dt
-                        where d.Id == 1
-                        select new { d.Id, d.Description };
-            var item = query.First();
-            Assert.Equal("Description 1", item.Description);
-            Assert.Equal(1, item.Id);
-        }
-    }
-
     public class ToDataTableTests
     {
         public class Person

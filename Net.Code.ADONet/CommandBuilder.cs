@@ -145,43 +145,38 @@ public partial class CommandBuilder(DbCommand command, DbConfig config, ILogger?
     public DbCommand Command => command;
 
     /// <summary>
-    /// Executes the query and returns the result as a list of dynamic objects.
-    /// </summary>
-    [RequiresDynamicCode(Trimming.DynamicMessage)]
-    public IEnumerable<dynamic> AsEnumerable()
-    {
-        using var reader = Execute.Reader();
-        while (reader.Read()) yield return reader.ToExpando();
-    }
-
-    /// <summary>
-    /// Executes the query and returns the result as a list of [T]. This method is slightly faster.
-    /// than doing AsEnumerable().Select(selector). The selector is required to map objects as the
-    /// underlying datareader is enumerated.
-    /// </summary>
-    /// <typeparam name="T"></typeparam>
-    /// <param name="selector">mapping function that transforms a datarecord (wrapped as a dynamic object) to an instance of type [T]</param>
-    [RequiresDynamicCode(Trimming.DynamicMessage)]
-    public IEnumerable<T> AsEnumerable<T>(Func<dynamic, T> selector) => Select(selector);
-
-    /// <summary>
-    /// Executes the query and returns the result as a list of [T]. This method is slightly faster.
-    /// than doing AsEnumerable().Select(selector). The selector is required to map objects as the
-    /// underlying datareader is enumerated.
+    /// Executes the query and maps each row with the given function.
+    /// Use it for types that do not carry <see cref="MapFromDataRecordAttribute"/>.
     /// </summary>
     /// <typeparam name="T"></typeparam>
     /// <param name="selector">mapping function that transforms a datarecord to an instance of type [T]</param>
-    public IEnumerable<T> AsEnumerable<T>(Func<IDataRecord, T> selector) => Select(selector);
+    public IEnumerable<T> AsEnumerable<T>(Func<IDataRecord, T> selector)
+    {
+        using var reader = Execute.Reader();
+        while (reader.Read())
+            yield return selector(reader);
+    }
 
     /// <summary>
-    /// Executes the query and returns the result as a list of [T]. Columns are mapped to properties
+    /// Executes the query and maps each row with the generated mapper of <typeparamref name="T"/>
+    /// (a partial type marked <see cref="MapFromDataRecordAttribute"/>).
+    /// </summary>
+    /// <typeparam name="T"></typeparam>
+    public IEnumerable<T> AsEnumerable<T>() where T : IMapFromDataRecord<T>
+    {
+        using var reader = Execute.Reader();
+        while (reader.Read())
+            yield return T.Map(reader);
+    }
+
+    /// <summary>
+    /// Maps each row with reflection; used by the CRUD helpers. Columns are mapped to properties
     /// by name, using the mapping convention of the database (exact match first, then case-insensitive),
     /// or to the parameters of a single 'record-like' constructor.
     /// </summary>
-    /// <typeparam name="T"></typeparam>
     [RequiresUnreferencedCode(Trimming.ReflectionMessage)]
     [RequiresDynamicCode(Trimming.DynamicCodeMessage)]
-    public IEnumerable<T> AsEnumerable<T>()
+    internal IEnumerable<T> AsEnumerableByReflection<T>()
     {
         using var reader = Execute.Reader();
         var mapper = reader.GetMapper<T>(config);
@@ -189,104 +184,77 @@ public partial class CommandBuilder(DbCommand command, DbConfig config, ILogger?
             yield return mapper(reader);
     }
 
-    // enables linq 'select' syntax
-    [RequiresDynamicCode(Trimming.DynamicMessage)]
-    public IEnumerable<T> Select<T>(Func<dynamic, T> selector)
-    {
-        using var reader = Execute.Reader();
-        while (reader.Read())
-            yield return selector(Dynamic.From(reader));
-    }
-
-    // enables linq 'select' syntax
-    public IEnumerable<T> Select<T>(Func<IDataRecord, T> selector)
-    {
-        using var reader = Execute.Reader();
-        while (reader.Read())
-            yield return selector(reader);
-    }
-
-
     /// <summary>
-    /// Executes the query and returns the result as a list of lists
+    /// Executes the query and returns the result sets as a tuple of collections, each row mapped with the
+    /// generated mapper of its type.
     /// </summary>
-    [RequiresDynamicCode(Trimming.DynamicMessage)]
-    public IEnumerable<IReadOnlyCollection<dynamic>> AsMultiResultSet()
-    {
-        using var reader = Execute.Reader();
-        do
-        {
-            var list = new Collection<dynamic>();
-            while (reader.Read()) list.Add(reader.ToExpando());
-            yield return list;
-        } while (reader.NextResult());
-    }
-    /// <summary>
-    /// Executes the query and returns the result as a tuple of lists
-    /// </summary>
-    [RequiresUnreferencedCode(Trimming.ReflectionMessage)]
-    [RequiresDynamicCode(Trimming.DynamicCodeMessage)]
     public (IReadOnlyCollection<T1>, IReadOnlyCollection<T2>) AsMultiResultSet<T1, T2>()
-    {
-        using var reader = Execute.Reader();
-        return (
-            GetResultSet<T1>(reader, config),
-            GetResultSet<T2>(reader, config)
-            );
-    }
+        where T1 : IMapFromDataRecord<T1>
+        where T2 : IMapFromDataRecord<T2>
+        => AsMultiResultSet(T1.Map, T2.Map);
 
-    /// <summary>
-    /// Executes the query and returns the result as a tuple of lists
-    /// </summary>
-    [RequiresUnreferencedCode(Trimming.ReflectionMessage)]
-    [RequiresDynamicCode(Trimming.DynamicCodeMessage)]
+    /// <inheritdoc cref="AsMultiResultSet{T1, T2}()"/>
     public (IReadOnlyCollection<T1>, IReadOnlyCollection<T2>, IReadOnlyCollection<T3>) AsMultiResultSet<T1, T2, T3>()
-    {
-        using var reader = Execute.Reader();
-        return (
-            GetResultSet<T1>(reader, config),
-            GetResultSet<T2>(reader, config),
-            GetResultSet<T3>(reader, config)
-            );
-    }
-    /// <summary>
-    /// Executes the query and returns the result as a tuple of lists
-    /// </summary>
-    [RequiresUnreferencedCode(Trimming.ReflectionMessage)]
-    [RequiresDynamicCode(Trimming.DynamicCodeMessage)]
+        where T1 : IMapFromDataRecord<T1>
+        where T2 : IMapFromDataRecord<T2>
+        where T3 : IMapFromDataRecord<T3>
+        => AsMultiResultSet(T1.Map, T2.Map, T3.Map);
+
+    /// <inheritdoc cref="AsMultiResultSet{T1, T2}()"/>
     public (IReadOnlyCollection<T1>, IReadOnlyCollection<T2>, IReadOnlyCollection<T3>, IReadOnlyCollection<T4>) AsMultiResultSet<T1, T2, T3, T4>()
-    {
-        using var reader = Execute.Reader();
-        return (
-            GetResultSet<T1>(reader, config),
-            GetResultSet<T2>(reader, config),
-            GetResultSet<T3>(reader, config),
-            GetResultSet<T4>(reader, config)
-            );
-    }
-    /// <summary>
-    /// Executes the query and returns the result as a tuple of lists
-    /// </summary>
-    [RequiresUnreferencedCode(Trimming.ReflectionMessage)]
-    [RequiresDynamicCode(Trimming.DynamicCodeMessage)]
+        where T1 : IMapFromDataRecord<T1>
+        where T2 : IMapFromDataRecord<T2>
+        where T3 : IMapFromDataRecord<T3>
+        where T4 : IMapFromDataRecord<T4>
+        => AsMultiResultSet(T1.Map, T2.Map, T3.Map, T4.Map);
+
+    /// <inheritdoc cref="AsMultiResultSet{T1, T2}()"/>
     public (IReadOnlyCollection<T1>, IReadOnlyCollection<T2>, IReadOnlyCollection<T3>, IReadOnlyCollection<T4>, IReadOnlyCollection<T5>) AsMultiResultSet<T1, T2, T3, T4, T5>()
+        where T1 : IMapFromDataRecord<T1>
+        where T2 : IMapFromDataRecord<T2>
+        where T3 : IMapFromDataRecord<T3>
+        where T4 : IMapFromDataRecord<T4>
+        where T5 : IMapFromDataRecord<T5>
+        => AsMultiResultSet(T1.Map, T2.Map, T3.Map, T4.Map, T5.Map);
+
+    /// <summary>
+    /// Executes the query and returns the result sets as a tuple of collections, each result set mapped with
+    /// its own function, in order.
+    /// </summary>
+    public (IReadOnlyCollection<T1>, IReadOnlyCollection<T2>) AsMultiResultSet<T1, T2>(
+        Func<IDataRecord, T1> map1, Func<IDataRecord, T2> map2)
     {
         using var reader = Execute.Reader();
-        return (
-            GetResultSet<T1>(reader, config),
-            GetResultSet<T2>(reader, config),
-            GetResultSet<T3>(reader, config),
-            GetResultSet<T4>(reader, config),
-            GetResultSet<T5>(reader, config)
-            );
+        return (GetResultSet(reader, map1), GetResultSet(reader, map2));
     }
 
-    [RequiresUnreferencedCode(Trimming.ReflectionMessage)]
-    [RequiresDynamicCode(Trimming.DynamicCodeMessage)]
-    private static IReadOnlyCollection<T> GetResultSet<T>(IDataReader reader, DbConfig config)
+    /// <inheritdoc cref="AsMultiResultSet{T1, T2}(Func{IDataRecord, T1}, Func{IDataRecord, T2})"/>
+    public (IReadOnlyCollection<T1>, IReadOnlyCollection<T2>, IReadOnlyCollection<T3>) AsMultiResultSet<T1, T2, T3>(
+        Func<IDataRecord, T1> map1, Func<IDataRecord, T2> map2, Func<IDataRecord, T3> map3)
+    {
+        using var reader = Execute.Reader();
+        return (GetResultSet(reader, map1), GetResultSet(reader, map2), GetResultSet(reader, map3));
+    }
+
+    /// <inheritdoc cref="AsMultiResultSet{T1, T2}(Func{IDataRecord, T1}, Func{IDataRecord, T2})"/>
+    public (IReadOnlyCollection<T1>, IReadOnlyCollection<T2>, IReadOnlyCollection<T3>, IReadOnlyCollection<T4>) AsMultiResultSet<T1, T2, T3, T4>(
+        Func<IDataRecord, T1> map1, Func<IDataRecord, T2> map2, Func<IDataRecord, T3> map3, Func<IDataRecord, T4> map4)
+    {
+        using var reader = Execute.Reader();
+        return (GetResultSet(reader, map1), GetResultSet(reader, map2), GetResultSet(reader, map3), GetResultSet(reader, map4));
+    }
+
+    /// <inheritdoc cref="AsMultiResultSet{T1, T2}(Func{IDataRecord, T1}, Func{IDataRecord, T2})"/>
+    public (IReadOnlyCollection<T1>, IReadOnlyCollection<T2>, IReadOnlyCollection<T3>, IReadOnlyCollection<T4>, IReadOnlyCollection<T5>) AsMultiResultSet<T1, T2, T3, T4, T5>(
+        Func<IDataRecord, T1> map1, Func<IDataRecord, T2> map2, Func<IDataRecord, T3> map3, Func<IDataRecord, T4> map4, Func<IDataRecord, T5> map5)
+    {
+        using var reader = Execute.Reader();
+        return (GetResultSet(reader, map1), GetResultSet(reader, map2), GetResultSet(reader, map3), GetResultSet(reader, map4), GetResultSet(reader, map5));
+    }
+
+    private static IReadOnlyCollection<T> GetResultSet<T>(IDataReader reader, Func<IDataRecord, T> map)
     {
         var list = new List<T>();
-        var map = reader.GetMapper<T>(config);
         while (reader.Read()) list.Add(map(reader));
         reader.NextResult();
         return list;
@@ -298,6 +266,9 @@ public partial class CommandBuilder(DbCommand command, DbConfig config, ILogger?
     /// <typeparam name="T">return type</typeparam>
     public T? AsScalar<T>() => ConvertTo<T>.From(AsScalar());
 
+    /// <summary>
+    /// Executes the command, returning the first column of the first result
+    /// </summary>
     public object? AsScalar() => Execute.Scalar();
 
     /// <summary>
@@ -311,9 +282,11 @@ public partial class CommandBuilder(DbCommand command, DbConfig config, ILogger?
     /// </summary>
     public IDataReader AsReader() => Execute.Reader();
 
-    [RequiresUnreferencedCode(Trimming.ReflectionMessage)]
-    [RequiresDynamicCode(Trimming.DynamicCodeMessage)]
-    public T Single<T>() => AsEnumerable<T>().Single();
+    /// <summary>
+    /// Executes the query and returns its single row, mapped with the generated mapper of <typeparamref name="T"/>.
+    /// Throws when the result has no rows or more than one.
+    /// </summary>
+    public T Single<T>() where T : IMapFromDataRecord<T> => AsEnumerable<T>().Single();
 
     private Executor Execute => new(Command, logger ?? NullLogger.Instance, LogParameterValues);
 
@@ -325,28 +298,22 @@ public partial class CommandBuilder(DbCommand command, DbConfig config, ILogger?
     /// <summary>
     /// Executes the command as a statement, returning the number of rows affected asynchronously
     /// </summary>
-    public Task<int> AsNonQueryAsync() => AsNonQueryAsync(CancellationToken.None);
-
-    /// <summary>
-    /// Executes the command as a statement, returning the number of rows affected asynchronously
-    /// </summary>
-    public Task<int> AsNonQueryAsync(CancellationToken cancellationToken) => ExecuteAsync.NonQuery(cancellationToken);
+    public Task<int> AsNonQueryAsync(CancellationToken cancellationToken = default) => ExecuteAsync.NonQuery(cancellationToken);
 
     /// <summary>
     /// Executes the command, returning the first column of the first result, converted to the type T asynchronously.
     /// </summary>
     /// <typeparam name="T">return type</typeparam>
-    public Task<T?> AsScalarAsync<T>() => AsScalarAsync<T>(CancellationToken.None);
-
-    /// <summary>
-    /// Executes the command, returning the first column of the first result, converted to the type T asynchronously.
-    /// </summary>
-    /// <typeparam name="T">return type</typeparam>
-    public async Task<T?> AsScalarAsync<T>(CancellationToken cancellationToken)
+    public async Task<T?> AsScalarAsync<T>(CancellationToken cancellationToken = default)
     {
         var result = await ExecuteAsync.Scalar(cancellationToken).ConfigureAwait(false);
         return ConvertTo<T>.From(result);
     }
+
+    /// <summary>
+    /// Executes the command, returning the first column of the first result asynchronously.
+    /// </summary>
+    public Task<object?> AsScalarAsync(CancellationToken cancellationToken = default) => ExecuteAsync.Scalar(cancellationToken);
 
     /// <summary>
     /// Executes the command as a datareader asynchronously. The caller is responsible for disposing the reader.
@@ -354,60 +321,13 @@ public partial class CommandBuilder(DbCommand command, DbConfig config, ILogger?
     public Task<DbDataReader> AsReaderAsync(CancellationToken cancellationToken = default) => ExecuteAsync.Reader(cancellationToken);
 
     /// <summary>
-    /// Executes the query and returns the result as a list of dynamic objects asynchronously
-    /// </summary>
-    [RequiresDynamicCode(Trimming.DynamicMessage)]
-    public IAsyncEnumerable<dynamic> AsEnumerableAsync() => AsEnumerableAsync(CancellationToken.None);
-
-    /// <summary>
-    /// Executes the query and returns the result as a list of dynamic objects asynchronously
-    /// </summary>
-    [RequiresDynamicCode(Trimming.DynamicMessage)]
-    public async IAsyncEnumerable<dynamic> AsEnumerableAsync([EnumeratorCancellation] CancellationToken cancellationToken)
-    {
-        var reader = await ExecuteAsync.Reader(cancellationToken).ConfigureAwait(false);
-        await using var _ = reader.ConfigureAwait(false);
-        while (await reader.ReadAsync(cancellationToken).ConfigureAwait(false))
-            yield return reader.ToExpando();
-    }
-
-    /// <summary>
-    /// Executes the query and returns the result as a list of [T] asynchronously
-    /// </summary>
-    /// <typeparam name="T"></typeparam>
-    /// <param name="selector">mapping function that transforms a datarecord (wrapped as a dynamic object) to an instance of type [T]</param>
-    [RequiresDynamicCode(Trimming.DynamicMessage)]
-    public IAsyncEnumerable<T> AsEnumerableAsync<T>(Func<dynamic, T> selector) => AsEnumerableAsync(selector, CancellationToken.None);
-
-    /// <summary>
-    /// Executes the query and returns the result as a list of [T] asynchronously
-    /// </summary>
-    /// <typeparam name="T"></typeparam>
-    /// <param name="selector">mapping function that transforms a datarecord (wrapped as a dynamic object) to an instance of type [T]</param>
-    /// <param name="cancellationToken"></param>
-    [RequiresDynamicCode(Trimming.DynamicMessage)]
-    public async IAsyncEnumerable<T> AsEnumerableAsync<T>(Func<dynamic, T> selector, [EnumeratorCancellation] CancellationToken cancellationToken)
-    {
-        var reader = await ExecuteAsync.Reader(cancellationToken).ConfigureAwait(false);
-        await using var _ = reader.ConfigureAwait(false);
-        while (await reader.ReadAsync(cancellationToken).ConfigureAwait(false))
-            yield return selector(Dynamic.From(reader));
-    }
-
-    /// <summary>
-    /// Executes the query and returns the result as a list of [T] asynchronously
-    /// </summary>
-    /// <typeparam name="T"></typeparam>
-    /// <param name="selector">mapping function that transforms a datarecord to an instance of type [T]</param>
-    public IAsyncEnumerable<T> AsEnumerableAsync<T>(Func<IDataRecord, T> selector) => AsEnumerableAsync(selector, CancellationToken.None);
-
-    /// <summary>
-    /// Executes the query and returns the result as a list of [T] asynchronously
+    /// Executes the query and maps each row with the given function, asynchronously.
+    /// Use it for types that do not carry <see cref="MapFromDataRecordAttribute"/>.
     /// </summary>
     /// <typeparam name="T"></typeparam>
     /// <param name="selector">mapping function that transforms a datarecord to an instance of type [T]</param>
     /// <param name="cancellationToken"></param>
-    public async IAsyncEnumerable<T> AsEnumerableAsync<T>(Func<IDataRecord, T> selector, [EnumeratorCancellation] CancellationToken cancellationToken)
+    public async IAsyncEnumerable<T> AsEnumerableAsync<T>(Func<IDataRecord, T> selector, [EnumeratorCancellation] CancellationToken cancellationToken = default)
     {
         var reader = await ExecuteAsync.Reader(cancellationToken).ConfigureAwait(false);
         await using var _ = reader.ConfigureAwait(false);
@@ -416,20 +336,22 @@ public partial class CommandBuilder(DbCommand command, DbConfig config, ILogger?
     }
 
     /// <summary>
-    /// Executes the query and returns the result as a list of [T] asynchronously
+    /// Executes the query and maps each row with the generated mapper of <typeparamref name="T"/>
+    /// (a partial type marked <see cref="MapFromDataRecordAttribute"/>), asynchronously.
     /// </summary>
     /// <typeparam name="T"></typeparam>
-    [RequiresUnreferencedCode(Trimming.ReflectionMessage)]
-    [RequiresDynamicCode(Trimming.DynamicCodeMessage)]
-    public IAsyncEnumerable<T> AsEnumerableAsync<T>() => AsEnumerableAsync<T>(CancellationToken.None);
+    public async IAsyncEnumerable<T> AsEnumerableAsync<T>([EnumeratorCancellation] CancellationToken cancellationToken = default) where T : IMapFromDataRecord<T>
+    {
+        var reader = await ExecuteAsync.Reader(cancellationToken).ConfigureAwait(false);
+        await using var _ = reader.ConfigureAwait(false);
+        while (await reader.ReadAsync(cancellationToken).ConfigureAwait(false))
+            yield return T.Map(reader);
+    }
 
-    /// <summary>
-    /// Executes the query and returns the result as a list of [T] asynchronously
-    /// </summary>
-    /// <typeparam name="T"></typeparam>
+    /// <inheritdoc cref="AsEnumerableByReflection{T}()"/>
     [RequiresUnreferencedCode(Trimming.ReflectionMessage)]
     [RequiresDynamicCode(Trimming.DynamicCodeMessage)]
-    public async IAsyncEnumerable<T> AsEnumerableAsync<T>([EnumeratorCancellation] CancellationToken cancellationToken)
+    internal async IAsyncEnumerable<T> AsEnumerableByReflectionAsync<T>([EnumeratorCancellation] CancellationToken cancellationToken = default)
     {
         var reader = await ExecuteAsync.Reader(cancellationToken).ConfigureAwait(false);
         await using var _ = reader.ConfigureAwait(false);
@@ -438,13 +360,97 @@ public partial class CommandBuilder(DbCommand command, DbConfig config, ILogger?
             yield return map(reader);
     }
 
-    [RequiresUnreferencedCode(Trimming.ReflectionMessage)]
-    [RequiresDynamicCode(Trimming.DynamicCodeMessage)]
-    public ValueTask<T> SingleAsync<T>() => SingleAsync<T>(CancellationToken.None);
+    /// <inheritdoc cref="Single{T}()"/>
+    public ValueTask<T> SingleAsync<T>(CancellationToken cancellationToken = default) where T : IMapFromDataRecord<T>
+        => AsyncEnumerableHelpers.SingleAsync(AsEnumerableAsync<T>(cancellationToken), cancellationToken);
 
-    [RequiresUnreferencedCode(Trimming.ReflectionMessage)]
-    [RequiresDynamicCode(Trimming.DynamicCodeMessage)]
-    public ValueTask<T> SingleAsync<T>(CancellationToken cancellationToken) => AsyncEnumerableHelpers.SingleAsync(AsEnumerableAsync<T>(cancellationToken), cancellationToken);
+    /// <inheritdoc cref="AsMultiResultSet{T1, T2}()"/>
+    public Task<(IReadOnlyCollection<T1>, IReadOnlyCollection<T2>)> AsMultiResultSetAsync<T1, T2>(CancellationToken cancellationToken = default)
+        where T1 : IMapFromDataRecord<T1>
+        where T2 : IMapFromDataRecord<T2>
+        => AsMultiResultSetAsync(T1.Map, T2.Map, cancellationToken);
+
+    /// <inheritdoc cref="AsMultiResultSet{T1, T2}()"/>
+    public Task<(IReadOnlyCollection<T1>, IReadOnlyCollection<T2>, IReadOnlyCollection<T3>)> AsMultiResultSetAsync<T1, T2, T3>(CancellationToken cancellationToken = default)
+        where T1 : IMapFromDataRecord<T1>
+        where T2 : IMapFromDataRecord<T2>
+        where T3 : IMapFromDataRecord<T3>
+        => AsMultiResultSetAsync(T1.Map, T2.Map, T3.Map, cancellationToken);
+
+    /// <inheritdoc cref="AsMultiResultSet{T1, T2}()"/>
+    public Task<(IReadOnlyCollection<T1>, IReadOnlyCollection<T2>, IReadOnlyCollection<T3>, IReadOnlyCollection<T4>)> AsMultiResultSetAsync<T1, T2, T3, T4>(CancellationToken cancellationToken = default)
+        where T1 : IMapFromDataRecord<T1>
+        where T2 : IMapFromDataRecord<T2>
+        where T3 : IMapFromDataRecord<T3>
+        where T4 : IMapFromDataRecord<T4>
+        => AsMultiResultSetAsync(T1.Map, T2.Map, T3.Map, T4.Map, cancellationToken);
+
+    /// <inheritdoc cref="AsMultiResultSet{T1, T2}()"/>
+    public Task<(IReadOnlyCollection<T1>, IReadOnlyCollection<T2>, IReadOnlyCollection<T3>, IReadOnlyCollection<T4>, IReadOnlyCollection<T5>)> AsMultiResultSetAsync<T1, T2, T3, T4, T5>(CancellationToken cancellationToken = default)
+        where T1 : IMapFromDataRecord<T1>
+        where T2 : IMapFromDataRecord<T2>
+        where T3 : IMapFromDataRecord<T3>
+        where T4 : IMapFromDataRecord<T4>
+        where T5 : IMapFromDataRecord<T5>
+        => AsMultiResultSetAsync(T1.Map, T2.Map, T3.Map, T4.Map, T5.Map, cancellationToken);
+
+    /// <inheritdoc cref="AsMultiResultSet{T1, T2}(Func{IDataRecord, T1}, Func{IDataRecord, T2})"/>
+    public async Task<(IReadOnlyCollection<T1>, IReadOnlyCollection<T2>)> AsMultiResultSetAsync<T1, T2>(
+        Func<IDataRecord, T1> map1, Func<IDataRecord, T2> map2, CancellationToken cancellationToken = default)
+    {
+        var reader = await ExecuteAsync.Reader(cancellationToken).ConfigureAwait(false);
+        await using var _ = reader.ConfigureAwait(false);
+        return (
+            await GetResultSetAsync(reader, map1, cancellationToken).ConfigureAwait(false),
+            await GetResultSetAsync(reader, map2, cancellationToken).ConfigureAwait(false));
+    }
+
+    /// <inheritdoc cref="AsMultiResultSet{T1, T2}(Func{IDataRecord, T1}, Func{IDataRecord, T2})"/>
+    public async Task<(IReadOnlyCollection<T1>, IReadOnlyCollection<T2>, IReadOnlyCollection<T3>)> AsMultiResultSetAsync<T1, T2, T3>(
+        Func<IDataRecord, T1> map1, Func<IDataRecord, T2> map2, Func<IDataRecord, T3> map3, CancellationToken cancellationToken = default)
+    {
+        var reader = await ExecuteAsync.Reader(cancellationToken).ConfigureAwait(false);
+        await using var _ = reader.ConfigureAwait(false);
+        return (
+            await GetResultSetAsync(reader, map1, cancellationToken).ConfigureAwait(false),
+            await GetResultSetAsync(reader, map2, cancellationToken).ConfigureAwait(false),
+            await GetResultSetAsync(reader, map3, cancellationToken).ConfigureAwait(false));
+    }
+
+    /// <inheritdoc cref="AsMultiResultSet{T1, T2}(Func{IDataRecord, T1}, Func{IDataRecord, T2})"/>
+    public async Task<(IReadOnlyCollection<T1>, IReadOnlyCollection<T2>, IReadOnlyCollection<T3>, IReadOnlyCollection<T4>)> AsMultiResultSetAsync<T1, T2, T3, T4>(
+        Func<IDataRecord, T1> map1, Func<IDataRecord, T2> map2, Func<IDataRecord, T3> map3, Func<IDataRecord, T4> map4, CancellationToken cancellationToken = default)
+    {
+        var reader = await ExecuteAsync.Reader(cancellationToken).ConfigureAwait(false);
+        await using var _ = reader.ConfigureAwait(false);
+        return (
+            await GetResultSetAsync(reader, map1, cancellationToken).ConfigureAwait(false),
+            await GetResultSetAsync(reader, map2, cancellationToken).ConfigureAwait(false),
+            await GetResultSetAsync(reader, map3, cancellationToken).ConfigureAwait(false),
+            await GetResultSetAsync(reader, map4, cancellationToken).ConfigureAwait(false));
+    }
+
+    /// <inheritdoc cref="AsMultiResultSet{T1, T2}(Func{IDataRecord, T1}, Func{IDataRecord, T2})"/>
+    public async Task<(IReadOnlyCollection<T1>, IReadOnlyCollection<T2>, IReadOnlyCollection<T3>, IReadOnlyCollection<T4>, IReadOnlyCollection<T5>)> AsMultiResultSetAsync<T1, T2, T3, T4, T5>(
+        Func<IDataRecord, T1> map1, Func<IDataRecord, T2> map2, Func<IDataRecord, T3> map3, Func<IDataRecord, T4> map4, Func<IDataRecord, T5> map5, CancellationToken cancellationToken = default)
+    {
+        var reader = await ExecuteAsync.Reader(cancellationToken).ConfigureAwait(false);
+        await using var _ = reader.ConfigureAwait(false);
+        return (
+            await GetResultSetAsync(reader, map1, cancellationToken).ConfigureAwait(false),
+            await GetResultSetAsync(reader, map2, cancellationToken).ConfigureAwait(false),
+            await GetResultSetAsync(reader, map3, cancellationToken).ConfigureAwait(false),
+            await GetResultSetAsync(reader, map4, cancellationToken).ConfigureAwait(false),
+            await GetResultSetAsync(reader, map5, cancellationToken).ConfigureAwait(false));
+    }
+
+    private static async Task<IReadOnlyCollection<T>> GetResultSetAsync<T>(DbDataReader reader, Func<IDataRecord, T> map, CancellationToken cancellationToken)
+    {
+        var list = new List<T>();
+        while (await reader.ReadAsync(cancellationToken).ConfigureAwait(false)) list.Add(map(reader));
+        await reader.NextResultAsync(cancellationToken).ConfigureAwait(false);
+        return list;
+    }
 
     public void Dispose() => Command.Dispose();
 

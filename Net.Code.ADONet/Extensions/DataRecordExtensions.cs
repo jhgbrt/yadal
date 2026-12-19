@@ -149,18 +149,6 @@ internal static class DataRecordExtensions
     extension(IDataRecord record)
     {
         /// <summary>
-        /// Convert a datarecord into a dynamic object, so that properties can be simply accessed
-        /// using standard C# syntax.
-        /// </summary>
-        /// <returns>A dynamic object with fields corresponding to the database columns</returns>
-        internal object ToExpando() => Dynamic.From(record.NameValues().ToDictionary(p => p.name, p => p.value));
-
-        internal IEnumerable<(string name, object? value)> NameValues()
-        {
-            for (var i = 0; i < record.FieldCount; i++) yield return (record.GetName(i), record[i]);
-        }
-
-        /// <summary>
         /// Get a value from an IDataRecord by column name. This method supports all types,
         /// as long as the DbType is convertible to the CLR Type passed as a generic argument.
         /// Also handles conversion from DbNull to null, including nullable types.

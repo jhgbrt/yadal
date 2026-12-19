@@ -6,8 +6,8 @@
   </PropertyGroup>
   <ItemGroup>
     <ProjectReference Include="..\Net.Code.ADONet\Net.Code.ADONet.csproj" />
-    <!-- DocumentationSnippetTests runs the generator on the examples in docs/ -->
-    <ProjectReference Include="..\Net.Code.ADONet.SourceGenerators\Net.Code.ADONet.SourceGenerators.csproj" />
+    <!-- DocumentationSnippetTests runs the generator on the examples in docs/; the tests also use generated mappers -->
+    <ProjectReference Include="..\Net.Code.ADONet.SourceGenerators\Net.Code.ADONet.SourceGenerators.csproj" OutputItemType="Analyzer" ReferenceOutputAssembly="true" />
   </ItemGroup>
   <ItemGroup>
     <PackageReference Include="Markdig" Version="1.6.0" />

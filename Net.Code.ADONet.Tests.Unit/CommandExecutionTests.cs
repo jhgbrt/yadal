@@ -22,19 +22,6 @@ namespace Net.Code.ADONet.Tests.Unit
         }
 
         [Fact]
-        public void AsEnumerable_WhenCalled_ReturnsResults()
-        {
-            var command = PrepareCommand();
-
-            var commandBuilder = new CommandBuilder(command, DbConfig.Default);
-
-            command.SetResultSet(Person.GetSingleResultSet());
-
-            var result = commandBuilder.AsEnumerable().ToList();
-
-            Person.VerifySingleResultSet(result);
-        }
-        [Fact]
         public void Single_WhenCalled_ReturnsSingleItem()
         {
             var command = PrepareCommand();
@@ -70,7 +57,7 @@ namespace Net.Code.ADONet.Tests.Unit
 
             command.SetResultSet(Person.GetSingleResultSet());
 
-            var result = commandBuilder.AsEnumerable(d => (Person)Person.From(d)).ToList();
+            var result = commandBuilder.AsEnumerable(Person.From).ToList();
 
             Person.VerifySingleResultSet(result);
         }
@@ -124,21 +111,6 @@ namespace Net.Code.ADONet.Tests.Unit
             var result = commandBuilder.AsNonQuery();
             
             Assert.Equal(1, result);
-        }
-
-        [Fact]
-        public void AsMultiResultSet_WhenCalled_ReturnsMultipleResultSets()
-        {
-            var command = PrepareCommand();
-
-            var data = Person.GetMultiResultSet();
-
-            command.SetMultiResultSet(data);
-            var commandBuilder = new CommandBuilder(command, DbConfig.Default);
-            
-            var result = commandBuilder.AsMultiResultSet().ToList();
-
-            Person.VerifyMultiResultSet(result);
         }
 
         [Fact]
@@ -199,20 +171,6 @@ namespace Net.Code.ADONet.Tests.Unit
         }
 
         [Fact]
-        public async Task AsEnumerableAsync_WhenCalledAndAwaited_ReturnsResultSet()
-        {
-            var command = PrepareCommand();
-            var commandBuilder = new CommandBuilder(command, DbConfig.Default);
-            command.SetResultSet(Person.GetSingleResultSet());
-
-            var list = new List<dynamic>();
-            await foreach (var item in commandBuilder.AsEnumerableAsync())
-                list.Add(item);
-
-            Person.VerifySingleResultSet(list);
-        }
-
-        [Fact]
         public async Task AsEnumerableAsyncWithSelector_WhenCalledAndAwaited_ReturnsResultSet()
         {
             var command = PrepareCommand();
@@ -220,7 +178,7 @@ namespace Net.Code.ADONet.Tests.Unit
             command.SetResultSet(Person.GetSingleResultSet());
 
             var result = new List<Person>();
-            await foreach (var p in commandBuilder.AsEnumerableAsync(d => (Person)Person.From(d)))
+            await foreach (var p in commandBuilder.AsEnumerableAsync(Person.From))
                 result.Add(p);
 
             Person.VerifySingleResultSet(result);

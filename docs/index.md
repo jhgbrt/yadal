@@ -8,7 +8,7 @@ description: A small fluent API over ADO.NET. Run SQL, bind parameters and map r
 <section class="hero">
 <div class="wrap">
 <div>
-<span class="badge"><b>7.2</b> · .NET 8 and .NET Standard 2.1 · MIT</span>
+<span class="badge"><b>8.0</b> · .NET 8 and later · MIT</span>
 <h1>ADO.NET, <em>without the ceremony</em>.</h1>
 <p>Write the SQL yourself and let Net.Code.ADONet do the rest: open the connection, bind the parameters, read the rows into records or classes, and turn <code>DBNull</code> into <code>null</code>. It works with any ADO.NET provider: SQL Server, PostgreSQL, SQLite, MySQL, Oracle and DB2. It is not an ORM: there is no change tracking and no LINQ to SQL.</p>
 <div class="actions">
@@ -37,7 +37,8 @@ await foreach (var person in adults)
 }
 // Person { Id = 1, Name = Jane, Age = 42 }
 
-record Person(int Id, string Name, int? Age);
+[MapFromDataRecord]
+public partial record Person(int Id, string Name, int? Age);
 ```
 
 </div>
@@ -49,7 +50,7 @@ record Person(int Id, string Name, int? Age);
 <h2>Pick your way in</h2>
 <p class="lead">Everything starts from a <code>Db</code>: call <code>Sql</code> or <code>StoredProcedure</code>, add parameters, and choose how you want the result.</p>
 <div class="cards">
-<a class="card" href="READING.html"><span class="eyebrow">Most common</span><h3>Read rows</h3><p>Into records or classes, through your own function, as <code>dynamic</code>, or with a plain data reader.</p><span class="more">Read results →</span></a>
+<a class="card" href="READING.html"><span class="eyebrow">Most common</span><h3>Read rows</h3><p>Into records or classes with a generated mapper, through your own function, or with a plain data reader.</p><span class="more">Read results →</span></a>
 <a class="card" href="COMMANDS.html"><span class="eyebrow">Write SQL</span><h3>Commands and parameters</h3><p>Parameters from an anonymous object or one by one, scalars, non-queries, timeouts and cancellation.</p><span class="more">Run commands →</span></a>
 <a class="card" href="SOURCE_GENERATOR.html"><span class="eyebrow">Fast and AOT-safe</span><h3>Generated mappers</h3><p>Add <code>[MapFromDataRecord]</code> and get a mapper written at compile time, with no reflection.</p><span class="more">Generate mappers →</span></a>
 <a class="card" href="CRUD.html"><span class="eyebrow">Less SQL</span><h3>CRUD helpers</h3><p>Insert, update, delete and select by key, with statements derived from your type and sent in batches.</p><span class="more">Use the helpers →</span></a>
@@ -62,7 +63,7 @@ record Person(int Id, string Name, int? Age);
 <div>
 <h2>No more DBNull</h2>
 <p class="lead">A <code>NULL</code> in the database is <code>null</code> in your code, in both directions.</p>
-<p>Pass <code>null</code> as a parameter value and it is sent as <code>DBNull.Value</code>. Read a <code>NULL</code> into an <code>int?</code> and you get <code>null</code>. The same holds for scalars, mapped properties and <code>dynamic</code> rows.</p>
+<p>Pass <code>null</code> as a parameter value and it is sent as <code>DBNull.Value</code>. Read a <code>NULL</code> into an <code>int?</code> and you get <code>null</code>. The same holds for scalars and mapped properties.</p>
 </div>
 <div>
 

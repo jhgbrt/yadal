@@ -1,6 +1,6 @@
 # Install
 
-Net.Code.ADONet is one NuGet package, [Net.Code.ADONet](https://www.nuget.org/packages/Net.Code.ADONet). It targets .NET 8 and .NET Standard 2.1, so it runs on .NET Core 3.0 and later, including every current .NET version. It does not run on .NET Framework, which does not implement .NET Standard 2.1.
+Net.Code.ADONet is one NuGet package, [Net.Code.ADONet](https://www.nuget.org/packages/Net.Code.ADONet). It targets .NET 8, so it runs on .NET 8 and every later version. It does not run on .NET Framework. Projects on .NET Core 3.x, Mono, Xamarin or Unity can use version 7.x, which also targets .NET Standard 2.1.
 
 ## Add the package
 
@@ -43,7 +43,7 @@ Net.Code.ADONet works through the ADO.NET provider of your database; it does not
 
 ## What comes with the package
 
-- The library, `Net.Code.ADONet.dll`, for `net8.0` and `netstandard2.1`.
+- The library, `Net.Code.ADONet.dll`, for `net8.0`.
 - The source generator for [`[MapFromDataRecord]`](SOURCE_GENERATOR.md). It is part of the package; there is nothing else to install.
 - Dependencies: `Microsoft.Data.SqlClient` (for the [SQL Server extras](SQL_SERVER.md)) and `Microsoft.Extensions.Logging.Abstractions` (for [logging](LOGGING.md)).
 

@@ -125,16 +125,16 @@ namespace IntegrationTests
         }
 
         [SkippableFact]
-        public void GetAllPeopleAsDynamic()
+        public void GetAllPeopleWithMappingFunction()
         {
-            var result = _testHelper.GetAllPeopleAsDynamic();
+            var result = _testHelper.GetAllPeopleWithMappingFunction();
             Assert.Equal(_people, result);
         }
 
         [SkippableFact]
-        public async Task GetAllPeopleAsDynamicAsync()
+        public async Task GetAllPeopleWithMappingFunctionAsync()
         {
-            var result = await _testHelper.GetAllPeopleAsDynamicAsync();
+            var result = await _testHelper.GetAllPeopleWithMappingFunctionAsync();
             Assert.Equal(_people, result);
         }
 
@@ -167,6 +167,30 @@ namespace IntegrationTests
             var result = _testHelper.AsMultiResultSet();
             Assert.Equal(_people, result.Item1.ToArray());
             Assert.Equal(_addresses, result.Item2.ToArray());
+        }
+
+        [SkippableFact]
+        public async Task MultiResultSetAsync()
+        {
+            var result = await _testHelper.AsMultiResultSetAsync();
+            Assert.Equal(_people, result.Item1.ToArray());
+            Assert.Equal(_addresses, result.Item2.ToArray());
+        }
+
+        [SkippableFact]
+        public void MultiResultSet_GeneratedTypes()
+        {
+            var (first, second) = _testHelper.ProductsAsMultiResultSet();
+            Assert.Equal(_products, first.ToArray());
+            Assert.Equal(_products, second.ToArray());
+        }
+
+        [SkippableFact]
+        public async Task MultiResultSetAsync_GeneratedTypes()
+        {
+            var (first, second) = await _testHelper.ProductsAsMultiResultSetAsync();
+            Assert.Equal(_products, first.ToArray());
+            Assert.Equal(_products, second.ToArray());
         }
 
         [SkippableFact]

@@ -1,6 +1,31 @@
 # Release notes
 
-Net.Code.ADONet follows semantic versioning: a minor or patch version does not break code that compiles against an earlier version with the same major number. Since 7.0, every package is checked against the previous release for binary compatibility.
+Net.Code.ADONet follows semantic versioning: a minor or patch version does not break code that compiles against an earlier version with the same major number. Since 7.0, every package is checked against the previous release for binary compatibility; a major version, such as 8.0, breaks compatibility on purpose.
+
+## 8.0.0
+
+Breaking: source and binary. [Migrating to 8.0](MIGRATING_TO_8.md) gives what to write instead of each removed or changed member. There is no package validation baseline for this release.
+
+### Breaking
+
+- **.NET 8 and later only.** The `netstandard2.1` target is removed, and with it the dependency on `System.ComponentModel.Annotations`. Projects on .NET Core 3.x, Mono, Xamarin or Unity stay on 7.x.
+- **The generic read methods need a generated mapper.** `AsEnumerable<T>()`, `AsEnumerableAsync<T>()`, `Single<T>()`, `SingleAsync<T>()` and `AsMultiResultSet<T1, ...>()` (two to five types) require `T : IMapFromDataRecord<T>`, which the source generator implements for `partial` types marked `[MapFromDataRecord]`. A call with another type fails with CS0311 (CS0315 for a struct). They no longer use reflection, and no longer carry `[RequiresUnreferencedCode]` and `[RequiresDynamicCode]`.
+- **The `dynamic` read API is removed:** `AsEnumerable()`, `AsEnumerable<T>(Func<dynamic, T>)`, `AsEnumerableAsync()`, `AsEnumerableAsync<T>(Func<dynamic, T>)` (with and without a token) and `AsMultiResultSet()`. An untyped lambda now binds to `AsEnumerable(Func<IDataRecord, T>)`.
+- **Both `Select` overloads on `CommandBuilder` are removed**, and with them LINQ query syntax over a command. Use `AsEnumerable(Func<IDataRecord, T>)`.
+- **`Logger.Log` is removed.** It was obsolete, as an error, since 7.0.
+- **One async method per operation.** Each pair of async methods with and without a `CancellationToken` is now one method with `CancellationToken cancellationToken = default`: `IDb.ConnectAsync`, `Db.ConnectAsync`, `CommandBuilder.AsNonQueryAsync`, `AsScalarAsync<T>`, `AsEnumerableAsync`, `SingleAsync<T>`, the async CRUD helpers and `BulkCopyAsync`. Calls compile unchanged, but this is a binary break: recompile code built against 7.x. A class that implements `IDb` must change its `ConnectAsync` signature.
+
+### New
+
+- **`IMapFromDataRecord<T>`**, with `static abstract T Map(IDataRecord record)`. The generator implements it explicitly, delegating to `<Type>Mapper.To<Type>`, which is still generated.
+- **`AsMultiResultSetAsync<T1, ...>()`**, and `AsMultiResultSet` and `AsMultiResultSetAsync` overloads that take one `Func<IDataRecord, T>` per result set (two to five), for types without a generated mapper.
+- **`AsScalarAsync()`**, the async form of `AsScalar()`. Every read method on `CommandBuilder` now has a sync and an async form.
+- **Warning `ADONET002`**: a `[MapFromDataRecord]` type, or a type that contains it, is not `partial`, so it does not implement `IMapFromDataRecord<T>`.
+- The generator supports `[MapFromDataRecord]` types nested in other (`partial`) types.
+
+### Unchanged
+
+`WithParameter`, `WithParameters(object)`, `WithTimeout`, `InTransaction`, scalars, non-queries, `AsReader`, `StoredProcedure`, `Connect`/`Disconnect`, the CRUD helpers (still reflection-based) and `BulkCopy`.
 
 ## 7.2.0
 

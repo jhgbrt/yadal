@@ -6,7 +6,7 @@ using System.Data;
 namespace My.Namespace;
 public static partial class PersonMapper
 {
-    public static Person ToPerson(this IDataRecord record)
+    public static global::My.Namespace.Person ToPerson(this IDataRecord record)
     {
         var __ordinal_Id = record.GetOrdinal("ID");
         var __ordinal_Age = record.GetOrdinal("THE_AGE");
@@ -42,7 +42,7 @@ public static partial class PersonMapper
         var __ordinal_PreviousStatus = record.GetOrdinal("PREVIOUS_STATUS");
         var __ordinal_Name = record.GetOrdinal("NAME");
         var __ordinal_MiddleName = record.GetOrdinal("MIDDLE_NAME");
-        return new Person
+        return new global::My.Namespace.Person
         {
             Id = record.IsDBNull(__ordinal_Id) ? throw NullValue(record, __ordinal_Id) : record.GetInt32(__ordinal_Id),
             Age = record.IsDBNull(__ordinal_Age) ? null : record.GetInt32(__ordinal_Age),
@@ -81,4 +81,9 @@ public static partial class PersonMapper
         };
     }
     private static System.NullReferenceException NullValue(IDataRecord record, int ordinal) => new("Column '" + record.GetName(ordinal) + "' is NULL, but the Person member it maps to is a non-nullable value type. Make that member nullable (e.g. int?), or filter or replace NULL in the query.");
+}
+
+partial class Person : global::Net.Code.ADONet.IMapFromDataRecord<global::My.Namespace.Person>
+{
+    static global::My.Namespace.Person global::Net.Code.ADONet.IMapFromDataRecord<global::My.Namespace.Person>.Map(global::System.Data.IDataRecord record) => global::My.Namespace.PersonMapper.ToPerson(record);
 }

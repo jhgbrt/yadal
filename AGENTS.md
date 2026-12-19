@@ -2,7 +2,7 @@
 
 ## Repository
 - Solution: `Net.Code.ADONet.sln`. SDK pinned in `global.json`.
-- Library: `Net.Code.ADONet` (`netstandard2.1;net8.0`, nullable enabled), published to nuget.org as `Net.Code.ADONet`.
+- Library: `Net.Code.ADONet` (`net8.0`, nullable enabled), published to nuget.org as `Net.Code.ADONet`.
 - Source generator: `Net.Code.ADONet.SourceGenerators` (`netstandard2.0`), with tests in `Net.Code.ADONet.SourceGenerators.Tests`.
 - Unit tests: `Net.Code.ADONet.Tests.Unit`. `DocumentationSnippetTests` compiles every ```csharp block in `docs/` and checks
   the stated output; mark deliberate excerpts ```csharp fragment.

@@ -12,9 +12,9 @@ The Net.Code.ADONet documentation, published at [jhgbrt.github.io/yadal](https:/
 
 - [Connections and lifetime](CONNECTIONS.md): creating a `Db`, `DbDataSource`, dependency injection.
 - [Commands and parameters](COMMANDS.md): running SQL and stored procedures, parameters, scalars, timeouts, cancellation.
-- [Reading results](READING.md): records and classes, your own mapping function, `dynamic`, multiple result sets, data readers.
+- [Reading results](READING.md): generated mappers, your own mapping function, multiple result sets, data readers.
 - [Mapping rows to types](MAPPING.md): the rules for column names, constructors, conversions and `null`.
-- [Generated mappers and AOT](SOURCE_GENERATOR.md): `[MapFromDataRecord]`, supported types, trimming and Native AOT.
+- [Generated mappers and AOT](SOURCE_GENERATOR.md): `[MapFromDataRecord]`, `IMapFromDataRecord<T>`, `partial`, supported types, trimming and Native AOT.
 - [CRUD helpers](CRUD.md): insert, update, delete and select by key, and batching.
 - [Transactions](TRANSACTIONS.md): connection transactions and `TransactionScope`.
 - [Databases and providers](PROVIDERS.md): `DbConfig`, naming conventions, Oracle.
@@ -24,3 +24,4 @@ The Net.Code.ADONet documentation, published at [jhgbrt.github.io/yadal](https:/
 ## Reference
 
 - [Release notes](RELEASE_NOTES.md): what changed in each version.
+- [Migrating to 8.0](MIGRATING_TO_8.md): what to write instead of each removed or changed member.

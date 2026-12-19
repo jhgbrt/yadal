@@ -1,4 +1,5 @@
 ﻿using Microsoft.CodeAnalysis;
+using Microsoft.CodeAnalysis.CSharp;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
 
 namespace Net.Code.ADONet.SourceGenerators
@@ -19,8 +20,17 @@ namespace Net.Code.ADONet.SourceGenerators
                 .Collect()
                 .SelectMany((x,_) => x.Distinct());
 
-            context.RegisterSourceOutput(types, GenerateCode);
+            // IMapFromDataRecord<T> has a static abstract member: implement it only where the runtime, the
+            // language version and the referenced library support it. Elsewhere only <Type>Mapper is generated.
+            var implementsInterface = context.CompilationProvider.Select((compilation, _) =>
+                compilation.SupportsRuntimeCapability(RuntimeCapability.VirtualStaticsInInterfaces)
+                && compilation is CSharpCompilation { LanguageVersion: >= LanguageVersion.CSharp11 }
+                && compilation.GetTypeByMetadataName(InterfaceName) is not null);
+
+            context.RegisterSourceOutput(types.Combine(implementsInterface), (spc, pair) => GenerateCode(spc, pair.Left, pair.Right));
         }
+
+        const string InterfaceName = "Net.Code.ADONet.IMapFromDataRecord`1";
 
 
         private static MapperInfo GetMapperInfo(
@@ -40,7 +50,15 @@ namespace Net.Code.ADONet.SourceGenerators
             defaultSeverity: DiagnosticSeverity.Error,
             isEnabledByDefault: true);
 
-        private static void GenerateCode(SourceProductionContext context, MapperInfo mapper)
+        internal static readonly DiagnosticDescriptor NotPartial = new(
+            id: "ADONET002",
+            title: "Type is not partial",
+            messageFormat: "'{0}' is not partial, so '{1}' does not implement IMapFromDataRecord<{1}> and cannot be read with AsEnumerable<T>(); declare '{1}' and every type that contains it partial. {1}Mapper is still generated.",
+            category: "Net.Code.ADONet",
+            defaultSeverity: DiagnosticSeverity.Warning,
+            isEnabledByDefault: true);
+
+        private static void GenerateCode(SourceProductionContext context, MapperInfo mapper, bool implementsInterface)
         {
             var unsupported = mapper.Properties.Where(p => p.Getter is null).ToList();
             foreach (var p in unsupported)
@@ -49,7 +67,12 @@ namespace Net.Code.ADONet.SourceGenerators
             }
             if (unsupported.Count > 0) return;
 
-            var result = SourceGenerationHelper.GenerateExtensionClass(mapper);
+            if (implementsInterface && mapper.NotPartial is { } notPartial)
+            {
+                context.ReportDiagnostic(Diagnostic.Create(NotPartial, notPartial.Location, notPartial.Name, mapper.Name));
+            }
+
+            var result = SourceGenerationHelper.GenerateExtensionClass(mapper, implementsInterface && mapper.NotPartial is null);
             context.AddSource(result.HintName, result.Text);
         }
     }

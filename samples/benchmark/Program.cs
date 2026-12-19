@@ -71,7 +71,8 @@ public record Post(long Id, string Text, string CreationDate, string LastChangeD
     long? Counter9
     );
 
-public class PostD
+[MapFromDataRecord]
+public partial class PostD
 {
     public long Id { get; set; }
     public string? Text { get; set; }

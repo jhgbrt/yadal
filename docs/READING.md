@@ -1,13 +1,14 @@
 # Reading results
 
-There are four ways to get rows out of a query. They all read the rows as you enumerate them, one at a time, and close the data reader when you stop.
+There are three ways to get rows out of a query. They all read the rows as you enumerate them, one at a time, and close the data reader when you stop.
 
 | You want | Use | Trimming and AOT |
 |---|---|---|
-| Your own type, mapped by column name | `AsEnumerable<T>()`, `AsEnumerableAsync<T>()` | no; see [generated mappers](SOURCE_GENERATOR.md) |
-| Full control over the mapping | `AsEnumerable(Func<IDataRecord, T>)`, `AsEnumerableAsync(Func<IDataRecord, T>)` | yes |
-| A quick look, without a type | `AsEnumerable()`, `AsEnumerableAsync()`, returning `dynamic` | no |
+| Your own type, with a generated mapper | `AsEnumerable<T>()`, `AsEnumerableAsync<T>()`, `Single<T>()`, `SingleAsync<T>()` | yes |
+| A type you cannot annotate, or full control | `AsEnumerable(Func<IDataRecord, T>)`, `AsEnumerableAsync(Func<IDataRecord, T>)` | yes |
 | The raw data reader | `AsReader()`, `AsReaderAsync()` | yes |
+
+Each read method has an async form with the same name plus `Async`, and the same parameters plus an optional `CancellationToken`.
 
 The examples on this page use this database:
 
@@ -21,7 +22,7 @@ db.Execute("""
 
 ## Into your own type
 
-`AsEnumerable<T>()` maps each row to a `T` by column name. `T` can be a record or a class with a constructor that takes every property, or a class with a parameterless constructor and settable properties. [Mapping rows to types](MAPPING.md) gives the exact rules.
+Mark the type with `[MapFromDataRecord]` and declare it `partial`. The source generator then writes its mapper at compile time, and `AsEnumerable<T>()` uses it: no reflection, safe for trimming and Native AOT. [Generated mappers](SOURCE_GENERATOR.md) explains what is generated, and [Mapping rows to types](MAPPING.md) gives the rules.
 
 ```csharp
 using Microsoft.Data.Sqlite;
@@ -43,10 +44,13 @@ foreach (var person in db.Sql("SELECT * FROM Person").AsEnumerable<Person>())
 var jane = db.Sql("SELECT * FROM Person WHERE Id = @id").WithParameter("id", 1).Single<Person>();
 Console.WriteLine(jane.Email); // jane@example.com
 
-record Person(int Id, string Name, string? Email);
+[MapFromDataRecord]
+public partial record Person(int Id, string Name, string? Email);
 ```
 
 `Single<T>()` and `SingleAsync<T>()` throw when the query returns no row or more than one, like LINQ's `Single`.
+
+A type without `[MapFromDataRecord]`, or one that is not `partial`, does not compile with these methods (error CS0311). Add the attribute and `partial`, or pass a mapping function, as below.
 
 The async version returns an `IAsyncEnumerable<T>`. Use `await foreach`, or the async LINQ operators (built into .NET 10 and later):
 
@@ -56,10 +60,9 @@ var people = await db.Sql("SELECT * FROM Person").AsEnumerableAsync<Person>().To
 
 ## With your own mapping function
 
-Pass a function from `IDataRecord` to `T` and you decide how each row is read. This is the fastest way to read rows and needs no reflection. A [generated mapper](SOURCE_GENERATOR.md) is such a function, written for you.
+Pass a function from `IDataRecord` to `T` and you decide how each row is read. Use it for types from another assembly, for a single column, or for any shape that has no type of its own. It needs no reflection.
 
 ```csharp
-using System.Data;
 using Microsoft.Data.Sqlite;
 using Net.Code.ADONet;
 
@@ -70,7 +73,7 @@ db.Execute("""
     """);
 
 var names = db.Sql("SELECT Id, Name FROM Person ORDER BY Id")
-    .AsEnumerable((IDataRecord record) => $"{record.GetInt32(0)}. {record.GetString(1)}");
+    .AsEnumerable(record => $"{record.GetInt32(0)}. {record.GetString(1)}");
 
 foreach (var name in names)
 {
@@ -78,43 +81,19 @@ foreach (var name in names)
 }
 // 1. Jane
 // 2. John
+
+var pairs = db.Sql("SELECT Id, Name FROM Person ORDER BY Id")
+    .AsEnumerable(record => KeyValuePair.Create(record.GetInt32(0), record.GetString(1)));
+Console.WriteLine(pairs.First()); // [1, Jane]
 ```
 
-**Give the lambda's parameter its type**, `(IDataRecord record) => ...`, as above. An untyped lambda, `record => ...`, binds to the overload that takes a `dynamic` row: it still runs, but through `dynamic`, without type checking, and not in AOT code. A method group such as a [generated mapper](SOURCE_GENERATOR.md) needs no type.
+A generated mapper is such a function too: `AsEnumerable(PersonMapper.ToPerson)` does the same as `AsEnumerable<Person>()`.
 
-`IDataRecord` has getters for the common types. The library adds a few that it lacks, or that providers implement differently: `GetDateOnly`, `GetTimeOnly`, `GetTimeSpan`, `GetDateTimeOffset`, `GetByteArray` and `GetEnum<TEnum>`. Each accepts the representations providers actually return: `GetDateOnly` reads both a `DateOnly` (Npgsql 10) and a `DateTime` (most others).
-
-## As dynamic
-
-Without a type, each row is a `dynamic` object with a property per column. `NULL` reads as `null`. Handy for scripts and quick checks; the column names are only checked when the code runs.
-
-```csharp
-using Microsoft.Data.Sqlite;
-using Net.Code.ADONet;
-
-using var db = new Db("Data Source=:memory:", SqliteFactory.Instance);
-db.Execute("""
-    CREATE TABLE Person (Id INTEGER PRIMARY KEY, Name TEXT NOT NULL, Email TEXT);
-    INSERT INTO Person VALUES (1, 'Jane', 'jane@example.com'), (2, 'John', NULL);
-    """);
-
-foreach (var row in db.Sql("SELECT Name, Email FROM Person").AsEnumerable())
-{
-    Console.WriteLine($"{row.Name} {row.Email ?? "-"}");
-}
-// Jane jane@example.com
-// John -
-```
-
-`CommandBuilder` has a `Select` method, so LINQ query syntax works on it, with a `dynamic` row:
-
-```csharp fragment
-var names = from row in db.Sql("SELECT Name FROM Person") select (string)row.Name;
-```
+`IDataRecord` has getters for the common types. The library adds a few that it lacks, or that providers implement differently: `GetDateOnly`, `GetTimeOnly`, `GetTimeSpan`, `GetDateTimeOffset`, `GetByteArray` and `GetEnum<TEnum>`. Each accepts the representations providers actually return: `GetDateOnly` reads both a `DateOnly` (Npgsql 10) and a `DateTime` (most others). `Get<T>(name)` reads a column by name, converts it to `T` and turns `NULL` into `null`.
 
 ## Multiple result sets
 
-A query that returns several result sets can be read in one go. `AsMultiResultSet<T1, T2>()` (up to five types) returns a tuple of lists; `AsMultiResultSet()` returns a list of `dynamic` rows per result set.
+A query that returns several result sets can be read in one go. `AsMultiResultSet<T1, T2>()` (up to five types) returns a tuple of collections, one per result set, each mapped with its generated mapper. `AsMultiResultSetAsync<T1, T2>()` is the async form.
 
 ```csharp
 using Microsoft.Data.Sqlite;
@@ -133,8 +112,31 @@ var (people, totals) = db
 Console.WriteLine(people.Count); // 2
 Console.WriteLine(totals.Single()); // Totals { People = 2, WithEmail = 1 }
 
-record Person(int Id, string Name, string? Email);
-record Totals(int People, int WithEmail);
+[MapFromDataRecord]
+public partial record Person(int Id, string Name, string? Email);
+
+[MapFromDataRecord]
+public partial record Totals(int People, int WithEmail);
+```
+
+For types without a generated mapper, pass one mapping function per result set, in order:
+
+```csharp
+using Microsoft.Data.Sqlite;
+using Net.Code.ADONet;
+
+using var db = new Db("Data Source=:memory:", SqliteFactory.Instance);
+db.Execute("""
+    CREATE TABLE Person (Id INTEGER PRIMARY KEY, Name TEXT NOT NULL, Email TEXT);
+    INSERT INTO Person VALUES (1, 'Jane', 'jane@example.com'), (2, 'John', NULL);
+    """);
+
+var (names, count) = await db
+    .Sql("SELECT Name FROM Person ORDER BY Id; SELECT COUNT(*) FROM Person")
+    .AsMultiResultSetAsync(r => r.GetString(0), r => r.GetInt32(0));
+
+Console.WriteLine(string.Join(", ", names)); // Jane, John
+Console.WriteLine(count.Single()); // 2
 ```
 
 ## The data reader

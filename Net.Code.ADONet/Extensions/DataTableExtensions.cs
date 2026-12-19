@@ -4,13 +4,6 @@ namespace Net.Code.ADONet;
 
 internal static class DataTableExtensions
 {
-    extension(DataTable dataTable)
-    {
-        public IEnumerable<dynamic> AsEnumerable() => dataTable.Rows.OfType<DataRow>().Select(Dynamic.From);
-        public IEnumerable<T> Select<T>(Func<dynamic, T> selector) => dataTable.AsEnumerable().Select(selector);
-        public IEnumerable<dynamic> Where(Func<dynamic, bool> predicate) => dataTable.AsEnumerable().Where(predicate);
-    }
-
     extension(CommandBuilder commandBuilder)
     {
         /// <summary>

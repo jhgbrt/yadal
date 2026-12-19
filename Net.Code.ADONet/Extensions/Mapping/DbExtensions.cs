@@ -30,19 +30,13 @@ public static class DbExtensions
         /// </summary>
         [RequiresUnreferencedCode(Trimming.ReflectionMessage)]
         [RequiresDynamicCode(Trimming.DynamicCodeMessage)]
-        public ValueTask InsertAsync<T>(IEnumerable<T> items) => db.InsertAsync(items, CancellationToken.None);
-        /// <summary>
-        /// Insert a list of items. When the provider supports it, the statements are sent in batches.
-        /// </summary>
-        [RequiresUnreferencedCode(Trimming.ReflectionMessage)]
-        [RequiresDynamicCode(Trimming.DynamicCodeMessage)]
-        public ValueTask InsertAsync<T>(IEnumerable<T> items, CancellationToken cancellationToken) => db.InsertAsync(items, null, cancellationToken);
+        public ValueTask InsertAsync<T>(IEnumerable<T> items, CancellationToken cancellationToken = default) => db.InsertAsync(items, null, cancellationToken);
         /// <summary>
         /// Insert a list of items in the given transaction (on the Db's connection), or without one when it is null.
         /// </summary>
         [RequiresUnreferencedCode(Trimming.ReflectionMessage)]
         [RequiresDynamicCode(Trimming.DynamicCodeMessage)]
-        public ValueTask InsertAsync<T>(IEnumerable<T> items, DbTransaction? transaction, CancellationToken cancellationToken) => DoAsync(db, QueryFactory<T>.INSERT(db.MappingConvention), QueryFactory<T>.InsertParameters(items), transaction, cancellationToken);
+        public ValueTask InsertAsync<T>(IEnumerable<T> items, DbTransaction? transaction, CancellationToken cancellationToken = default) => DoAsync(db, QueryFactory<T>.INSERT(db.MappingConvention), QueryFactory<T>.InsertParameters(items), transaction, cancellationToken);
         /// <summary>
         /// Update a list of items. When the provider supports it, the statements are sent in batches.
         /// </summary>
@@ -60,19 +54,13 @@ public static class DbExtensions
         /// </summary>
         [RequiresUnreferencedCode(Trimming.ReflectionMessage)]
         [RequiresDynamicCode(Trimming.DynamicCodeMessage)]
-        public ValueTask UpdateAsync<T>(IEnumerable<T> items) => db.UpdateAsync(items, CancellationToken.None);
-        /// <summary>
-        /// Update a list of items. When the provider supports it, the statements are sent in batches.
-        /// </summary>
-        [RequiresUnreferencedCode(Trimming.ReflectionMessage)]
-        [RequiresDynamicCode(Trimming.DynamicCodeMessage)]
-        public ValueTask UpdateAsync<T>(IEnumerable<T> items, CancellationToken cancellationToken) => db.UpdateAsync(items, null, cancellationToken);
+        public ValueTask UpdateAsync<T>(IEnumerable<T> items, CancellationToken cancellationToken = default) => db.UpdateAsync(items, null, cancellationToken);
         /// <summary>
         /// Update a list of items in the given transaction (on the Db's connection), or without one when it is null.
         /// </summary>
         [RequiresUnreferencedCode(Trimming.ReflectionMessage)]
         [RequiresDynamicCode(Trimming.DynamicCodeMessage)]
-        public ValueTask UpdateAsync<T>(IEnumerable<T> items, DbTransaction? transaction, CancellationToken cancellationToken) => DoAsync(db, QueryFactory<T>.UPDATE(db.MappingConvention), QueryFactory<T>.UpdateParameters(items), transaction, cancellationToken);
+        public ValueTask UpdateAsync<T>(IEnumerable<T> items, DbTransaction? transaction, CancellationToken cancellationToken = default) => DoAsync(db, QueryFactory<T>.UPDATE(db.MappingConvention), QueryFactory<T>.UpdateParameters(items), transaction, cancellationToken);
 
         /// <summary>
         /// Select all items from a table
@@ -85,25 +73,19 @@ public static class DbExtensions
         /// </summary>
         [RequiresUnreferencedCode(Trimming.ReflectionMessage)]
         [RequiresDynamicCode(Trimming.DynamicCodeMessage)]
-        public List<T> SelectAll<T>(DbTransaction? transaction) => db.Sql(QueryFactory<T>.SELECTALL(db.MappingConvention)).InTransactionOrNot(transaction).AsEnumerable<T>().ToList();
+        public List<T> SelectAll<T>(DbTransaction? transaction) => db.Sql(QueryFactory<T>.SELECTALL(db.MappingConvention)).InTransactionOrNot(transaction).AsEnumerableByReflection<T>().ToList();
         /// <summary>
         /// Select all items from a table
         /// </summary>
         [RequiresUnreferencedCode(Trimming.ReflectionMessage)]
         [RequiresDynamicCode(Trimming.DynamicCodeMessage)]
-        public IAsyncEnumerable<T> SelectAllAsync<T>() => db.SelectAllAsync<T>(CancellationToken.None);
-        /// <summary>
-        /// Select all items from a table
-        /// </summary>
-        [RequiresUnreferencedCode(Trimming.ReflectionMessage)]
-        [RequiresDynamicCode(Trimming.DynamicCodeMessage)]
-        public IAsyncEnumerable<T> SelectAllAsync<T>(CancellationToken cancellationToken) => db.SelectAllAsync<T>(null, cancellationToken);
+        public IAsyncEnumerable<T> SelectAllAsync<T>(CancellationToken cancellationToken = default) => db.SelectAllAsync<T>(null, cancellationToken);
         /// <summary>
         /// Select all items from a table, in the given transaction (on the Db's connection), or without one when it is null.
         /// </summary>
         [RequiresUnreferencedCode(Trimming.ReflectionMessage)]
         [RequiresDynamicCode(Trimming.DynamicCodeMessage)]
-        public IAsyncEnumerable<T> SelectAllAsync<T>(DbTransaction? transaction, CancellationToken cancellationToken) => db.Sql(QueryFactory<T>.SELECTALL(db.MappingConvention)).InTransactionOrNot(transaction).AsEnumerableAsync<T>(cancellationToken);
+        public IAsyncEnumerable<T> SelectAllAsync<T>(DbTransaction? transaction, CancellationToken cancellationToken = default) => db.Sql(QueryFactory<T>.SELECTALL(db.MappingConvention)).InTransactionOrNot(transaction).AsEnumerableByReflectionAsync<T>(cancellationToken);
 
         /// <summary>
         /// Select a single item.
@@ -120,29 +102,23 @@ public static class DbExtensions
             .Sql(QueryFactory<T>.SELECTONE(db.MappingConvention))
             .InTransactionOrNot(transaction)
             .WithKey(QueryFactory<T>.ToKey(key))
-            .AsEnumerable<T>().FirstOrDefault();
+            .AsEnumerableByReflection<T>().FirstOrDefault();
         /// <summary>
         /// Select a single item.
         /// </summary>
         [RequiresUnreferencedCode(Trimming.ReflectionMessage)]
         [RequiresDynamicCode(Trimming.DynamicCodeMessage)]
-        public ValueTask<T?> SelectOneAsync<T>(object key) => db.SelectOneAsync<T>(key, CancellationToken.None);
-        /// <summary>
-        /// Select a single item.
-        /// </summary>
-        [RequiresUnreferencedCode(Trimming.ReflectionMessage)]
-        [RequiresDynamicCode(Trimming.DynamicCodeMessage)]
-        public ValueTask<T?> SelectOneAsync<T>(object key, CancellationToken cancellationToken) => db.SelectOneAsync<T>(key, null, cancellationToken);
+        public ValueTask<T?> SelectOneAsync<T>(object key, CancellationToken cancellationToken = default) => db.SelectOneAsync<T>(key, null, cancellationToken);
         /// <summary>
         /// Select a single item, in the given transaction (on the Db's connection), or without one when it is null.
         /// </summary>
         [RequiresUnreferencedCode(Trimming.ReflectionMessage)]
         [RequiresDynamicCode(Trimming.DynamicCodeMessage)]
-        public ValueTask<T?> SelectOneAsync<T>(object key, DbTransaction? transaction, CancellationToken cancellationToken) => AsyncEnumerableHelpers.FirstOrDefaultAsync(
+        public ValueTask<T?> SelectOneAsync<T>(object key, DbTransaction? transaction, CancellationToken cancellationToken = default) => AsyncEnumerableHelpers.FirstOrDefaultAsync(
             db.Sql(QueryFactory<T>.SELECTONE(db.MappingConvention))
               .InTransactionOrNot(transaction)
               .WithKey(QueryFactory<T>.ToKey(key))
-              .AsEnumerableAsync<T>(cancellationToken),
+              .AsEnumerableByReflectionAsync<T>(cancellationToken),
             cancellationToken);
 
         /// <summary>
@@ -162,19 +138,13 @@ public static class DbExtensions
         /// </summary>
         [RequiresUnreferencedCode(Trimming.ReflectionMessage)]
         [RequiresDynamicCode(Trimming.DynamicCodeMessage)]
-        public Task DeleteAsync<T>(IEnumerable<T> items) => db.DeleteAsync(items, CancellationToken.None);
-        /// <summary>
-        /// Delete a list of items. When the provider supports it, the statements are sent in batches.
-        /// </summary>
-        [RequiresUnreferencedCode(Trimming.ReflectionMessage)]
-        [RequiresDynamicCode(Trimming.DynamicCodeMessage)]
-        public Task DeleteAsync<T>(IEnumerable<T> items, CancellationToken cancellationToken) => db.DeleteAsync(items, null, cancellationToken);
+        public Task DeleteAsync<T>(IEnumerable<T> items, CancellationToken cancellationToken = default) => db.DeleteAsync(items, null, cancellationToken);
         /// <summary>
         /// Delete a list of items in the given transaction (on the Db's connection), or without one when it is null.
         /// </summary>
         [RequiresUnreferencedCode(Trimming.ReflectionMessage)]
         [RequiresDynamicCode(Trimming.DynamicCodeMessage)]
-        public async Task DeleteAsync<T>(IEnumerable<T> items, DbTransaction? transaction, CancellationToken cancellationToken) => await DoAsync(db, QueryFactory<T>.DELETE(db.MappingConvention), QueryFactory<T>.DeleteParameters(items), transaction, cancellationToken).ConfigureAwait(false);
+        public async Task DeleteAsync<T>(IEnumerable<T> items, DbTransaction? transaction, CancellationToken cancellationToken = default) => await DoAsync(db, QueryFactory<T>.DELETE(db.MappingConvention), QueryFactory<T>.DeleteParameters(items), transaction, cancellationToken).ConfigureAwait(false);
 
         /// <summary>
         /// Count
@@ -194,20 +164,13 @@ public static class DbExtensions
         /// </summary>
         [RequiresUnreferencedCode(Trimming.ReflectionMessage)]
         [RequiresDynamicCode(Trimming.DynamicCodeMessage)]
-        public Task<int> CountAsync<T>() => db.CountAsync<T>(CancellationToken.None);
-
-        /// <summary>
-        /// Count
-        /// </summary>
-        [RequiresUnreferencedCode(Trimming.ReflectionMessage)]
-        [RequiresDynamicCode(Trimming.DynamicCodeMessage)]
-        public Task<int> CountAsync<T>(CancellationToken cancellationToken) => db.CountAsync<T>(null, cancellationToken);
+        public Task<int> CountAsync<T>(CancellationToken cancellationToken = default) => db.CountAsync<T>(null, cancellationToken);
         /// <summary>
         /// Count, in the given transaction (on the Db's connection), or without one when it is null.
         /// </summary>
         [RequiresUnreferencedCode(Trimming.ReflectionMessage)]
         [RequiresDynamicCode(Trimming.DynamicCodeMessage)]
-        public Task<int> CountAsync<T>(DbTransaction? transaction, CancellationToken cancellationToken) => db.Sql(QueryFactory<T>.COUNT(db.MappingConvention)).InTransactionOrNot(transaction).AsScalarAsync<int>(cancellationToken);
+        public Task<int> CountAsync<T>(DbTransaction? transaction, CancellationToken cancellationToken = default) => db.Sql(QueryFactory<T>.COUNT(db.MappingConvention)).InTransactionOrNot(transaction).AsScalarAsync<int>(cancellationToken);
     }
 
     private static CommandBuilder InTransactionOrNot(this CommandBuilder commandBuilder, DbTransaction? transaction)

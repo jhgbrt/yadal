@@ -22,7 +22,7 @@ await using var db = new Db(connectionString, SqlClientFactory.Instance);
 // (typically it is a singleton): await using var dataSource = NpgsqlDataSource.Create(connectionString);
 //                                 await using var db = new Db(dataSource);
 
-// map rows to objects (by column name; [Column] overrides it)
+// map rows to objects, with a mapper the source generator writes for [MapFromDataRecord] partial types
 var adults = await db.Sql("SELECT * FROM Person WHERE Age >= @age")
     .WithParameters(new { age = 18 })
     .AsEnumerableAsync<Person>(cancellationToken)
@@ -42,22 +42,28 @@ await db.InsertAsync(people, cancellationToken);
 var person = await db.SelectOneAsync<Person>(42, cancellationToken);
 ```
 
-All async methods accept a `CancellationToken`. A `Db` wraps a single connection that is opened when the
+All async methods take an optional `CancellationToken` as their last parameter. A `Db` wraps a single connection that is opened when the
 first command executes; it is not thread-safe, so create one per unit of work and rely on connection pooling.
 
 ## Source generated mappers (AOT-friendly)
 
-Mark a type with `[MapFromDataRecord]` to generate a mapper (`ProductMapper.ToProduct(IDataRecord)`) at compile time:
+`AsEnumerable<T>()`, `Single<T>()`, `AsMultiResultSet<...>()` and their async forms read types that the source
+generator maps. Mark the type with `[MapFromDataRecord]` and declare it `partial`:
 
 ```csharp
 [MapFromDataRecord]
 public partial record Product(int Id, string Name, decimal Price);
 
-var products = db.Sql("SELECT Id, Name, Price FROM Product").AsEnumerable(ProductMapper.ToProduct).ToList();
+var products = db.Sql("SELECT Id, Name, Price FROM Product").AsEnumerable<Product>().ToList();
+
+// any other type: pass a mapping function
+var points = db.Sql("SELECT X, Y FROM Point").AsEnumerable(r => new Point(r.GetInt32(0), r.GetInt32(1))).ToList();
 ```
 
-The reflection-based mapping (`AsEnumerable<T>()`, `WithParameters(object)`, the CRUD helpers) and the
-`dynamic` APIs are annotated as not trimming/AOT compatible; the generated mappers are.
+These read methods need no reflection and are safe for trimming and Native AOT. `WithParameters(object)` and the CRUD
+helpers use reflection and are annotated as not trimming/AOT compatible.
+
+Version 8.0 targets .NET 8 and later. Upgrading from 7.x: see [Migrating to 8.0](https://jhgbrt.github.io/yadal/MIGRATING_TO_8.html).
 
 Documentation: **[jhgbrt.github.io/yadal](https://jhgbrt.github.io/yadal/)**, with a [quickstart](https://jhgbrt.github.io/yadal/QUICKSTART.html),
 a guide to every part of the API and the [release notes](https://jhgbrt.github.io/yadal/RELEASE_NOTES.html).

@@ -99,11 +99,13 @@ namespace Net.Code.ADONet.Tests.Integration.TestSupport
             }
         }
 
+        // Person's columns follow the mapping convention of each database, which only the reflection mapping
+        // (used by the CRUD helpers) applies at run time; the generated PersonMapper uses PascalCase names.
         public List<Person> GetAllPeopleGeneric()
         {
             return _db
                 .Sql(_personQuery.SelectAll)
-                .AsEnumerable<Person>()
+                .AsEnumerableByReflection<Person>()
                 .ToList();
         }
         public List<Person> GetAllPeopleGenericLegacy()
@@ -123,12 +125,11 @@ namespace Net.Code.ADONet.Tests.Integration.TestSupport
             return dt;
         }
 
-        public List<Person> GetAllPeopleAsDynamic()
+        public List<Person> GetAllPeopleWithMappingFunction()
         {
             return _db
                 .Sql(_personQuery.SelectAll)
-                .AsEnumerable()
-                .Select(d => (Person)Project(d))
+                .AsEnumerable(MapPerson)
                 .ToList();
         }
 
@@ -140,26 +141,32 @@ namespace Net.Code.ADONet.Tests.Integration.TestSupport
                 .ToList();
         }
 
-        Person Project(dynamic d) => new()
+        Person MapPerson(IDataRecord r) => new()
         {
-            Id = d[GetColumnName<Person>(nameof(Person.Id))],
-            Email = d[GetColumnName<Person>(nameof(Person.Email))],
-            Name = d[GetColumnName<Person>(nameof(Person.Name))],
-            OptionalNumber = d[GetColumnName<Person>(nameof(Person.OptionalNumber))],
-            RequiredNumber = d[GetColumnName<Person>(nameof(Person.RequiredNumber))]
+            Id = r.Get<int>(GetColumnName<Person>(nameof(Person.Id))),
+            Email = r.Get<string>(GetColumnName<Person>(nameof(Person.Email))),
+            Name = r.Get<string>(GetColumnName<Person>(nameof(Person.Name))),
+            OptionalNumber = r.Get<int?>(GetColumnName<Person>(nameof(Person.OptionalNumber))),
+            RequiredNumber = r.Get<int>(GetColumnName<Person>(nameof(Person.RequiredNumber)))
         };
 
-        public async Task<List<Person>> GetAllPeopleAsDynamicAsync()
+        Address MapAddress(IDataRecord r) => new(
+            r.Get<int?>(GetColumnName<Address>(nameof(Address.Id))),
+            r.Get<string>(GetColumnName<Address>(nameof(Address.Street))),
+            r.Get<string>(GetColumnName<Address>(nameof(Address.ZipCode))),
+            r.Get<string>(GetColumnName<Address>(nameof(Address.City))),
+            r.Get<string>(GetColumnName<Address>(nameof(Address.Country))));
+
+        public async Task<List<Person>> GetAllPeopleWithMappingFunctionAsync()
         {
             return await _db.Sql(_personQuery.SelectAll)
-                        .AsEnumerableAsync()
-                        .Select(d => (Person)Project(d))
+                        .AsEnumerableAsync(MapPerson)
                         .ToListAsync();
         }
 
         public List<Address> GetAllAddresses()
         {
-            return _db.Sql(_addressQuery.SelectAll).AsEnumerable<Address>().ToList();
+            return _db.Sql(_addressQuery.SelectAll).AsEnumerableByReflection<Address>().ToList();
         }
         public List<Product> GetAllProducts()
         {
@@ -181,8 +188,32 @@ namespace Net.Code.ADONet.Tests.Integration.TestSupport
             Skip.IfNot(_target.SupportsMultipleResultSets, $"{_target.GetType().Name} does not support multiple result sets");
             var result = _target
                 .CreateMultiResultSetCommand(_db, _personQuery.SelectAll, _addressQuery.SelectAll)
-                .AsMultiResultSet<Person, Address>();
+                .AsMultiResultSet(MapPerson, MapAddress);
             return result;
+        }
+
+        public Task<(IReadOnlyCollection<Person>, IReadOnlyCollection<Address>)> AsMultiResultSetAsync()
+        {
+            Skip.IfNot(_target.SupportsMultipleResultSets, $"{_target.GetType().Name} does not support multiple result sets");
+            return _target
+                .CreateMultiResultSetCommand(_db, _personQuery.SelectAll, _addressQuery.SelectAll)
+                .AsMultiResultSetAsync(MapPerson, MapAddress);
+        }
+
+        public (IReadOnlyCollection<Product>, IReadOnlyCollection<Product>) ProductsAsMultiResultSet()
+        {
+            Skip.IfNot(_target.SupportsMultipleResultSets, $"{_target.GetType().Name} does not support multiple result sets");
+            return _target
+                .CreateMultiResultSetCommand(_db, _productQuery.SelectAll, _productQuery.SelectAll)
+                .AsMultiResultSet<Product, Product>();
+        }
+
+        public Task<(IReadOnlyCollection<Product>, IReadOnlyCollection<Product>)> ProductsAsMultiResultSetAsync()
+        {
+            Skip.IfNot(_target.SupportsMultipleResultSets, $"{_target.GetType().Name} does not support multiple result sets");
+            return _target
+                .CreateMultiResultSetCommand(_db, _productQuery.SelectAll, _productQuery.SelectAll)
+                .AsMultiResultSetAsync<Product, Product>();
         }
 
         public Person Get(int id)
@@ -190,7 +221,8 @@ namespace Net.Code.ADONet.Tests.Integration.TestSupport
             return _db
                 .Sql(_personQuery.Select)
                 .WithParameters(new { Id = id })
-                .Single<Person>();
+                .AsEnumerable(MapPerson)
+                .Single();
         }
 
         public async Task<Person> GetAsync(int id)
@@ -198,14 +230,15 @@ namespace Net.Code.ADONet.Tests.Integration.TestSupport
             return await _db
                 .Sql(_personQuery.Select)
                 .WithParameters(new { Id = id })
-                .SingleAsync<Person>();
+                .AsEnumerableAsync(MapPerson)
+                .SingleAsync();
         }
 
         public (int[], Person[]) GetByIdList()
         {
             var ids = _db
                 .Sql($"SELECT Id FROM {GetTableName<Person>()}")
-                .Select(d => (int)d.Id)
+                .AsEnumerable(r => Convert.ToInt32(r.GetValue(0)))
                 .Take(3)
                 .ToArray();
 
@@ -214,14 +247,14 @@ namespace Net.Code.ADONet.Tests.Integration.TestSupport
                 return (ids, _db
                     .Sql($"SELECT * FROM {GetTableName<Person>()} JOIN @IDs IdSet ON {GetTableName<Person>()}.Id = IdSet.Id")
                     .WithParameter("@IDs", ids.Select(id => new { Id = id }), "IdSet")
-                    .AsEnumerable<Person>()
+                    .AsEnumerable(MapPerson)
                     .ToArray());
             }
             else
             {
                 return (ids, _db
                     .Sql($"SELECT * FROM {GetTableName<Person>()} WHERE Id in ({string.Join(',', ids)})")
-                    .AsEnumerable<Person>()
+                    .AsEnumerable(MapPerson)
                     .ToArray());
             }
         }

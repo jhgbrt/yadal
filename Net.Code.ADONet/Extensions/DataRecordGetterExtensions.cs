@@ -1,7 +1,5 @@
 using System.Globalization;
-#if NET8_0_OR_GREATER
 using System.Runtime.CompilerServices;
-#endif
 
 namespace Net.Code.ADONet;
 
@@ -15,7 +13,6 @@ public static class DataRecordGetterExtensions
 {
     extension(IDataRecord record)
     {
-#if NET6_0_OR_GREATER
         /// <summary>
         /// Gets the value of the specified column as a DateOnly. Reads DateOnly columns directly
         /// and converts DateTime columns.
@@ -31,16 +28,13 @@ public static class DataRecordGetterExtensions
         public TimeOnly GetTimeOnly(int i) => record.GetFieldType(i) == typeof(TimeOnly)
             ? record.Read<TimeOnly>(i)
             : TimeOnly.FromTimeSpan(record.Read<TimeSpan>(i));
-#endif
 
         /// <summary>
         /// Gets the value of the specified column as a TimeSpan. Reads TimeSpan columns directly
         /// and converts TimeOnly columns.
         /// </summary>
         public TimeSpan GetTimeSpan(int i) =>
-#if NET6_0_OR_GREATER
             record.GetFieldType(i) == typeof(TimeOnly) ? record.Read<TimeOnly>(i).ToTimeSpan() :
-#endif
             record.Read<TimeSpan>(i);
 
         /// <summary>
@@ -86,7 +80,6 @@ public static class DataRecordGetterExtensions
     // the JIT reduces the switch to the single branch for the enum's size.
     private static TEnum FromInt64<TEnum>(long value) where TEnum : struct, Enum
     {
-#if NET8_0_OR_GREATER
         return Unsafe.SizeOf<TEnum>() switch
         {
             1 => Unsafe.BitCast<byte, TEnum>((byte)value),
@@ -94,8 +87,5 @@ public static class DataRecordGetterExtensions
             4 => Unsafe.BitCast<int, TEnum>((int)value),
             _ => Unsafe.BitCast<long, TEnum>(value)
         };
-#else
-        return (TEnum)Enum.ToObject(typeof(TEnum), value);
-#endif
     }
 }

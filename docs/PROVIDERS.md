@@ -4,7 +4,7 @@ Net.Code.ADONet talks to the database through its ADO.NET provider, so it works 
 
 ## What a DbConfig sets
 
-- **A naming convention**, which turns property and type names into column and table names for the [mapping](MAPPING.md) and the [CRUD helpers](CRUD.md).
+- **A naming convention**, which turns property and type names into column and table names for the [CRUD helpers](CRUD.md). [Generated mappers](SOURCE_GENERATOR.md#column-names) do not use it; they take the convention from `[MapFromDataRecord(ColumnNamingConvention = ...)]`.
 - **The parameter prefix** the CRUD helpers write in their SQL: `@` or `:`.
 - **A command hook**, run on every new command, for provider settings.
 
@@ -27,7 +27,7 @@ The convention converts a name at each capital letter: `OrderDate` becomes `ORDE
 
 A run of capitals is one word: `OrderID` becomes `ORDER_ID`, and `XMLData` becomes `XML_DATA`. (Before 7.2 it became `ORDER_I_D`; columns named that way are still found, through `FromDb`.)
 
-In your own SQL, the convention plays no part in the names you write; it only applies when a column in the result is matched to a property. With PostgreSQL, `SELECT order_date FROM ...` fills `OrderDate`.
+In your own SQL, the convention plays no part in the names you write; it only applies when the CRUD helpers match a column to a property. With PostgreSQL, `SelectAll<Order>()` fills `OrderDate` from `order_date`. For a generated mapper, set `ColumnNamingConvention = NamingConvention.lowercase` on the attribute.
 
 ## Oracle
 
@@ -36,7 +36,7 @@ Oracle's provider binds parameters by position unless the command sets `BindByNa
 ```csharp fragment
 var orders = db.Sql("SELECT * FROM ORDERS WHERE CUSTOMER_ID = :customerId")
     .WithParameter("customerId", 42)
-    .AsEnumerable<Order>();
+    .AsEnumerable<Order>(); // Order: [MapFromDataRecord(ColumnNamingConvention = NamingConvention.UPPERCASE)]
 ```
 
 Because the hook sets a provider property, the CRUD helpers do not use `DbBatch` with Oracle.

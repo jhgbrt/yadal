@@ -72,7 +72,6 @@ public class Db : IDb
         Config = config;
     }
 
-#if NET8_0_OR_GREATER
     /// <summary>
     /// Instantiate Db with a <see cref="DbDataSource"/> (e.g. NpgsqlDataSource). The Db creates (and owns)
     /// a connection from the data source. The database configuration is derived from the data source type.
@@ -98,7 +97,6 @@ public class Db : IDb
         _logger = logger ?? NullLogger.Instance;
         Config = config ?? DbConfig.Default;
     }
-#endif
 
     /// <summary>
     /// Whether commands log the values of their parameters, at Trace level. Off by default: only the parameter
@@ -117,9 +115,7 @@ public class Db : IDb
             _connection.Close();
     }
 
-    public Task ConnectAsync() => ConnectAsync(CancellationToken.None);
-
-    public async Task ConnectAsync(CancellationToken cancellationToken)
+    public async Task ConnectAsync(CancellationToken cancellationToken = default)
     {
         if (_connection.State != ConnectionState.Open)
             await _connection.OpenAsync(cancellationToken).ConfigureAwait(false);
@@ -127,7 +123,7 @@ public class Db : IDb
 
     /// <summary>
     /// The actual DbConnection (which will be opened, synchronously, if it is not open yet).
-    /// Call <see cref="ConnectAsync()"/> first to open it asynchronously.
+    /// Call <see cref="ConnectAsync(CancellationToken)"/> first to open it asynchronously.
     /// </summary>
     public DbConnection Connection
     {
@@ -189,7 +185,6 @@ public class Db : IDb
     /// </summary>
     internal void ExecuteForEach(string sql, IEnumerable<IEnumerable<(string name, object? value)>> parameterSets, DbTransaction? transaction = null, int batchSize = DefaultBatchSize)
     {
-#if NET8_0_OR_GREATER
         if (CanCreateBatch)
         {
             Connect();
@@ -200,7 +195,6 @@ public class Db : IDb
             }
             return;
         }
-#endif
         using var commandBuilder = Sql(sql);
         if (transaction is not null)
             commandBuilder.InTransaction(transaction);
@@ -215,7 +209,6 @@ public class Db : IDb
     /// <inheritdoc cref="ExecuteForEach"/>
     internal async Task ExecuteForEachAsync(string sql, IEnumerable<IEnumerable<(string name, object? value)>> parameterSets, DbTransaction? transaction, CancellationToken cancellationToken, int batchSize = DefaultBatchSize)
     {
-#if NET8_0_OR_GREATER
         if (CanCreateBatch)
         {
             await ConnectAsync(cancellationToken).ConfigureAwait(false);
@@ -227,7 +220,6 @@ public class Db : IDb
             }
             return;
         }
-#endif
         using var commandBuilder = Sql(sql);
         if (transaction is not null)
             commandBuilder.InTransaction(transaction);
@@ -241,7 +233,6 @@ public class Db : IDb
 
     internal const int DefaultBatchSize = 100;
 
-#if NET8_0_OR_GREATER
     private bool CanCreateBatch => Config.HasNoCommandPreparation && _connection.CanCreateBatch;
 
     private DbBatch CreateBatch(string sql, IEnumerable<IEnumerable<(string name, object? value)>> parameterSets, DbTransaction? transaction)
@@ -280,5 +271,4 @@ public class Db : IDb
             parameterFactory?.Dispose();
         }
     }
-#endif
 }
