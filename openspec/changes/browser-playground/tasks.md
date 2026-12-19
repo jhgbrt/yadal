@@ -32,10 +32,11 @@
 
 - [x] 4.1 README, `docs/index.md` and `docs/QUICKSTART.md` mention the playground; `docs/RELEASE_NOTES.md` (8.0.0)
 - [x] 4.2 Remove the backlog entry
+- [x] 4.3 Repository rules: `AGENTS.md` and `openspec/config.yaml` (site build script, playground, workload)
 
 ## 5. Checks
 
-- [x] 5.1 In a browser (headless Chromium, the site served under `/yadal/`): every sample runs and prints; a share
+- [x] 5.1 In a browser (headless Chromium, the site served under `/yadal/`): every sample runs and prints what its page says; a share
       link with ADONET003 shows the marker and the list; an error while typing shows without Run; a "Try it" link
       opens its sample; Ctrl+Enter runs an edit and the address holds it
 - [ ] 5.2 Offline after load, keyboard only, and a real (non-headless) browser on desktop and mobile widths

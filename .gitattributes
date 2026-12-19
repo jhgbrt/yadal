@@ -21,3 +21,6 @@
 *.PDF	 diff=astextplain
 *.rtf	 diff=astextplain
 *.RTF	 diff=astextplain
+
+# Shell scripts run in bash, also from Git Bash on Windows: LF in every checkout.
+*.sh text eol=lf

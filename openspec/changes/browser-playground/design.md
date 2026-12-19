@@ -37,9 +37,13 @@ example in a headless Chromium: output identical to the docs, first compile 3.3 
 - **One list for compiling and running, and trimming on.** Untrimmed, the app was 57 MB. Trimmed with a free
   reference set, code that compiles could fail at run time with a missing method or assembly. So one item list,
   `PlaygroundAssembly`, names what the reader's code can use; it is both the embedded reference set and the trimmer's
-  roots (plus `System.Private.CoreLib`). The library is rooted by a descriptor that keeps the `Net.Code.ADONet`
+  roots (plus `System.Private.CoreLib`). A few facades (`netstandard`, `System.Data`, `System.Runtime.Extensions`,
+  `System.Threading.Tasks`, `System.Transactions`) are embedded for the compiler only: they hold type forwards, and
+  compiled code references the assembly a type lives in, which is in the list. The library is rooted by a descriptor that keeps the `Net.Code.ADONet`
   namespace but not `Net.Code.ADONet.Extensions.SqlClient`, and Microsoft.Data.SqlClient and its dependencies are
-  marked trimmable, so they are dropped: they can't run in a browser. Result: 31 MB, 11.5 MB gzip-compressed.
+  marked trimmable, so they are dropped: they can't run in a browser. The embedded reference of the library still
+  declares those extensions; a call that needs no SqlClient type (`db.BulkCopy(items)`) compiles and then fails with
+  `MissingMethodException`. They need SQL Server anyway. Result: 31 MB, 11.5 MB gzip-compressed.
 - **Samples are the examples the tests run.** The playground embeds `docs/*.md` and takes each C# block that is not a
   `fragment` and states its output: the blocks `DocumentationSnippetTests` runs, which all run on an in-memory SQLite
   database. A test checks that the two sets are equal, and compiles and runs every sample with the playground's own
