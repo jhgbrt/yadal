@@ -1,0 +1,72 @@
+name: Integration
+
+# Runs Net.Code.ADONet.Tests.Integration against real databases in service containers: SQL Server, PostgreSQL,
+# MySQL and Oracle (plus SQLite in memory). DB2 is not covered. YADAL_REQUIRE_DATABASES makes an unreachable
+# database fail the tests instead of skipping them. Credentials match Net.Code.ADONet.Tests.Integration/Config.cs.
+on:
+  push:
+  workflow_dispatch:
+
+jobs:
+  integration:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+
+    services:
+      sqlserver:
+        image: mcr.microsoft.com/mssql/server:2022-latest
+        env:
+          ACCEPT_EULA: Y
+          MSSQL_SA_PASSWORD: P#ssword1!
+          MSSQL_PID: Express
+        ports:
+          - 1433:1433
+        options: >-
+          --health-cmd "/opt/mssql-tools18/bin/sqlcmd -S localhost -U sa -P 'P#ssword1!' -C -Q 'SELECT 1' -b -o /dev/null"
+          --health-interval 10s --health-timeout 5s --health-retries 20
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_PASSWORD: P#ssword1!
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 5s --health-timeout 5s --health-retries 20
+      mysql:
+        image: mysql:8.4
+        env:
+          MYSQL_ROOT_PASSWORD: root
+        ports:
+          - 3306:3306
+        options: >-
+          --health-cmd "mysqladmin ping -h 127.0.0.1 -proot"
+          --health-interval 5s --health-timeout 5s --health-retries 30
+      oracle:
+        image: gvenzl/oracle-free:slim
+        env:
+          ORACLE_PASSWORD: P#ssword1!
+        ports:
+          - 1521:1521
+        options: >-
+          --health-cmd healthcheck.sh
+          --health-interval 10s --health-timeout 5s --health-retries 60
+
+    steps:
+    - uses: actions/checkout@v7
+    - name: Setup .NET
+      uses: actions/setup-dotnet@v6
+      with:
+        global-json-file: global.json
+    - name: build
+      run: dotnet build Net.Code.ADONet.Tests.Integration --configuration Release
+    - name: integration tests
+      env:
+        YADAL_REQUIRE_DATABASES: SqlServer,PostgreSql,MySql,Oracle,SqLite,MSSqlite
+      run: dotnet test Net.Code.ADONet.Tests.Integration --no-build --configuration Release --logger "trx;LogFileName=integration.trx" --logger "console;verbosity=normal"
+    - name: upload results
+      if: always()
+      uses: actions/upload-artifact@v5
+      with:
+        name: integration-results
+        path: Net.Code.ADONet.Tests.Integration/TestResults/

@@ -31,6 +31,12 @@ namespace IntegrationTests
 
         protected DatabaseTest(ITestOutputHelper output, DatabaseFixture<T> fixture)
         {
+            // In CI, YADAL_REQUIRE_DATABASES lists the targets that must be reachable (e.g. "SqlServer,Oracle"):
+            // for those, an unreachable database fails the test instead of skipping it.
+            var required = (Environment.GetEnvironmentVariable("YADAL_REQUIRE_DATABASES") ?? "")
+                .Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+            if (!fixture.IsAvailable && required.Contains(fixture.Target.Name, StringComparer.OrdinalIgnoreCase))
+                throw new InvalidOperationException($"{fixture.Target.Name} is required but not reachable", fixture.ConnectionFailureException);
             Skip.IfNot(fixture.IsAvailable, fixture.ConnectionFailureException?.Message);
             _output = output;
             _output.WriteLine($"{GetType()} - initialize");
