@@ -4,6 +4,8 @@ Net.Code.ADONet follows semantic versioning: a minor or patch version does not b
 
 The playground includes an opt-in browser storage experiment that saves SQLite snapshots locally and supports database export and import. It is separate from the examples' in-memory databases.
 
+The playground can also open a selected SQLite file as a temporary local copy at `/finance.db` for snippets. The copy is discarded on reload and does not change the original.
+
 ## 8.0.0
 
 First published as 8.0.0-preview.1, to try the migration before the final release.

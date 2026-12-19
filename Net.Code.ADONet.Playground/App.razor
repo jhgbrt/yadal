@@ -1,5 +1,6 @@
 @using System.Diagnostics
 @using System.Globalization
+@using Microsoft.AspNetCore.Components.Forms
 @implements IAsyncDisposable
 @inject IJSRuntime JS
 @inject NavigationManager Navigation
@@ -75,7 +76,7 @@
       <output id="status" class="status @(_failed ? "error-flag" : "")" aria-live="polite">@_status</output>
       <span class="actions">
         <button type="button" @onclick="CopyLink">@(_copied ? "Link copied" : "Copy link")</button>
-        <button type="button" id="run" class="primary" disabled="@_running" @onclick="RunClicked">Run</button>
+        <button type="button" id="run" class="primary" disabled="@(_running || _openingDatabase)" @onclick="RunClicked">Run</button>
       </span>
     </div>
     <span class="editor">Console output</span>
@@ -84,6 +85,12 @@
     {
       <p id="exception" class="error" role="alert">@_exception</p>
     }
+    <div class="database-picker">
+      <label for="open-database">Open SQLite database</label>
+      <InputFile id="open-database" OnChange="OpenDatabase" disabled="@(_running || _openingDatabase)" accept=".db,.sqlite,.sqlite3" />
+      <p class="hint">A temporary copy is available at <code>/finance.db</code> until reload. Your original stays unchanged; snippets can read and change the copy, so run trusted code. Use a complete SQLite file (100 MiB maximum); changes still in a WAL file are not included.</p>
+      <output class="status" aria-live="polite">@_databaseStatus</output>
+    </div>
     <button type="button" @onclick="() => _showStorage = !_showStorage">@(_showStorage ? "Close storage experiment" : "Try browser storage")</button>
     @if (_showStorage)
     {
@@ -104,9 +111,29 @@
     private bool _running;
     private bool _copied;
     private bool _showStorage;
+    private bool _openingDatabase;
+    private string _databaseStatus = string.Empty;
     private CancellationTokenSource? _typing;
     private IJSObjectReference? _editor;
     private DotNetObjectReference<EditorBridge>? _bridge;
+
+    private async Task OpenDatabase(InputFileChangeEventArgs e)
+    {
+        if (_running || _openingDatabase) return;
+        _openingDatabase = true;
+        _databaseStatus = "Opening database…";
+        try
+        {
+            await using var source = e.File.OpenReadStream(BrowserDatabaseImport.MaxBytes);
+            await BrowserDatabaseImport.CopyAsync(source, BrowserDatabaseImport.DatabasePath);
+            _databaseStatus = "Opened a local copy at /finance.db. Use Mode=ReadOnly in your connection string to query without changing the copy.";
+        }
+        catch (Exception ex)
+        {
+            _databaseStatus = "Could not open database: " + ex.Message;
+        }
+        finally { _openingDatabase = false; }
+    }
 
     protected override void OnInitialized()
     {
@@ -136,7 +163,7 @@
 
     private async Task Run()
     {
-        if (_running)
+        if (_running || _openingDatabase)
         {
             return;
         }
