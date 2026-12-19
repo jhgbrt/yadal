@@ -2,6 +2,8 @@
 
 Net.Code.ADONet follows semantic versioning: a minor or patch version does not break code that compiles against an earlier version with the same major number. Since 7.0, every package is checked against the previous release for binary compatibility; a major version, such as 8.0, breaks compatibility on purpose.
 
+The playground includes an opt-in browser storage experiment that saves SQLite snapshots locally and supports database export and import. It is separate from the examples' in-memory databases.
+
 ## 8.0.0
 
 First published as 8.0.0-preview.1, to try the migration before the final release.

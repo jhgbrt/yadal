@@ -51,6 +51,11 @@ select { max-width: 32rem; }
 .status { color: var(--muted); font-size: .85rem; }
 .status.error-flag { color: var(--warm); }
 .actions { display: inline-flex; gap: .5rem; }
+.storage-spike { max-height: 18rem; overflow: auto; border: 1px solid var(--line); border-radius: 8px; padding: .6rem; font-size: .85rem; }
+.storage-spike h2 { font-size: 1rem; margin: 0 0 .4rem; }
+.storage-spike p { margin: .4rem 0; }
+.storage-spike button { margin: .25rem .25rem .25rem 0; }
+.storage-spike input { max-width: 100%; }
 .output {
   flex: 1; min-height: 6rem; margin: 0; overflow: auto; padding: .7rem .9rem; border-radius: 8px; white-space: pre;
   font: .82rem/1.55 var(--mono); color: var(--code-text); background: var(--code-bg); border: 1px solid var(--line);

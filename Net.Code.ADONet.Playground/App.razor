@@ -84,6 +84,11 @@
     {
       <p id="exception" class="error" role="alert">@_exception</p>
     }
+    <button type="button" @onclick="() => _showStorage = !_showStorage">@(_showStorage ? "Close storage experiment" : "Try browser storage")</button>
+    @if (_showStorage)
+    {
+      <div class="storage-spike"><StorageSpike /></div>
+    }
   </section>
 </main>
 
@@ -98,6 +103,7 @@
     private bool _failed;
     private bool _running;
     private bool _copied;
+    private bool _showStorage;
     private CancellationTokenSource? _typing;
     private IJSObjectReference? _editor;
     private DotNetObjectReference<EditorBridge>? _bridge;

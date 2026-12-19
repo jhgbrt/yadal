@@ -1,0 +1,107 @@
+@inject IJSRuntime JS
+@implements IAsyncDisposable
+@using Microsoft.AspNetCore.Components.Forms
+@using Microsoft.Data.Sqlite
+@using Net.Code.ADONet
+
+<h2>Browser storage experiment</h2>
+<p>Yadal and SQLite run in this browser. Closed database snapshots are saved locally; they are separate from the examples above.</p>
+<p>Experimental: clearing site data removes the database. Export a backup; use only test data.</p>
+<p role="status">@status</p>
+@if (ready)
+{
+    <p>Stored entries: <strong id="count">@count</strong></p>
+    <button @onclick="Add" disabled="@busy">Add an entry</button>
+    <button @onclick="Export" disabled="@busy">Export database</button>
+    <label>Import database <InputFile OnChange="Import" accept=".db,.sqlite,.sqlite3" disabled="@busy" /></label>
+    <p>Reload to test persistence. A second tab should report that the database is in use.</p>
+}
+@code {
+    private const string PathName = "/spike.db";
+    private bool ready, busy, locked;
+    private int count;
+    private string status = "Opening browser storage…";
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (!firstRender) return;
+        try
+        {
+            locked = await JS.InvokeAsync<bool>("spikeStorage.acquire");
+            if (!locked) { status = "Another tab has this spike open. Close it and reload."; return; }
+            var encoded = await JS.InvokeAsync<string?>("spikeStorage.load");
+            var bytes = encoded is null ? null : Convert.FromBase64String(encoded);
+            if (bytes is not null) await File.WriteAllBytesAsync(PathName, bytes);
+            using (var db = Open())
+                db.Sql("CREATE TABLE IF NOT EXISTS SpikeEntry (Id INTEGER PRIMARY KEY, Created TEXT NOT NULL)").AsNonQuery();
+            count = Count();
+            await Persist();
+            ready = true;
+            status = bytes is null ? "Created a new database." : "Restored the saved database.";
+        }
+        catch (Exception ex) { status = "Open failed: " + ex.Message; }
+        finally { StateHasChanged(); }
+    }
+
+    private static Db Open() => new($"Data Source={PathName};Pooling=False", SqliteFactory.Instance);
+    private static int Count() { using var db = Open(); return db.Sql("SELECT COUNT(*) FROM SpikeEntry").AsScalar<int>(); }
+    private async Task Persist() => await JS.InvokeVoidAsync("spikeStorage.save", await File.ReadAllBytesAsync(PathName));
+
+    private async Task Add() => await Run(async () =>
+    {
+        var previous = await File.ReadAllBytesAsync(PathName);
+        try
+        {
+            using (var db = Open())
+                db.Sql("INSERT INTO SpikeEntry (Created) VALUES (@created)").WithParameter("created", DateTime.UtcNow.ToString("O")).AsNonQuery();
+            await Persist();
+        }
+        catch
+        {
+            await File.WriteAllBytesAsync(PathName, previous);
+            throw;
+        }
+        count = Count();
+        status = "Entry saved to browser storage.";
+    });
+
+    private async Task Export() => await Run(async () =>
+    {
+        await JS.InvokeVoidAsync("spikeStorage.download", await File.ReadAllBytesAsync(PathName));
+        status = "Database exported.";
+    });
+
+    private async Task Import(InputFileChangeEventArgs e) => await Run(async () =>
+    {
+        using var buffer = new MemoryStream();
+        await e.File.OpenReadStream(10 * 1024 * 1024).CopyToAsync(buffer);
+        var bytes = buffer.ToArray();
+        const string candidate = "/candidate.db";
+        await File.WriteAllBytesAsync(candidate, bytes);
+        try
+        {
+            using var db = new Db($"Data Source={candidate};Mode=ReadOnly;Pooling=False", SqliteFactory.Instance);
+            if (db.Sql("PRAGMA integrity_check").AsScalar<string>() != "ok") throw new InvalidDataException("SQLite integrity check failed.");
+            _ = db.Sql("SELECT COUNT(*) FROM SpikeEntry").AsScalar<int>();
+        }
+        catch { File.Delete(candidate); throw; }
+        // Persist before replacing the in-memory working copy, so failure leaves it usable.
+        await JS.InvokeVoidAsync("spikeStorage.save", bytes);
+        File.Move(candidate, PathName, true);
+        count = Count();
+        status = "Database imported and saved.";
+    });
+
+    private async Task Run(Func<Task> action)
+    {
+        busy = true;
+        try { await action(); }
+        catch (Exception ex) { status = "Operation failed: " + ex.Message; }
+        finally { busy = false; }
+    }
+
+    public async ValueTask DisposeAsync()
+    {
+        if (locked) try { await JS.InvokeVoidAsync("spikeStorage.release"); } catch (JSDisconnectedException) { }
+    }
+}
