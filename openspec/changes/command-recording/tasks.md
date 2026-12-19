@@ -1,9 +1,9 @@
 ## 1. Model and text format
 
-- [ ] 1.1 Unit tests first for `ToText()`: header line, command text, parameter lines, every value format in the
+- [x] 1.1 Unit tests first for `ToText()`: header line, command text, parameter lines, every value format in the
       spec, `\n` line endings, invariant culture under a comma-decimal culture, no elapsed times, values off,
       replaced parameter values and replaced scalar results
-- [ ] 1.2 Add `CommandRecording`, `RecordedCommand`, `RecordedParameter`, `RecordingOptions` and the formatter
+- [x] 1.2 Add `CommandRecording`, `RecordedCommand`, `RecordedParameter`, `RecordingOptions` and the formatter
 
 ## 2. Recording
 
