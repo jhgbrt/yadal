@@ -45,13 +45,13 @@ ADONET003, ADONET004 and ADONET005 check the SQL text against the rest of the ca
 
 In every other case they report nothing. They also report nothing for SQL that may not be what it looks like: an unterminated string or comment, a backslash before a quote (a MySQL escape), a `#` that may start a MySQL comment, and `CREATE PROCEDURE`, `FUNCTION` or `TRIGGER` statements. A problem the analyzer misses still fails at run time.
 
-Parameters in the SQL are `@name` and `:name`. Not parameters: text in strings, quoted identifiers and comments, `@@ROWCOUNT` and other globals, PostgreSQL `::` casts, variables that the SQL declares or assigns itself (`DECLARE @x`, `SET @x`, `@x :=`, `INTO @x`), and named arguments of `EXEC` (`@arg =`). Names are compared without their prefix and ignoring case: `WithParameter("@id", 1)`, `WithParameter("id", 1)` and `WithParameter("ID", 1)` all supply `@id`.
+Parameters in the SQL are `@name` and `:name`. Not parameters: text in strings, quoted identifiers and comments, `@@ROWCOUNT` and other globals, PostgreSQL `::` casts, a `:` after a quote (a JSON key, `'id':p.Id`), variables that the SQL declares or assigns itself (`DECLARE @x`, `SET @x`, `@x :=`, `INTO @x`), and named arguments of `EXEC` (`@arg =`). Names are compared without their prefix and ignoring case: `WithParameter("@id", 1)`, `WithParameter("id", 1)` and `WithParameter("ID", 1)` all supply `@id`.
 
 ### ADONET003: SQL parameter is not supplied
 
 ```csharp fragment
-db.Sql("SELECT * FROM Person WHERE Age >= @age AND City = @city")
-    .WithParameters(new { age = 18 }) // ADONET003: 'city' is not supplied
+db.Sql("SELECT * FROM Person WHERE Age >= @age AND City = @city") // ADONET003: 'city' is not supplied
+    .WithParameters(new { age = 18 })
     .AsEnumerable<Person>();
 ```
 
@@ -87,8 +87,8 @@ ADONET005 runs when the chain reads into a `[MapFromDataRecord]` type with `AsEn
 Suppress one occurrence with `#pragma`:
 
 ```csharp fragment
-#pragma warning disable ADONET004 // the provider ignores the extra parameter here
-db.Sql(sql).WithParameter("name", name).AsNonQuery();
+#pragma warning disable ADONET004 // say here why the parameter stays
+db.Sql("DELETE FROM Person WHERE Id = @id").WithParameter("id", id).WithParameter("reason", reason).AsNonQuery();
 #pragma warning restore ADONET004
 ```
 

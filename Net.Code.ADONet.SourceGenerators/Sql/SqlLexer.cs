@@ -148,8 +148,8 @@ internal static class SqlLexer
                     i += 2;
                     continue;
                 }
-                // a[1:n], a[lo:hi], f(x):y, 10:30 are no parameters.
-                if (!EndsOperand(previous) && !char.IsDigit(previous))
+                // a[1:n], a[lo:hi], f(x):y, 10:30 and JSON 'key':value are no parameters.
+                if (!EndsOperand(previous) && !char.IsDigit(previous) && previous is not ('\'' or '"' or '`'))
                 {
                     if (IsParameterNameStart(next))
                     {

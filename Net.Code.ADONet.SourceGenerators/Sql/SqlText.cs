@@ -82,7 +82,7 @@ internal sealed class SqlText
 
     /// <summary>Every <c>@name</c> and <c>:name</c> occurrence that is a parameter, in order. Excluded: text in
     /// strings, quoted identifiers and comments, <c>@@globals</c>, <c>::</c> casts, <c>:=</c>, a <c>:</c> after an
-    /// identifier character, digit, <c>]</c> or <c>)</c>, every occurrence of a name in
+    /// identifier character, digit, <c>]</c>, <c>)</c> or closing quote, every occurrence of a name in
     /// <see cref="DeclaredVariables"/>, and named procedure arguments (<c>@arg =</c> in an <c>EXEC</c>).</summary>
     public ImmutableArray<SqlParameterReference> Parameters { get; }
 

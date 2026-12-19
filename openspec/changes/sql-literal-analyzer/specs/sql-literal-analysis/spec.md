@@ -20,7 +20,7 @@ The analyzer SHALL analyse a call chain only when it is a single expression that
 - **THEN** no ADONET003 or ADONET004 is reported
 
 ### Requirement: Parameter recognition in SQL
-In the SQL text the analyzer SHALL treat `@name` and `:name` as parameters, and SHALL NOT treat as parameters: text inside string literals, quoted identifiers (`"…"`, `[…]`, `` `…` ``) and comments; `@@name`; `::` casts and `:=`; a `:` preceded by an identifier character, digit, `]` or `)`; names the SQL declares itself (`DECLARE @x`, `SET @x`, `@x :=`, `INTO @x`); and, in a statement that starts with `EXEC` or `EXECUTE`, an `@name` directly followed by `=` (a named argument of the procedure). Parameter names SHALL be compared case-insensitively, without their prefix, with the names supplied in the chain (from which a leading `@`, `:` or `?` is removed).
+In the SQL text the analyzer SHALL treat `@name` and `:name` as parameters, and SHALL NOT treat as parameters: text inside string literals, quoted identifiers (`"…"`, `[…]`, `` `…` ``) and comments; `@@name`; `::` casts and `:=`; a `:` preceded by an identifier character, digit, `]`, `)` or a closing quote (`'`, `"`, `` ` ``); names the SQL declares itself (`DECLARE @x`, `SET @x`, `@x :=`, `INTO @x`); and, in a statement that starts with `EXEC` or `EXECUTE`, an `@name` directly followed by `=` (a named argument of the procedure). Parameter names SHALL be compared case-insensitively, without their prefix, with the names supplied in the chain (from which a leading `@`, `:` or `?` is removed).
 
 #### Scenario: T-SQL local variable
 - **WHEN** the SQL is `DECLARE @n int = 5; SELECT TOP (@n) * FROM T WHERE Id > @id` and the chain supplies `id`
@@ -42,12 +42,16 @@ In the SQL text the analyzer SHALL treat `@name` and `:name` as parameters, and 
 - **WHEN** the SQL is `SET @p = @p + 1; SELECT @p` and the chain supplies `p`
 - **THEN** no diagnostic is reported: a name the SQL declares or assigns is neither required nor unused
 
+#### Scenario: JSON key and value
+- **WHEN** the SQL is `SELECT JSON_OBJECT('id':p.Id) FROM Product p WHERE p.Id = @id` and the chain supplies `id`
+- **THEN** no diagnostic is reported
+
 #### Scenario: Oracle alternative quoting
 - **WHEN** the SQL is `SELECT q'[it's :p]' FROM dual WHERE Id = :id` and the chain supplies `id`
 - **THEN** no diagnostic is reported: `q'[…]'` (and `nq'…'`, with any delimiter) is a string
 
 ### Requirement: SQL the analyzer does not understand
-The analyzer SHALL report nothing for SQL that it cannot lex reliably: SQL with an unterminated string, quoted identifier or comment; SQL that contains a backslash directly before a quote (`\'`, a MySQL escape); SQL with a `#` that is not directly followed by a name character (a possible MySQL comment); and SQL that contains `CREATE` or `ALTER` followed within eight tokens by `PROCEDURE`, `PROC`, `FUNCTION`, `TRIGGER` or `PACKAGE`. A `#name` that does not follow `FROM`, `INTO`, `JOIN`, `TABLE`, `UPDATE`, `INSERT`, `DELETE`, `EXISTS` or `APPLY` and is not followed by `.` may start a MySQL comment: ADONET003 SHALL NOT report parameters on the rest of its line, and ADONET005 SHALL report nothing when a select item name starts with `#`.
+The analyzer SHALL report nothing for SQL that it cannot lex reliably: SQL with an unterminated string, quoted identifier or comment; SQL that contains a backslash directly before a quote (`\'` or `\"`, a MySQL escape); SQL with a `#` that is not directly followed by a name character (a possible MySQL comment); and SQL that contains `CREATE` or `ALTER` followed within eight tokens by `PROCEDURE`, `PROC`, `FUNCTION`, `TRIGGER` or `PACKAGE`. A `#name` that does not follow `FROM`, `INTO`, `JOIN`, `TABLE`, `UPDATE`, `INSERT`, `DELETE`, `EXISTS` or `APPLY` and is not followed by `.` may start a MySQL comment: ADONET003 SHALL NOT report parameters on the rest of its line, and ADONET005 SHALL report nothing when a select item name starts with `#`.
 
 #### Scenario: Malformed SQL
 - **WHEN** the SQL is `SELECT 'unterminated, @x` and the chain supplies `y`

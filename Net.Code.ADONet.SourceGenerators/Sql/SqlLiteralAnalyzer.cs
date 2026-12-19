@@ -105,8 +105,8 @@ public sealed class SqlLiteralAnalyzer : DiagnosticAnalyzer
 
         var sql = SqlText.Parse(text);
         if (!sql.IsWellFormed) return;
-        // MySQL backslash escapes ('it\'s') are not lexed: the string boundaries may be wrong.
-        if (text.Contains("\\'")) return;
+        // MySQL backslash escapes ('it\'s', "a\"b") are not lexed: the string boundaries may be wrong.
+        if (text.Contains("\\'") || text.Contains("\\\"")) return;
         // A '#' that is not a T-SQL temp table name may start a MySQL comment.
         if (sql.Tokens.Any(t => t.Kind == SqlTokenKind.Identifier && t.Text.All(c => c == '#'))) return;
         if (DefinesRoutine(sql.Tokens)) return;

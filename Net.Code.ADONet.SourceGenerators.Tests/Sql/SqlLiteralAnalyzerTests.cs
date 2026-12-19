@@ -44,7 +44,9 @@ public class SqlLiteralAnalyzerTests
     public void EveryWithParameterOverload_SuppliesTheName(string call)
     {
         AssertReports(Body($$"""db.Sql("DELETE FROM T WHERE Id = @id").{{call}}.AsNonQuery();"""));
-        AssertReports(Body($$"""db.Sql("DELETE FROM T WHERE Id = @other").{{call}}.AsNonQuery();"""), "ADONET003:other", "ADONET004:id");
+        // ADONET004 names the parameter as written, without its prefix
+        var written = call.Contains("\"ID\"") ? "ID" : "id";
+        AssertReports(Body($$"""db.Sql("DELETE FROM T WHERE Id = @other").{{call}}.AsNonQuery();"""), "ADONET003:other", "ADONET004:" + written);
     }
 
     [Fact]
@@ -282,6 +284,7 @@ public class SqlLiteralAnalyzerTests
     [Theory]
     [InlineData(@"SELECT 'a\' @y \'b' FROM T WHERE Id = @id")]
     [InlineData(@"SELECT 'it\'s' FROM T WHERE Id = @id")]
+    [InlineData(@"SELECT ""a\"" @y \""b"" FROM T WHERE Id = @id")]
     public void MySqlBackslashEscape_NoFalsePositive(string sql)
         => AssertReports(Body($$"""db.Sql({{Literal(sql)}}).WithParameter("id", 1).AsNonQuery();"""));
 
@@ -291,6 +294,12 @@ public class SqlLiteralAnalyzerTests
     [InlineData("SELECT nq'<it's :p>' FROM dual WHERE Id = :id")]
     [InlineData("SELECT q'!it's :p!' FROM dual WHERE Id = :id")]
     public void OracleAlternativeQuoting_NoFalsePositive(string sql)
+        => AssertReports(Body($$"""db.Sql({{Literal(sql)}}).WithParameter("id", 1).AsNonQuery();"""));
+
+    [Theory]
+    [InlineData("SELECT JSON_OBJECT('id':p.Id) FROM Product p WHERE p.Id = @id")]
+    [InlineData("SELECT JSON_OBJECT(\"id\":p.Id) FROM Product p WHERE p.Id = @id")]
+    public void ColonAfterAQuote_IsNoParameter(string sql)
         => AssertReports(Body($$"""db.Sql({{Literal(sql)}}).WithParameter("id", 1).AsNonQuery();"""));
 
     [Fact]
@@ -406,7 +415,7 @@ public class SqlLiteralAnalyzerTests
             .Select(d => $"{d.Id}:{d.Properties["Name"]}")
             .OrderBy(s => s, StringComparer.Ordinal)
             .ToArray();
-        Assert.Equal(expected.OrderBy(s => s, StringComparer.Ordinal).ToArray(), actual, StringComparer.OrdinalIgnoreCase);
+        Assert.Equal(expected.OrderBy(s => s, StringComparer.Ordinal).ToArray(), actual);
     }
 
     internal static class Harness

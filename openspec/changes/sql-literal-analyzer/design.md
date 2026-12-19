@@ -22,7 +22,7 @@ resolved once per compilation (`CompilationStartAction`); if they are missing, t
 *Alternative:* a separate analyzer package. Rejected: one more package to version, for no gain.
 
 ### D2. A small SQL lexer, not a parser
-A hand-written lexer that knows strings (`'…'` with `''`, PostgreSQL `E'…'` and dollar quotes `$$…$$`), quoted
+A hand-written lexer that knows strings (`'…'` with `''`, PostgreSQL `E'…'` and Oracle `q'[…]'` quoting, dollar quotes `$$…$$`), quoted
 identifiers, both comment forms, and the tokens the spec lists. For ADONET005 a second step finds the select list:
 the tokens between the first top-level `SELECT` (after optional `DISTINCT`/`TOP (n)`/`ALL`) and the first top-level
 `FROM` (or the end), split on top-level commas. Each item gives its name from `AS alias`, a trailing identifier
@@ -48,6 +48,17 @@ disagree. Select list names are compared case-insensitively, as `strict-mapping-
 ### D6. Diagnostic IDs
 ADONET003, ADONET004, ADONET005, category `Net.Code.ADONet.Sql`, severity Warning, in
 `AnalyzerReleases.Unshipped.md`. ADONET003 was the ID of a 7.3 transition warning that was never shipped.
+
+### D7. Silence for SQL the lexer cannot read reliably
+Some dialect features change where strings and comments end: MySQL backslash escapes (`\'`, `\"`) and `#` line
+comments. The lexer does not model them, because they conflict with other dialects (`#temp` tables in T-SQL, `#` as
+XOR in PostgreSQL). Instead the whole call is silent when the SQL contains `\'` or `\"`, or a `#` not followed by a
+name. A `#name` that does not follow a table keyword (`FROM`, `INTO`, `JOIN`, …) may be a comment: ADONET003 skips
+the rest of its line, and ADONET005 is silent when a select item name starts with `#`. Routine definitions (`CREATE
+PROCEDURE`/`FUNCTION`/`TRIGGER`) declare their own parameters, so they are silent too. SQLite `$name` parameters are
+not lexed; ADONET004 is silent when the SQL or a supplied name has one.
+*Alternative:* a dialect setting per project. Rejected for now: more configuration for rare cases; silence costs only
+a missed warning.
 
 ## Providers and frameworks
 
