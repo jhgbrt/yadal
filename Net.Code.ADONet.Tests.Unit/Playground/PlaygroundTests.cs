@@ -15,7 +15,7 @@ using Xunit;
 namespace Net.Code.ADONet.Tests.Unit.Playground;
 
 /// <summary>
-/// The playground (openspec/changes/browser-playground): its samples are the examples that DocumentationSnippetTests
+/// The playground (openspec/specs/playground): its samples are the examples that DocumentationSnippetTests
 /// runs, each compiles with the playground's own reference assemblies and prints what its page says, the compiler
 /// reports errors and the ADONET diagnostics at their lines, and share links and the site's "Try it" links open the
 /// code they hold. What only the browser can show (SQLite on WebAssembly, the editor) is checked by hand; see tasks.md.

@@ -11,7 +11,7 @@ using Xunit;
 namespace Net.Code.ADONet.Tests.Unit.Playground;
 
 /// <summary>
-/// The playground's vendored CodeMirror bundle (openspec/changes/browser-playground, requirement "Editor bundle"): the
+/// The playground's vendored CodeMirror bundle (openspec/specs/playground, requirement "Editor bundle"): the
 /// bundle and its licences are committed, and the versions in the bundle are the pinned ones.
 /// </summary>
 public sealed partial class PlaygroundEditorBundleTests
