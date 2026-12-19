@@ -7,6 +7,7 @@ The Net.Code.ADONet documentation, published at [jhgbrt.github.io/yadal](https:/
 - [Overview](index.md)
 - [Install](INSTALL.md): the package, the providers and the platforms.
 - [Quickstart](QUICKSTART.md): create a table, insert and query, in one small program.
+- [For agents](FOR_AGENTS.md): one call for each task, the rules, and the fix for each error; for coding agents.
 
 ## Guide
 

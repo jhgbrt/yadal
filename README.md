@@ -67,3 +67,16 @@ Version 8.0 targets .NET 8 and later. Upgrading from 7.x: see [Migrating to 8.0]
 
 Documentation: **[jhgbrt.github.io/yadal](https://jhgbrt.github.io/yadal/)**, with a [quickstart](https://jhgbrt.github.io/yadal/QUICKSTART.html),
 a guide to every part of the API and the [release notes](https://jhgbrt.github.io/yadal/RELEASE_NOTES.html).
+
+## For coding agents
+
+The [agent guide](https://jhgbrt.github.io/yadal/FOR_AGENTS.html) gives the call for each task, the rules and the fix
+for each error. [llms.txt](https://jhgbrt.github.io/yadal/llms.txt) lists every page of the documentation as Markdown,
+for any agent. The package contains the same guide as `AGENTS.md`.
+
+For Claude Code, install the guide as a skill:
+
+```
+/plugin marketplace add jhgbrt/yadal
+/plugin install yadal@yadal
+```

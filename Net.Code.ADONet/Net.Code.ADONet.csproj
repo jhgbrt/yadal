@@ -25,6 +25,8 @@ New:
 - IMapFromDataRecord&lt;T&gt; (Map and Columns); MappingException; DbConfig.SQLite (no column type check; chosen for Microsoft.Data.Sqlite and System.Data.SQLite) and DbConfig.CheckColumnTypes; AsMultiResultSetAsync&lt;T1..T5&gt;; AsMultiResultSet/AsMultiResultSetAsync with one mapping function per result set; AsScalarAsync().
 - Source generator warning ADONET002: a [MapFromDataRecord] type (or a containing type) is not partial.
 - IDb.StartRecording(): records the commands a Db runs (text, parameters, rows affected or read, scalar value, exception type); CommandRecording.ToText() gives stable text for approval tests. See https://jhgbrt.github.io/yadal/TESTING.html
+- Analyzer warnings ADONET003 (SQL parameter not supplied), ADONET004 (supplied parameter not used) and ADONET005 (mapped column not selected) for constant SQL in db.Sql(...). See https://jhgbrt.github.io/yadal/ANALYZERS.html
+- A guide for coding agents, in the package as AGENTS.md and at https://jhgbrt.github.io/yadal/FOR_AGENTS.html; llms.txt on the site; a Claude Code plugin: /plugin marketplace add jhgbrt/yadal
 
 7.2.0
 Binary compatible with 7.1.0 (verified with package validation). Full notes: https://jhgbrt.github.io/yadal/RELEASE_NOTES.html
@@ -104,5 +106,7 @@ Fixed:
     <PackageReference Include="Microsoft.SourceLink.GitHub" Version="10.0.403" PrivateAssets="All" />
     <None Include="..\Net.Code.ADONet.SourceGenerators\bin\$(Configuration)\netstandard2.0\Net.Code.ADONet.SourceGenerators.dll" Pack="true" PackagePath="analyzers/dotnet/cs" Visible="false" />
     <None Include="..\README.md" Pack="true" PackagePath="\" />
+    <!-- the agent guide, generated from docs/FOR_AGENTS.md (see Net.Code.ADONet.Site/AgentSkill.cs), as AGENTS.md at the package root -->
+    <None Update="AgentGuide.md" Pack="true" PackagePath="AGENTS.md" />
   </ItemGroup>
 </Project>

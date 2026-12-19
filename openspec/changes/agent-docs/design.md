@@ -39,9 +39,29 @@ sources are copied into the output so that the links in `llms.txt` point to Mark
 Code plugin documentation at implementation time (task 3.1). The plugin version follows the package version,
 because the skill describes that version of the API.
 
+Checked on 2026-12-19 against https://code.claude.com/docs/en/plugin-marketplaces,
+https://code.claude.com/docs/en/plugins/marketplace-reference, https://code.claude.com/docs/en/plugins-reference,
+https://code.claude.com/docs/en/plugins/install and https://code.claude.com/docs/en/skills. Fields used:
+
+- `.claude-plugin/marketplace.json`: `name` (required; `yadal`), `owner` (required; `name`, `url`), `description`,
+  and `plugins` (required), with one entry: `name` (`yadal`), `source` (`./plugins/yadal`, a relative path from the
+  repository root) and `description`. Not used: `$schema`, `metadata`, `version` (`plugin.json` wins).
+- `plugins/yadal/.claude-plugin/plugin.json`: `name` (the only required field), `version` (`8.0.0`, the package
+  version), `description`, `author` (`name`, `url`), `homepage`, `repository`, `license`, `keywords`. The folder
+  holds only `plugin.json`; the skill is at `plugins/yadal/skills/yadal/SKILL.md`, and Claude Code finds it there
+  without a `skills` key.
+- `SKILL.md` front matter: `name` (`yadal`) and `description`. All fields are optional; the description decides when
+  the skill is used, and the listing cuts `description` with `when_to_use` at 1,536 characters. Angle brackets show
+  as entities, so the description has none.
+- Install in a session: `/plugin marketplace add jhgbrt/yadal`, then `/plugin install yadal@yadal`
+  (`claude plugin marketplace add` and `claude plugin install` in a shell). `claude plugin validate <path>` checks
+  the manifests.
+
 ### D4a. The guide in the NuGet package
 The pack step includes the same generated text (the skill body without front matter) as `AGENTS.md` at the package
-root. Agents rarely look inside packages today, but it costs nothing, works offline, and always matches the installed
+root. The text is generated with the skill into `Net.Code.ADONet/AgentGuide.md` and packed with
+`PackagePath="AGENTS.md"`; a file named `AGENTS.md` in a project folder would be read by agents as instructions
+for that folder. Agents rarely look inside packages today, but it costs nothing, works offline, and always matches the installed
 version, while the site shows the latest.
 
 ### D5. Skill description

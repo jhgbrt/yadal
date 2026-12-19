@@ -20,7 +20,8 @@
       "pages": [
         { "path": "index.md", "title": "Overview" },
         "INSTALL.md",
-        "QUICKSTART.md"
+        "QUICKSTART.md",
+        { "path": "FOR_AGENTS.md", "title": "For agents" }
       ]
     },
     {

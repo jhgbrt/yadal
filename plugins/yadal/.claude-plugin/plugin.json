@@ -1,0 +1,13 @@
+{
+  "name": "yadal",
+  "version": "8.0.0",
+  "description": "Skill for writing data access code with Net.Code.ADONet 8.0: the call for each task, the rules, and the fix for each error.",
+  "author": {
+    "name": "Jeroen Haegebaert",
+    "url": "https://github.com/jhgbrt"
+  },
+  "homepage": "https://jhgbrt.github.io/yadal/FOR_AGENTS.html",
+  "repository": "https://github.com/jhgbrt/yadal",
+  "license": "MIT",
+  "keywords": ["ado.net", "dotnet", "csharp", "sql"]
+}

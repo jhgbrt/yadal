@@ -91,7 +91,8 @@ internal static partial class SiteBuilder
 
     private static string ThemeFile(string name) => File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "Theme", name));
 
-    private static Dictionary<string, SitePage> LoadPages(string docs, List<string> errors)
+    /// <summary>Reads every Markdown page of the docs folder; problems such as a second level-one heading go to <paramref name="errors"/>.</summary>
+    public static Dictionary<string, SitePage> LoadPages(string docs, List<string> errors)
     {
         var sources = Directory.EnumerateFiles(docs, "*.md", SearchOption.AllDirectories)
             .Select(path => Path.GetRelativePath(docs, path).Replace('\\', '/'))

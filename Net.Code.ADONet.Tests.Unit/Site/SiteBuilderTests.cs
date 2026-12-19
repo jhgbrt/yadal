@@ -95,6 +95,20 @@ public sealed partial class SiteBuilderTests : IDisposable
     }
 
     [Fact]
+    public void LlmsFull_GivesAHomePage_AsItsTitleDescriptionAndCode_WithoutHtml()
+    {
+        var (output, result) = Build(withAgentGuide: false);
+
+        Assert.Empty(result.Errors);
+        var full = Read(output, "llms-full.txt");
+        var overview = full[full.IndexOf("Page: Overview\n", StringComparison.Ordinal)..full.IndexOf("Page: Connections\n", StringComparison.Ordinal)];
+        Assert.Contains("# Lib\n\nThe home page description.\n", overview);
+        Assert.Contains("```csharp\nvar db = new Db();\n```", overview);
+        Assert.DoesNotContain("<div", overview);
+        Assert.DoesNotContain("CONNECTIONS.html", overview);
+    }
+
+    [Fact]
     public void MarkdownCopies_ArePublishedNextToEveryPage()
     {
         var (output, result) = Build(withAgentGuide: false);
@@ -164,6 +178,12 @@ public sealed partial class SiteBuilderTests : IDisposable
             ---
 
             <div class="home"><a href="CONNECTIONS.html">Start</a></div>
+
+            ```csharp
+            var db = new Db();
+            ```
+
+            <div class="end"></div>
             """);
         Write(docs, "CONNECTIONS.md", """
             # Connections

@@ -1,28 +1,59 @@
 using Net.Code.ADONet.Site;
 
-// Usage: dotnet run --project Net.Code.ADONet.Site -- <docs folder> <output folder> [--keep <folder>]...
-// Builds the documentation site and exits with 1 when any page or link has a problem.
-if (args.Length < 2)
+// Usage: dotnet run --project Net.Code.ADONet.Site -- <docs folder> [<output folder>] [--keep <folder>]... [--skill <path>] [--guide <path>]
+// With an output folder, builds the documentation site and exits with 1 when any page or link has a problem.
+// --skill writes the Claude Code skill and --guide the guide packed as AGENTS.md, both from <docs folder>/FOR_AGENTS.md
+// (see AgentSkill.RegenerateCommand).
+const string usage = "Usage: Net.Code.ADONet.Site <docs folder> [<output folder>] [--keep <folder>]... [--skill <path>] [--guide <path>]";
+
+var positional = new List<string>();
+var keep = new List<string>();
+string? skill = null;
+string? guide = null;
+for (var i = 0; i < args.Length; i++)
 {
-    Console.Error.WriteLine("Usage: Net.Code.ADONet.Site <docs folder> <output folder> [--keep <folder>]...");
+    switch (args[i])
+    {
+        case "--keep" when i + 1 < args.Length:
+            keep.Add(args[++i]);
+            break;
+        case "--skill" when i + 1 < args.Length:
+            skill = args[++i];
+            break;
+        case "--guide" when i + 1 < args.Length:
+            guide = args[++i];
+            break;
+        case var arg when !arg.StartsWith("--", StringComparison.Ordinal) && positional.Count < 2:
+            positional.Add(arg);
+            break;
+        default:
+            Console.Error.WriteLine($"Unknown argument: {args[i]}");
+            Console.Error.WriteLine(usage);
+            return 2;
+    }
+}
+
+if (positional.Count == 0 || (positional.Count == 1 && skill is null && guide is null))
+{
+    Console.Error.WriteLine(usage);
     return 2;
 }
 
-var keep = new List<string>();
-for (var i = 2; i < args.Length; i++)
+if (skill is not null || guide is not null)
 {
-    if (args[i] == "--keep" && i + 1 < args.Length)
+    AgentSkill.Write(positional[0], skill, guide);
+    foreach (var path in new[] { skill, guide }.OfType<string>())
     {
-        keep.Add(args[++i]);
-    }
-    else
-    {
-        Console.Error.WriteLine($"Unknown argument: {args[i]}");
-        return 2;
+        Console.WriteLine($"Wrote {path}.");
     }
 }
 
-var result = SiteBuilder.Build(args[0], args[1], keep);
+if (positional.Count < 2)
+{
+    return 0;
+}
+
+var result = SiteBuilder.Build(positional[0], positional[1], keep);
 foreach (var error in result.Errors)
 {
     Console.Error.WriteLine("error: " + error);

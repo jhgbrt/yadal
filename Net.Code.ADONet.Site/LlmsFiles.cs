@@ -112,10 +112,33 @@ internal static partial class LlmsFiles
             text.Append("\n---\n\n");
             text.Append("Page: ").Append(entry.Title).Append('\n');
             text.Append("Source: ").Append(Absolute(config, page.Source)).Append("\n\n");
-            text.Append(WithoutFrontMatter(Rewrite(page, pages, config, docs, repository, absolute: true)).Trim('\n')).Append('\n');
+            var markdown = WithoutFrontMatter(Rewrite(page, pages, config, docs, repository, absolute: true));
+            if (page.Layout == "home")
+            {
+                markdown = HomePage(page, markdown);
+            }
+
+            text.Append(markdown.Trim('\n')).Append('\n');
         }
 
         return text.ToString();
+    }
+
+    /// <summary>
+    /// A page with the home layout is written in HTML for the browser. In <c>llms-full.txt</c> it becomes its title,
+    /// its description and the Markdown between the HTML blocks, such as the code examples.
+    /// </summary>
+    private static string HomePage(SitePage page, string markdown)
+    {
+        var html = Markdown.Parse(markdown, Pipeline).Descendants<HtmlBlock>().ToList();
+        var text = new StringBuilder(markdown);
+        foreach (var block in html.OrderByDescending(block => block.Span.Start))
+        {
+            text.Remove(block.Span.Start, Math.Min(block.Span.Length, text.Length - block.Span.Start));
+        }
+
+        var description = page.FrontMatter.TryGetValue("description", out var value) ? value + "\n\n" : string.Empty;
+        return "# " + page.Title + "\n\n" + description + BlankLines().Replace(text.ToString().Trim('\n'), "\n\n");
     }
 
     /// <summary>
@@ -168,7 +191,7 @@ internal static partial class LlmsFiles
     /// files outside the docs folder point to the repository. With <paramref name="absolute"/>, every link into the site
     /// becomes an absolute address on the site.
     /// </summary>
-    private static string Rewrite(
+    public static string Rewrite(
         SitePage page,
         IReadOnlyDictionary<string, SitePage> pages,
         SiteConfig config,
@@ -269,7 +292,7 @@ internal static partial class LlmsFiles
         return File.Exists(file) ? resolved + suffix : null;
     }
 
-    private static string WithoutFrontMatter(string markdown) =>
+    public static string WithoutFrontMatter(string markdown) =>
         Markdown.Parse(markdown, Pipeline).Descendants<YamlFrontMatterBlock>().FirstOrDefault() is { } block
             ? markdown[Math.Min(block.Span.End + 1, markdown.Length)..]
             : markdown;
@@ -284,4 +307,7 @@ internal static partial class LlmsFiles
 
     [GeneratedRegex(@"\s+")]
     private static partial Regex Whitespace();
+
+    [GeneratedRegex(@"\n(\s*\n)+")]
+    private static partial Regex BlankLines();
 }
