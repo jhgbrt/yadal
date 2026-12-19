@@ -7,7 +7,7 @@
 - Unit tests: `Net.Code.ADONet.Tests.Unit`. `DocumentationSnippetTests` compiles every ```csharp block in `docs/` and checks
   the stated output; mark deliberate excerpts ```csharp fragment.
 - Integration tests: `Net.Code.ADONet.Tests.Integration`. They need running databases (`start_databases.cmd`, `ORACLE.md`)
-  and are not run in CI.
+  locally; `.github/workflows/integration.yml` runs them in CI against service containers for every provider.
 - Documentation: `docs/`, built into the GitHub Pages site by `tools/build-site.sh` (`.github/workflows/pages.yml`):
   `Net.Code.ADONet.Site` builds the pages. Every page must be listed in `docs/site.json` or match an "unlisted"
   pattern; a broken link fails the build.

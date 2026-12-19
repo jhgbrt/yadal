@@ -9,7 +9,7 @@ context: |
   the IMapFromDataRecord<T> implementation that the generic read methods require.
   Tests: xUnit in Net.Code.ADONet.Tests.Unit (includes DocumentationSnippetTests, which compile and run every
   csharp block in docs/) and Net.Code.ADONet.SourceGenerators.Tests; Net.Code.ADONet.Tests.Integration needs running
-  databases (SQL Server, SQLite, Oracle, MySQL, PostgreSQL; start_databases.cmd) and is not run in CI.
+  databases (SQL Server, SQLite, Oracle, MySQL, PostgreSQL; start_databases.cmd locally; .github/workflows/integration.yml runs it in CI).
   Docs: docs/, built into a GitHub Pages site by tools/build-site.sh with Net.Code.ADONet.Site (navigation in
   docs/site.json), release notes in docs/RELEASE_NOTES.md. Net.Code.ADONet.Playground (Blazor WebAssembly, published
   to /playground/ on the site, needs the wasm-tools workload to publish) compiles and runs the docs examples in the
