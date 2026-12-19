@@ -75,9 +75,7 @@ internal static partial class LlmsFiles
         var text = new StringBuilder();
         text.Append("# ").Append(config.Title).Append("\n\n");
         text.Append("> ").Append(config.Description).Append("\n\n");
-        text.Append("The links below lead to the Markdown source of each page of the documentation site, ")
-            .Append(config.SiteUrl).Append(". [llms-full.txt](").Append(Absolute(config, "llms-full.txt"))
-            .Append(") holds all of them in one file.\n");
+        text.Append("The links below lead to the Markdown source of each page of the documentation site.\n");
         foreach (var (title, entries) in sections)
         {
             text.Append("\n## ").Append(title).Append("\n\n");
@@ -93,6 +91,8 @@ internal static partial class LlmsFiles
             }
         }
 
+        text.Append("\n## Optional\n\n- [llms-full.txt](").Append(Absolute(config, "llms-full.txt"))
+            .Append("): every page above in one file.\n");
         return text.ToString();
     }
 

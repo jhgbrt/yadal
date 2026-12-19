@@ -33,7 +33,7 @@ public sealed partial class SiteBuilderTests : IDisposable
         Assert.Empty(result.Errors);
         var llms = Read(output, "llms.txt");
         Assert.StartsWith("# Lib\n\n> A small library. Not an ORM.\n", llms);
-        Assert.Equal(["Get started", "Guide"], Headings(llms));
+        Assert.Equal(["Get started", "Guide", "Optional"], Headings(llms));
         Assert.Equal(
             [
                 ("Overview", SiteUrl + "index.md", "The home page description."),
@@ -41,6 +41,7 @@ public sealed partial class SiteBuilderTests : IDisposable
                 ("Reading", SiteUrl + "guide/READING.md", "Read rows into records."),
             ],
             Entries(llms));
+        Assert.EndsWith("\n## Optional\n\n- [llms-full.txt](" + SiteUrl + "llms-full.txt): every page above in one file.\n", llms);
     }
 
     [Fact]
@@ -50,7 +51,8 @@ public sealed partial class SiteBuilderTests : IDisposable
 
         Assert.Empty(result.Errors);
         var llms = Read(output, "llms.txt");
-        Assert.Equal(["Agent guide", "Get started", "Guide"], Headings(llms));
+        Assert.Equal(["Agent guide", "Get started", "Guide", "Optional"], Headings(llms));
+        Assert.Equal(SiteUrl + "FOR_AGENTS.md", AnyLink().Match(llms).Groups["url"].Value);
         var entries = Entries(llms);
         Assert.Equal(("For agents", SiteUrl + "FOR_AGENTS.md", "The one way to do each task."), entries[0]);
         Assert.Single(entries, entry => entry.Url.EndsWith("/FOR_AGENTS.md", StringComparison.Ordinal));
@@ -201,11 +203,17 @@ public sealed partial class SiteBuilderTests : IDisposable
     private static List<string> Headings(string llms) =>
         [.. llms.Split('\n').Where(line => line.StartsWith("## ", StringComparison.Ordinal)).Select(line => line[3..])];
 
+    /// <summary>The page entries of <c>llms.txt</c>: every list item that links to a Markdown page.</summary>
     private static List<(string Title, string Url, string Description)> Entries(string llms) =>
-        [.. Entry().Matches(llms).Select(match => (match.Groups["title"].Value, match.Groups["url"].Value, match.Groups["description"].Value))];
+        [.. Entry().Matches(llms)
+            .Where(match => match.Groups["url"].Value.EndsWith(".md", StringComparison.Ordinal))
+            .Select(match => (match.Groups["title"].Value, match.Groups["url"].Value, match.Groups["description"].Value))];
 
-    [GeneratedRegex(@"^- \[(?<title>[^\]]+)\]\((?<url>[^)]+)\): (?<description>.+)$", RegexOptions.Multiline)]
+    [GeneratedRegex(@"^- \[(?<title>[^\]]+)\]\((?<url>[^)]+)\)(?:: (?<description>.+))?$", RegexOptions.Multiline)]
     private static partial Regex Entry();
+
+    [GeneratedRegex(@"\]\((?<url>[^)]+)\)")]
+    private static partial Regex AnyLink();
 
     [GeneratedRegex(@"^Source: (?<url>\S+)$", RegexOptions.Multiline)]
     private static partial Regex SourceLine();
