@@ -42,6 +42,7 @@ public class SelectListTests
     [InlineData("SELECT a, b FROM t ORDER BY a", "a|b")]
     [InlineData("SELECT a, b WHERE 1 = 1", "a|b")]
     [InlineData("SELECT arr[1] AS first FROM t", "first")]
+    [InlineData("SELECT a::double precision AS x, b::int AS y FROM t", "x|y")]
     public void Names(string sql, string expected)
     {
         var list = Get(sql);
@@ -68,6 +69,9 @@ public class SelectListTests
     [InlineData("SELECT CASE WHEN a > 1 THEN 1 ELSE 0 END FROM t", nameof(SelectListStatus.UnnamedItem))]
     [InlineData("SELECT a COLLATE Latin1_General_CI_AS FROM t", nameof(SelectListStatus.UnnamedItem))]
     [InlineData("SELECT a::int FROM t", nameof(SelectListStatus.UnnamedItem))]
+    [InlineData("SELECT a::double precision FROM t", nameof(SelectListStatus.UnnamedItem))]
+    [InlineData("SELECT a::character varying FROM t", nameof(SelectListStatus.UnnamedItem))]
+    [InlineData("SELECT b::int y FROM t", nameof(SelectListStatus.UnnamedItem))]
     [InlineData("SELECT a IS NULL FROM t", nameof(SelectListStatus.UnnamedItem))]
     [InlineData("SELECT a, FROM t", nameof(SelectListStatus.UnnamedItem))]
     [InlineData("SELECT a AS FROM t", nameof(SelectListStatus.UnnamedItem))]

@@ -181,7 +181,23 @@ internal readonly struct SelectList
         if (beforeLast.IsKeyword("AS"))
             return n >= 3 && (IsName(last) || last.Kind == SqlTokenKind.String) ? last.Value : null;
 
+        // a::double precision, a::character varying: the type name may be several words, so a trailing word
+        // after a cast is not an alias.
+        if (HasTopLevelCast(item)) return null;
+
         return IsName(last) && EndsExpression(beforeLast) ? last.Value : null;
+    }
+
+    static bool HasTopLevelCast(List<SqlToken> item)
+    {
+        var depth = 0;
+        foreach (var t in item)
+        {
+            if (t.IsOperator("(") || t.IsOperator("[")) depth++;
+            else if (t.IsOperator(")") || t.IsOperator("]")) depth--;
+            else if (depth == 0 && t.IsOperator("::")) return true;
+        }
+        return false;
     }
 
     /// <summary>An unquoted non-keyword identifier or a quoted identifier.</summary>
