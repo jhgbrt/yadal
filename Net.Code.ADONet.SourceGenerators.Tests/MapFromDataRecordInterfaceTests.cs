@@ -52,6 +52,29 @@ public class MapFromDataRecordInterfaceTests
         Assert.Equal(person.GetProperty("Name")!.GetValue(viaMapper), person.GetProperty("Name")!.GetValue(viaInterface));
     }
 
+    [Fact]
+    public void PositionalRecord_WithOneProperty_GetsAMapper()
+    {
+        // its copy constructor also has one parameter
+        var source = $$"""
+            using Net.Code.ADONet;
+            namespace My.Namespace;
+
+            [MapFromDataRecord]
+            public partial record Person(int Id);
+
+            {{Reader}}
+            """;
+
+        var (assembly, diagnostics) = Generated.Compile(source);
+        Assert.Empty(diagnostics);
+
+        var person = assembly.GetType("My.Namespace.Person", throwOnError: true)!;
+        Assert.Contains(person.GetInterfaces(), i => i.IsGenericType && i.GetGenericTypeDefinition() == typeof(IMapFromDataRecord<>) && i.GetGenericArguments()[0] == person);
+        Assert.NotNull(assembly.GetType("My.Namespace.PersonMapper")?.GetMethod("ToPerson"));
+        Assert.Equal(7, person.GetProperty("Id")!.GetValue(Generated.Read(assembly, person, Row(7, "ignored"))));
+    }
+
     [Theory]
     [InlineData("public partial class Outer")]
     [InlineData("public static partial class Outer")]

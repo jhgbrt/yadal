@@ -219,22 +219,28 @@ namespace Net.Code.ADONet.SourceGenerators
         private static bool IsPartial(ITypeSymbol type) => type.DeclaringSyntaxReferences
             .Any(r => r.GetSyntax() is TypeDeclarationSyntax d && d.Modifiers.Any(SyntaxKind.PartialKeyword));
 
-        internal NamingConvention NamingConvention { get; } = ColumnNames.GetNamingConvention(type);
-
         private static IEnumerable<PropertyInfo> GetProperties(ITypeSymbol type)
         {
             var convention = ColumnNames.GetNamingConvention(type);
             if (type.IsRecord && type is INamedTypeSymbol s)
             {
                 var properties = type.GetMembers().OfType<IPropertySymbol>().Where(p => p is { SetMethod.IsInitOnly: true,  GetMethod: not null }).ToList();
-                var parameters = s.InstanceConstructors.Where(c => c.Parameters.Length == properties.Count).Single().Parameters;
+                // not the copy constructor, which also has one parameter when the record has one property
+                var parameters = s.InstanceConstructors
+                    .Where(c => c.Parameters.Length == properties.Count)
+                    .Where(c => !(c.Parameters.Length == 1 && SymbolEqualityComparer.Default.Equals(c.Parameters[0].Type, s)))
+                    .Single().Parameters;
                 return (from pa in parameters
                         join pr in properties on pa.Name equals pr.Name
                         select new PropertyInfo(pr, convention)).ToList();
             }
             else
             {
-                return type.GetMembers().OfType<IPropertySymbol>().Select(s => new PropertyInfo(s, convention)).ToList();
+                // Explicit interface implementations are not mapped: among them the generated IMapFromDataRecord<T>.Columns,
+                // which the analyzer sees because it runs on the compilation that includes the generated code.
+                return type.GetMembers().OfType<IPropertySymbol>()
+                    .Where(p => p.ExplicitInterfaceImplementations.IsEmpty)
+                    .Select(s => new PropertyInfo(s, convention)).ToList();
             }
 
         }

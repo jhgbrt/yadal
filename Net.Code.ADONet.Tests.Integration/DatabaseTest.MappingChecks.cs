@@ -73,7 +73,10 @@ namespace IntegrationTests
         {
             WithMappingCheckTable((db, _) =>
             {
+                // the missing column is the point of the test
+#pragma warning disable ADONET005
                 var e = Assert.Throws<MappingException>(() => db.Sql("SELECT Id FROM MappingCheck WHERE 1 = 0").AsEnumerable<MappingCheckPrice>().ToList());
+#pragma warning restore ADONET005
                 Assert.Equal(["Price"], e.MissingColumns);
             });
         }

@@ -371,6 +371,13 @@ public class SqlLiteralAnalyzerTests
             """), "ADONET005:Other");
 
     [Fact]
+    public void Adonet005_RecordWithOneProperty()
+        => AssertReports(Body("""_ = db.Sql("SELECT Name FROM T").AsEnumerable<Tag>();""", """
+            [MapFromDataRecord]
+            public partial record Tag(int Id);
+            """), "ADONET005:Id");
+
+    [Fact]
     public void Adonet005_HandWrittenMapper_Silent()
         => AssertReports(Body("""_ = db.Sql("SELECT Id FROM T").AsEnumerable<H>();""", """
             public class H : IMapFromDataRecord<H>
@@ -378,6 +385,7 @@ public class SqlLiteralAnalyzerTests
                 public int Id { get; set; }
                 public int Other { get; set; }
                 public static H Map(System.Data.IDataRecord record) => new();
+                public static System.Collections.Generic.IReadOnlyList<MappedColumn> Columns => [];
             }
             """));
 

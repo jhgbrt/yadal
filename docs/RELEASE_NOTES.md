@@ -29,6 +29,10 @@ Breaking: source and binary. [Migrating to 8.0](MIGRATING_TO_8.md) gives what to
 - The generator supports `[MapFromDataRecord]` types nested in other (`partial`) types.
 - **SQL checks at compile time.** An analyzer checks constant SQL passed to `db.Sql(...)` against the rest of the call chain: warning `ADONET003` for a parameter the SQL uses but the chain does not supply, `ADONET004` for a supplied parameter the SQL does not use, and `ADONET005` for a column a `[MapFromDataRecord]` type maps but the `SELECT` list does not return. It stays silent when it cannot see the whole call. A project that treats warnings as errors can fail to build on upgrade; suppress a rule with `#pragma warning disable`, `<NoWarn>` or `dotnet_diagnostic.ADONET004.severity = none` in `.editorconfig`. See [Analyzer warnings](ANALYZERS.md).
 
+### Fixed
+
+- The generator failed (warning CS8785) and wrote no mapper for a positional record with one property, such as `partial record Tag(int Id)`. It now writes one, so such a type can be read with `AsEnumerable<T>()`.
+
 ### Unchanged
 
 `WithParameter`, `WithParameters(object)`, `WithTimeout`, `InTransaction`, scalars, non-queries, `AsReader`, `StoredProcedure`, `Connect`/`Disconnect`, the CRUD helpers (still reflection-based) and `BulkCopy`.

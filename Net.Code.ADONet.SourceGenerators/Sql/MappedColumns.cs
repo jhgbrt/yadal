@@ -12,14 +12,15 @@ internal static class MappedColumns
     {
         try
         {
-            var mapper = new MapperInfo(type);
-            var properties = mapper.Properties.ToList();
+            var properties = new MapperInfo(type).Properties.ToList();
             if (properties.Any(p => p.Getter is null)) return null;
-            return properties.Select(p => p.ColumnName.Transform(mapper.NamingConvention)).ToList();
+            // ColumnName already has [Column] and the naming convention applied
+            return properties.Select(p => p.ColumnName).ToList();
         }
         catch (InvalidOperationException)
         {
-            // a record whose constructor the generator cannot pick (Single() in MapperInfo)
+            // a record without exactly one constructor that takes all its init-only properties (Single() in MapperInfo),
+            // e.g. a non-positional record: the generator cannot map it either
             return null;
         }
     }

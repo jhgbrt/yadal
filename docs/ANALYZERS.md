@@ -57,6 +57,9 @@ db.Sql("SELECT * FROM Person WHERE Age >= @age AND City = @city") // ADONET003: 
 
 Fix: supply the parameter, for example `.WithParameters(new { age = 18, city = "Ghent" })`, or remove it from the SQL.
 
+A MySQL user variable that an earlier command or the session sets, and this SQL only reads (`SELECT @rownum`), looks
+the same as a parameter that is not supplied, and is reported. Suppress the warning on that line.
+
 ### ADONET004: supplied parameter is not used
 
 ```csharp fragment

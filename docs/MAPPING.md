@@ -98,10 +98,11 @@ using Net.Code.ADONet;
 
 using var db = new Db("Data Source=:memory:", SqliteFactory.Instance);
 db.Execute("CREATE TABLE Product (Id INTEGER, Name TEXT)");
+var sql = "SELECT Id, Name AS Nme FROM Product";
 
 try
 {
-    db.Sql("SELECT Id, Name AS Nme FROM Product").AsEnumerable<Product>().ToList();
+    db.Sql(sql).AsEnumerable<Product>().ToList();
 }
 catch (MappingException e)
 {
@@ -115,6 +116,8 @@ catch (MappingException e)
 [MapFromDataRecord]
 public partial record Product(int Id, string Name);
 ```
+
+The query is in a variable here, which the analyzer does not check. Written directly in `db.Sql(...)`, the missing column is reported at compile time ([ADONET005](ANALYZERS.md#adonet005-mapped-column-is-not-selected)).
 
 - **Names** are matched as the generated mapper matches them: exactly, or else ignoring case.
 - **Extra columns** are allowed, so `SELECT *` works. When the check fails, the message lists them, because they often reveal a typo.

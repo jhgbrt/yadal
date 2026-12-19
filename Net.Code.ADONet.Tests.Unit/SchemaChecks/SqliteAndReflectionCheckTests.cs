@@ -78,7 +78,10 @@ public class SqliteConfigTests
     public void MissingColumn_IsReported()
     {
         using var db = Sqlite();
+        // the missing column is the point of the test
+#pragma warning disable ADONET005
         var e = Assert.Throws<MappingException>(() => db.Sql("SELECT Id FROM Amount").AsEnumerable<Amount>().ToList());
+#pragma warning restore ADONET005
         Assert.Equal(["Value"], e.MissingColumns);
     }
 

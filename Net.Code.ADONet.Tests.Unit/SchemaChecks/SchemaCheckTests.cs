@@ -62,7 +62,10 @@ public class SchemaCheckTests
     public void MissingColumn_EmptyResult_ThrowsBeforeTheFirstRow()
     {
         using var db = Sqlite();
+        // the missing column is the point of the test
+#pragma warning disable ADONET005
         using var enumerator = db.Sql("SELECT Id FROM Product WHERE 1 = 0").AsEnumerable<Product>().GetEnumerator();
+#pragma warning restore ADONET005
 
         var e = Assert.Throws<MappingException>(() => enumerator.MoveNext());
 
