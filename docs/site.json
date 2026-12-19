@@ -11,9 +11,7 @@
     { "title": "Get started", "section": "start" },
     { "title": "Guide", "section": "guide" },
     { "title": "Reference", "section": "reference" },
-    { "title": "Playground", "url": "playground/" },
-    { "title": "NuGet", "url": "https://www.nuget.org/packages/Net.Code.ADONet" },
-    { "title": "GitHub", "url": "https://github.com/jhgbrt/yadal" }
+    { "title": "Playground", "url": "playground/" }
   ],
   "sections": [
     {

@@ -276,3 +276,13 @@ dialog.search::backdrop { background: rgba(19, 18, 38, .55); }
 }
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
 @media print { .site-header, .sidebar-panel, .toc-panel, .pager, .page-footer { display: none; } .frame { display: block; } }
+
+/* External icon links use the same 40px target and accent interaction as the family header. */
+.tools .icon-link { display: grid; place-items: center; flex: none; width: 2.5rem; height: 2.5rem; color: var(--text); border: 1px solid var(--line); border-radius: 8px; }
+.tools .icon-link:hover { color: var(--accent); border-color: var(--accent); }
+@media (max-width: 600px) {
+  .site-header { gap: .4rem; padding-inline: .5rem; }
+  .brand-group { min-width: 0; gap: .35rem; }
+  .brand-group .brand { display: block; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+  .tools { flex: none; gap: .25rem; }
+}
