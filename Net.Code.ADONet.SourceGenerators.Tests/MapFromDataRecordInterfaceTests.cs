@@ -234,7 +234,7 @@ public class MapFromDataRecordInterfaceTests
         return reader;
     }
 
-    static class Generated
+    internal static class Generated
     {
         static readonly CSharpParseOptions ParseOptions = new(LanguageVersion.Latest);
 

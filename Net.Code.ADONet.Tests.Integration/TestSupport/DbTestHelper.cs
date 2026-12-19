@@ -31,6 +31,9 @@ namespace Net.Code.ADONet.Tests.Integration.TestSupport
             _addressQuery = QueryFactory<Address>.Get(_config.MappingConvention);
         }
 
+        public IDb Db => _db;
+        public IDatabaseImpl Target => _target;
+
         public void Initialize()
         {
             _db.Connect();

@@ -20,7 +20,7 @@ namespace IntegrationTests
     }
 
     [Collection("Database collection")]
-    public abstract class DatabaseTest<T> : IDisposable where T : IDatabaseImpl, new()
+    public abstract partial class DatabaseTest<T> : IDisposable where T : IDatabaseImpl, new()
     {
         protected readonly DbTestHelper<T> _testHelper;
         private readonly Person[] _people;

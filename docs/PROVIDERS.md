@@ -7,6 +7,7 @@ Net.Code.ADONet talks to the database through its ADO.NET provider, so it works 
 - **A naming convention**, which turns property and type names into column and table names for the [CRUD helpers](CRUD.md). [Generated mappers](SOURCE_GENERATOR.md#column-names) do not use it; they take the convention from `[MapFromDataRecord(ColumnNamingConvention = ...)]`.
 - **The parameter prefix** the CRUD helpers write in their SQL: `@` or `:`.
 - **A command hook**, run on every new command, for provider settings.
+- **Whether column types are checked** (`CheckColumnTypes`) before the first row is read; see [Checking the result](MAPPING.md#checking-the-result). On for every configuration except `DbConfig.SQLite`.
 
 ## The built-in configurations
 
@@ -14,12 +15,13 @@ Net.Code.ADONet talks to the database through its ADO.NET provider, so it works 
 
 | Configuration | Chosen for | Table and column names | Prefix | Command hook |
 |---|---|---|---|---|
-| `DbConfig.Default` | every other provider: SQL Server, SQLite, MySQL, ... | as in .NET: `OrderLine` | `@` | none |
+| `DbConfig.Default` | every other provider: SQL Server, MySQL, ... | as in .NET: `OrderLine` | `@` | none |
+| `DbConfig.SQLite` | `Microsoft.Data.Sqlite...`, `System.Data.SQLite...` | as in .NET: `OrderLine` | `@` | none; column types are not checked |
 | `DbConfig.PostGreSQL` | `Npgsql...` | lower case with underscores: `order_line` | `@` | none |
 | `DbConfig.Oracle` | `Oracle...` | upper case with underscores: `ORDER_LINE` | `:` | sets `BindByName = true` |
 | `DbConfig.DB2` | `IBM...` | upper case with underscores: `ORDER_LINE` | `@` | none |
 
-`DbConfig.FromProviderFactory(factory)` and `DbConfig.FromProviderName(name)` return the same choice, for when you construct a `Db` from a connection.
+`DbConfig.FromProviderFactory(factory)` and `DbConfig.FromProviderName(name)` return the same choice, for when you construct a `Db` from a connection. For a data source that the provider does not implement itself, such as the one `SqliteFactory.Instance.CreateDataSource(...)` returns, `new Db(dataSource)` uses the type of the connection it creates.
 
 ## Naming conventions
 
@@ -67,6 +69,8 @@ record Note(string Text);
 ```
 
 `ToDb` maps a .NET name to a database name. `FromDb` maps a column name back to a .NET name; it is used when a column matches no property through `ToDb`. `Escape` is the parameter prefix.
+
+A configuration of your own checks column types. For SQLite, turn that off, as `DbConfig.SQLite` does: `new DbConfig(hook, convention) { CheckColumnTypes = false }`.
 
 Create a configuration once and reuse it, for example in a static field. Conventions are compared by their delegates, so a new configuration with new lambdas for every `Db` defeats the caches the library keeps per convention.
 

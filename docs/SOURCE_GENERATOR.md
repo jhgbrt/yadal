@@ -34,12 +34,15 @@ public static partial class ProductMapper
 partial record Product : IMapFromDataRecord<Product>
 {
     static Product IMapFromDataRecord<Product>.Map(IDataRecord record) => ProductMapper.ToProduct(record);
+    static IReadOnlyList<MappedColumn> IMapFromDataRecord<Product>.Columns => ...;
 }
 ```
 
 The interface is implemented explicitly, so `Product` gets no new public member, and a `Map` method of your own does not clash with it. `ProductMapper.ToProduct` can be passed as a mapping function, `AsEnumerable(ProductMapper.ToProduct)`, and `record.ToProduct()` works inside your own reader loop. The method looks up the column ordinals by name for every row, so it does not depend on the column order and stays correct when one type is read by different queries.
 
 A record is created through its constructor; a class through its parameterless constructor and property setters.
+
+`Columns` describes the columns `Map` reads, in the same order: one `MappedColumn(Name, Type, Nullable)` per property, with the column name after `[Column]` and the naming convention, the property type without `Nullable<>`, and whether the property accepts `NULL`. For `Product` above it holds `("Id", typeof(int), false)`, `("Name", typeof(string), false)`, `("Price", typeof(decimal), false)` and `("Discontinued", typeof(bool), false)`. The read methods check it against the result before the first row; see [Checking the result](MAPPING.md#checking-the-result).
 
 The generated `ProductMapper` is `public`, so the type must be `public` too.
 

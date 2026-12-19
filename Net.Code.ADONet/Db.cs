@@ -74,13 +74,20 @@ public class Db : IDb
 
     /// <summary>
     /// Instantiate Db with a <see cref="DbDataSource"/> (e.g. NpgsqlDataSource). The Db creates (and owns)
-    /// a connection from the data source. The database configuration is derived from the data source type.
+    /// a connection from the data source. The database configuration is derived from the data source type, or,
+    /// for a provider without its own data source type (such as Microsoft.Data.Sqlite), from the connection type.
     /// </summary>
     /// <param name="dataSource">the data source</param>
     /// <param name="logger"></param>
     public Db(DbDataSource dataSource, ILogger? logger = null)
-        : this(dataSource, DbConfig.FromProviderName(dataSource.GetType().FullName ?? dataSource.GetType().Name), logger)
     {
+        _connection = dataSource.CreateConnection();
+        _externalConnection = false;
+        _logger = logger ?? NullLogger.Instance;
+        // DbProviderFactory.CreateDataSource returns a data source type of System.Data.Common for providers
+        // that do not have their own; its name says nothing about the provider
+        var type = dataSource.GetType().Assembly == typeof(DbDataSource).Assembly ? _connection.GetType() : dataSource.GetType();
+        Config = DbConfig.FromProviderName(type.FullName ?? type.Name);
     }
 
     /// <summary>

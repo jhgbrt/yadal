@@ -31,7 +31,7 @@ namespace Net.Code.ADONet.SourceGenerators
                 .WriteOpeningBracket();
             foreach (var p in mapper.Properties)
             {
-                builder.WriteLine($"var {OrdinalVariable(p)} = record.GetOrdinal(\"{p.ColumnName.Transform(mapper.NamingConvention)}\");");
+                builder.WriteLine($"var {OrdinalVariable(p)} = record.GetOrdinal(\"{p.ColumnName}\");");
             }
 
             if (mapper.IsRecord)
@@ -74,9 +74,14 @@ namespace Net.Code.ADONet.SourceGenerators
                     builder.WriteLine($"partial {keyword} {name}").WriteOpeningBracket();
                 }
                 var @interface = $"global::Net.Code.ADONet.IMapFromDataRecord<{mapper.FullName}>";
+                var columns = string.Join(", ", mapper.Properties.Select(p =>
+                    $"new(\"{p.ColumnName}\", typeof({p.ColumnTypeName}), {(p.Nullable ? "true" : "false")})"));
                 builder.WriteLine($"partial {mapper.Keyword} {mapper.Name} : {@interface}")
                     .WriteOpeningBracket()
                     .WriteLine($"static {mapper.FullName} {@interface}.Map(global::System.Data.IDataRecord record) => {mapper.MapperFullName}.To{mapper.Name}(record);")
+                    // the same columns, in the same order, as the GetOrdinal calls in the mapper
+                    .WriteLine($"private static readonly global::Net.Code.ADONet.MappedColumn[] __mappedColumns = new global::Net.Code.ADONet.MappedColumn[] {{ {columns} }};")
+                    .WriteLine($"static global::System.Collections.Generic.IReadOnlyList<global::Net.Code.ADONet.MappedColumn> {@interface}.Columns => __mappedColumns;")
                     .WriteClosingBracket();
                 foreach (var _ in mapper.ContainingTypes)
                 {
@@ -106,16 +111,17 @@ namespace Net.Code.ADONet.SourceGenerators
         }
     }
 
-    class PropertyInfo(IPropertySymbol symbol)
+    class PropertyInfo(IPropertySymbol symbol, NamingConvention convention)
     {
         public string Name { get; } = symbol.Name;
-        public string ColumnName { get; } = symbol.GetAttributes() switch
-        {
-            [{ AttributeClass.Name: "ColumnAttribute", ConstructorArguments: [{ Value: string n }] }] => n,
-            _ => symbol.Name
-        };
+
+        /// <summary>The column the mapper looks up (after [Column] and the naming convention).</summary>
+        public string ColumnName { get; } = ColumnNames.GetColumnName(symbol, convention);
 
         public string TypeName { get; } = symbol.Type.ToDisplayString();
+
+        /// <summary>The type for IMapFromDataRecord&lt;T&gt;.Columns: fully qualified, without Nullable&lt;T&gt; or a nullable annotation.</summary>
+        public string ColumnTypeName { get; } = UnwrapNullable(symbol.Type).WithNullableAnnotation(NullableAnnotation.NotAnnotated).ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat);
 
         /// <summary>
         /// The IDataRecord getter for this property's type (for Nullable&lt;T&gt;, the getter for T),
@@ -213,28 +219,22 @@ namespace Net.Code.ADONet.SourceGenerators
         private static bool IsPartial(ITypeSymbol type) => type.DeclaringSyntaxReferences
             .Any(r => r.GetSyntax() is TypeDeclarationSyntax d && d.Modifiers.Any(SyntaxKind.PartialKeyword));
 
-        internal NamingConvention NamingConvention { get; } = (
-                from a in type.GetAttributes()
-                where a.AttributeClass?.Name == "MapFromDataRecordAttribute"
-                let columnNamingConvention = (from n in a.NamedArguments
-                                              where n.Key == "ColumnNamingConvention"
-                                              select n.Value.Value).FirstOrDefault()
-                select (NamingConvention?)((int?)columnNamingConvention)
-                ).SingleOrDefault() ?? NamingConvention.PascalCase;
+        internal NamingConvention NamingConvention { get; } = ColumnNames.GetNamingConvention(type);
 
         private static IEnumerable<PropertyInfo> GetProperties(ITypeSymbol type)
         {
+            var convention = ColumnNames.GetNamingConvention(type);
             if (type.IsRecord && type is INamedTypeSymbol s)
             {
                 var properties = type.GetMembers().OfType<IPropertySymbol>().Where(p => p is { SetMethod.IsInitOnly: true,  GetMethod: not null }).ToList();
                 var parameters = s.InstanceConstructors.Where(c => c.Parameters.Length == properties.Count).Single().Parameters;
                 return (from pa in parameters
                         join pr in properties on pa.Name equals pr.Name
-                        select new PropertyInfo(pr)).ToList();
+                        select new PropertyInfo(pr, convention)).ToList();
             }
             else
             {
-                return type.GetMembers().OfType<IPropertySymbol>().Select(s => new PropertyInfo(s)).ToList();
+                return type.GetMembers().OfType<IPropertySymbol>().Select(s => new PropertyInfo(s, convention)).ToList();
             }
 
         }

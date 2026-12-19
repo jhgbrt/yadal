@@ -29,8 +29,22 @@ public class DbConfig(Action<IDbCommand> prepareCommand, MappingConvention mappi
     /// </summary>
     internal bool HasNoCommandPreparation => prepareCommand == NoOp;
 
+    /// <summary>
+    /// Whether the generic read methods and the CRUD helpers check the field types of a result against the
+    /// properties of the type it is read into (see <see cref="MappingException"/>). Missing columns are always
+    /// checked. True, except for <see cref="SQLite"/>: SQLite stores any value in any column.
+    /// </summary>
+    public bool CheckColumnTypes { get; init; } = true;
+
+    /// <summary>
+    /// The configuration for a provider, by the full name of its factory or data source type:
+    /// <see cref="Oracle"/>, <see cref="PostGreSQL"/>, <see cref="DB2"/>, <see cref="SQLite"/>
+    /// (Microsoft.Data.Sqlite and System.Data.SQLite), or else <see cref="Default"/>.
+    /// </summary>
     public static DbConfig FromProviderName(string providerName) => providerName switch
     {
+        string s when s.StartsWith("Microsoft.Data.Sqlite", StringComparison.OrdinalIgnoreCase)
+                   || s.StartsWith("System.Data.SQLite", StringComparison.OrdinalIgnoreCase) => SQLite,
         string s when s.StartsWith("Oracle") => Oracle,
         string s when s.StartsWith("Npgsql") => PostGreSQL,
         string s when s.StartsWith("IBM") => DB2,
@@ -64,6 +78,18 @@ public class DbConfig(Action<IDbCommand> prepareCommand, MappingConvention mappi
             NoOp,
             new MappingConvention(StringExtensions.NoOp, StringExtensions.NoOp, '@')
             );
+
+    /// <summary>
+    /// SQLite: mapping like <see cref="Default"/>, without the field type check. SQLite has type affinity, not
+    /// column types (a decimal or a date is often stored as text), and its getters convert, so only missing
+    /// columns are reported. To customize it, set <see cref="CheckColumnTypes"/> to false on your own configuration.
+    /// </summary>
+    public static readonly DbConfig SQLite
+        = new (
+            NoOp,
+            new MappingConvention(StringExtensions.NoOp, StringExtensions.NoOp, '@')
+            )
+        { CheckColumnTypes = false };
 
     private static readonly ConcurrentDictionary<Type, PropertyInfo?> BindByNameProperties = new();
 

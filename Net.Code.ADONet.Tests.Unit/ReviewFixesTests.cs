@@ -55,7 +55,7 @@ public class NullInNonNullableValueTypeTests
     public void Record_MissingColumn_ThrowsWithTheColumnName()
     {
         using var db = CreateDb();
-        var e = Assert.Throws<InvalidOperationException>(() => db.Sql("SELECT Id FROM Person").AsEnumerableByReflection<PersonRecord>().ToList());
+        var e = Assert.Throws<MappingException>(() => db.Sql("SELECT Id FROM Person").AsEnumerableByReflection<PersonRecord>().ToList());
         Assert.Contains("'Age'", e.Message);
     }
 }

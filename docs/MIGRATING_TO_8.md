@@ -37,8 +37,18 @@ Check these differences when you switch a type to a generated mapper:
 - The column naming convention comes from `[MapFromDataRecord(ColumnNamingConvention = ...)]`, not from the `Db`. For Oracle and DB2 set `NamingConvention.UPPERCASE`, for PostgreSQL `NamingConvention.lowercase`; see [Column names](SOURCE_GENERATOR.md#column-names).
 - A class gets every property from a column, so every property needs a column in the query. The reflection mapping skipped properties without a column.
 - The generator maps the properties the type declares itself: properties inherited from a base class keep their default values. A class with a get-only or computed property does not compile; use a record, or a mapping function.
-- Each column is read with the typed getter for the property (`GetInt32`, ...), and the provider converts the value where it can. The reflection mapping converted with `Convert.ChangeType`; a column whose type the provider cannot convert to the property type now throws.
+- Each column is read with the typed getter for the property (`GetInt32`, ...), and the provider converts the value where it can. The reflection mapping converted with `Convert.ChangeType`. A column of another category than the property (text for a number) throws `MappingException` before the first row; a column the getter still cannot read (SqlClient's `GetInt32` on a `bigint`) throws the provider's exception at the row.
 - Only the [supported property types](SOURCE_GENERATOR.md#supported-property-types) can be mapped; others are error `ADONET001`.
+
+## Mapping errors: MappingException
+
+The generic read methods and the CRUD helpers check the result's columns against the type before the first row. A missing column, or a column whose type cannot be read into the property, throws `MappingException`, which lists every problem and the command text. See [Checking the result](MAPPING.md#checking-the-result).
+
+- Code that caught `IndexOutOfRangeException` (missing column) or `InvalidCastException` (wrong type) from mapping must catch `MappingException`. It derives from `InvalidOperationException`, so `catch (InvalidOperationException)` still works.
+- The error now also comes when the result has no rows.
+- In the CRUD helpers, a settable property without a column was left at its default value, and a column of another category (text for a `decimal`) was converted with `Convert.ChangeType`. Both now throw. Make the column types match the properties.
+- For SQLite only names are checked: `new Db(..., SqliteFactory.Instance)` now uses `DbConfig.SQLite`. If you pass a `DbConfig` of your own for SQLite, set `CheckColumnTypes = false` on it.
+- A hand-written `IMapFromDataRecord<T>` implementation must also implement `Columns`.
 
 ## Types from other assemblies
 
@@ -81,7 +91,9 @@ Calls compile unchanged, but code compiled against 7.x must be recompiled: the o
 
 ## New in 8.0
 
-- `IMapFromDataRecord<T>`, implemented by the generator for `partial` `[MapFromDataRecord]` types.
+- `IMapFromDataRecord<T>`, implemented by the generator for `partial` `[MapFromDataRecord]` types, with the columns each type reads.
+- `MappingException`, thrown before the first row when the result does not match the type.
+- `DbConfig.SQLite` and `DbConfig.CheckColumnTypes`.
 - `AsMultiResultSetAsync<T1, ...>()`, and `AsMultiResultSet` and `AsMultiResultSetAsync` overloads that take one mapping function per result set.
 - `AsScalarAsync()`, the async form of `AsScalar()`.
 - Every read method on `CommandBuilder` has a synchronous form and an async form with the same name plus `Async`.

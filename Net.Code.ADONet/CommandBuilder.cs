@@ -162,9 +162,12 @@ public partial class CommandBuilder(DbCommand command, DbConfig config, ILogger?
     /// (a partial type marked <see cref="MapFromDataRecordAttribute"/>).
     /// </summary>
     /// <typeparam name="T"></typeparam>
+    /// <exception cref="MappingException">the result lacks a column that <typeparamref name="T"/> maps, or a column's type
+    /// cannot be read into its property; thrown before the first row</exception>
     public IEnumerable<T> AsEnumerable<T>() where T : IMapFromDataRecord<T>
     {
         using var reader = Execute.Reader();
+        CheckColumns<T>(reader);
         while (reader.Read())
             yield return T.Map(reader);
     }
@@ -179,26 +182,36 @@ public partial class CommandBuilder(DbCommand command, DbConfig config, ILogger?
     internal IEnumerable<T> AsEnumerableByReflection<T>()
     {
         using var reader = Execute.Reader();
-        var mapper = reader.GetMapper<T>(config);
+        var mapper = reader.GetMapper<T>(config, Command.CommandText);
         while (reader.Read())
             yield return mapper(reader);
     }
 
     /// <summary>
     /// Executes the query and returns the result sets as a tuple of collections, each row mapped with the
-    /// generated mapper of its type.
+    /// generated mapper of its type. Each result set is checked against its type before its first row.
     /// </summary>
+    /// <exception cref="MappingException">a result set lacks a column that its type maps, or a column's type cannot
+    /// be read into its property</exception>
     public (IReadOnlyCollection<T1>, IReadOnlyCollection<T2>) AsMultiResultSet<T1, T2>()
         where T1 : IMapFromDataRecord<T1>
         where T2 : IMapFromDataRecord<T2>
-        => AsMultiResultSet(T1.Map, T2.Map);
+    {
+        using var reader = Execute.Reader();
+        var hasResult = true;
+        return (GetCheckedResultSet<T1>(reader, ref hasResult), GetCheckedResultSet<T2>(reader, ref hasResult));
+    }
 
     /// <inheritdoc cref="AsMultiResultSet{T1, T2}()"/>
     public (IReadOnlyCollection<T1>, IReadOnlyCollection<T2>, IReadOnlyCollection<T3>) AsMultiResultSet<T1, T2, T3>()
         where T1 : IMapFromDataRecord<T1>
         where T2 : IMapFromDataRecord<T2>
         where T3 : IMapFromDataRecord<T3>
-        => AsMultiResultSet(T1.Map, T2.Map, T3.Map);
+    {
+        using var reader = Execute.Reader();
+        var hasResult = true;
+        return (GetCheckedResultSet<T1>(reader, ref hasResult), GetCheckedResultSet<T2>(reader, ref hasResult), GetCheckedResultSet<T3>(reader, ref hasResult));
+    }
 
     /// <inheritdoc cref="AsMultiResultSet{T1, T2}()"/>
     public (IReadOnlyCollection<T1>, IReadOnlyCollection<T2>, IReadOnlyCollection<T3>, IReadOnlyCollection<T4>) AsMultiResultSet<T1, T2, T3, T4>()
@@ -206,7 +219,11 @@ public partial class CommandBuilder(DbCommand command, DbConfig config, ILogger?
         where T2 : IMapFromDataRecord<T2>
         where T3 : IMapFromDataRecord<T3>
         where T4 : IMapFromDataRecord<T4>
-        => AsMultiResultSet(T1.Map, T2.Map, T3.Map, T4.Map);
+    {
+        using var reader = Execute.Reader();
+        var hasResult = true;
+        return (GetCheckedResultSet<T1>(reader, ref hasResult), GetCheckedResultSet<T2>(reader, ref hasResult), GetCheckedResultSet<T3>(reader, ref hasResult), GetCheckedResultSet<T4>(reader, ref hasResult));
+    }
 
     /// <inheritdoc cref="AsMultiResultSet{T1, T2}()"/>
     public (IReadOnlyCollection<T1>, IReadOnlyCollection<T2>, IReadOnlyCollection<T3>, IReadOnlyCollection<T4>, IReadOnlyCollection<T5>) AsMultiResultSet<T1, T2, T3, T4, T5>()
@@ -215,7 +232,11 @@ public partial class CommandBuilder(DbCommand command, DbConfig config, ILogger?
         where T3 : IMapFromDataRecord<T3>
         where T4 : IMapFromDataRecord<T4>
         where T5 : IMapFromDataRecord<T5>
-        => AsMultiResultSet(T1.Map, T2.Map, T3.Map, T4.Map, T5.Map);
+    {
+        using var reader = Execute.Reader();
+        var hasResult = true;
+        return (GetCheckedResultSet<T1>(reader, ref hasResult), GetCheckedResultSet<T2>(reader, ref hasResult), GetCheckedResultSet<T3>(reader, ref hasResult), GetCheckedResultSet<T4>(reader, ref hasResult), GetCheckedResultSet<T5>(reader, ref hasResult));
+    }
 
     /// <summary>
     /// Executes the query and returns the result sets as a tuple of collections, each result set mapped with
@@ -251,6 +272,36 @@ public partial class CommandBuilder(DbCommand command, DbConfig config, ILogger?
         using var reader = Execute.Reader();
         return (GetResultSet(reader, map1), GetResultSet(reader, map2), GetResultSet(reader, map3), GetResultSet(reader, map4), GetResultSet(reader, map5));
     }
+
+    // hasResult: whether the reader is on a result set, i.e. the previous NextResult() returned true. Some readers
+    // (DataTableReader) stay on their last result set when there is no next one; that must not be checked or read
+    // again for the next type.
+    private IReadOnlyCollection<T> GetCheckedResultSet<T>(IDataReader reader, ref bool hasResult) where T : IMapFromDataRecord<T>
+    {
+        if (!hasResult)
+            return [];
+        CheckColumns<T>(reader);
+        var list = new List<T>();
+        while (reader.Read()) list.Add(T.Map(reader));
+        hasResult = reader.NextResult();
+        return list;
+    }
+
+    private async Task<(IReadOnlyCollection<T> ResultSet, bool HasNextResult)> GetCheckedResultSetAsync<T>(DbDataReader reader, bool hasResult, CancellationToken cancellationToken) where T : IMapFromDataRecord<T>
+    {
+        if (!hasResult)
+            return ([], false);
+        CheckColumns<T>(reader);
+        var list = new List<T>();
+        while (await reader.ReadAsync(cancellationToken).ConfigureAwait(false)) list.Add(T.Map(reader));
+        return (list, await reader.NextResultAsync(cancellationToken).ConfigureAwait(false));
+    }
+
+    /// <summary>
+    /// Checks the columns of the reader's current result set against <typeparamref name="T"/>, before its first row.
+    /// </summary>
+    private void CheckColumns<T>(IDataRecord reader) where T : IMapFromDataRecord<T>
+        => MappingValidation.Check(reader, typeof(T), T.Columns, config.CheckColumnTypes, Command.CommandText);
 
     private static IReadOnlyCollection<T> GetResultSet<T>(IDataReader reader, Func<IDataRecord, T> map)
     {
@@ -340,10 +391,13 @@ public partial class CommandBuilder(DbCommand command, DbConfig config, ILogger?
     /// (a partial type marked <see cref="MapFromDataRecordAttribute"/>), asynchronously.
     /// </summary>
     /// <typeparam name="T"></typeparam>
+    /// <exception cref="MappingException">the result lacks a column that <typeparamref name="T"/> maps, or a column's type
+    /// cannot be read into its property; thrown before the first row</exception>
     public async IAsyncEnumerable<T> AsEnumerableAsync<T>([EnumeratorCancellation] CancellationToken cancellationToken = default) where T : IMapFromDataRecord<T>
     {
         var reader = await ExecuteAsync.Reader(cancellationToken).ConfigureAwait(false);
         await using var _ = reader.ConfigureAwait(false);
+        CheckColumns<T>(reader);
         while (await reader.ReadAsync(cancellationToken).ConfigureAwait(false))
             yield return T.Map(reader);
     }
@@ -355,7 +409,7 @@ public partial class CommandBuilder(DbCommand command, DbConfig config, ILogger?
     {
         var reader = await ExecuteAsync.Reader(cancellationToken).ConfigureAwait(false);
         await using var _ = reader.ConfigureAwait(false);
-        var map = reader.GetMapper<T>(config);
+        var map = reader.GetMapper<T>(config, Command.CommandText);
         while (await reader.ReadAsync(cancellationToken).ConfigureAwait(false))
             yield return map(reader);
     }
@@ -365,34 +419,64 @@ public partial class CommandBuilder(DbCommand command, DbConfig config, ILogger?
         => AsyncEnumerableHelpers.SingleAsync(AsEnumerableAsync<T>(cancellationToken), cancellationToken);
 
     /// <inheritdoc cref="AsMultiResultSet{T1, T2}()"/>
-    public Task<(IReadOnlyCollection<T1>, IReadOnlyCollection<T2>)> AsMultiResultSetAsync<T1, T2>(CancellationToken cancellationToken = default)
+    public async Task<(IReadOnlyCollection<T1>, IReadOnlyCollection<T2>)> AsMultiResultSetAsync<T1, T2>(CancellationToken cancellationToken = default)
         where T1 : IMapFromDataRecord<T1>
         where T2 : IMapFromDataRecord<T2>
-        => AsMultiResultSetAsync(T1.Map, T2.Map, cancellationToken);
+    {
+        var reader = await ExecuteAsync.Reader(cancellationToken).ConfigureAwait(false);
+        await using var _ = reader.ConfigureAwait(false);
+        var (r1, hasResult1) = await GetCheckedResultSetAsync<T1>(reader, true, cancellationToken).ConfigureAwait(false);
+        var (r2, _) = await GetCheckedResultSetAsync<T2>(reader, hasResult1, cancellationToken).ConfigureAwait(false);
+        return (r1, r2);
+    }
 
     /// <inheritdoc cref="AsMultiResultSet{T1, T2}()"/>
-    public Task<(IReadOnlyCollection<T1>, IReadOnlyCollection<T2>, IReadOnlyCollection<T3>)> AsMultiResultSetAsync<T1, T2, T3>(CancellationToken cancellationToken = default)
+    public async Task<(IReadOnlyCollection<T1>, IReadOnlyCollection<T2>, IReadOnlyCollection<T3>)> AsMultiResultSetAsync<T1, T2, T3>(CancellationToken cancellationToken = default)
         where T1 : IMapFromDataRecord<T1>
         where T2 : IMapFromDataRecord<T2>
         where T3 : IMapFromDataRecord<T3>
-        => AsMultiResultSetAsync(T1.Map, T2.Map, T3.Map, cancellationToken);
+    {
+        var reader = await ExecuteAsync.Reader(cancellationToken).ConfigureAwait(false);
+        await using var _ = reader.ConfigureAwait(false);
+        var (r1, hasResult1) = await GetCheckedResultSetAsync<T1>(reader, true, cancellationToken).ConfigureAwait(false);
+        var (r2, hasResult2) = await GetCheckedResultSetAsync<T2>(reader, hasResult1, cancellationToken).ConfigureAwait(false);
+        var (r3, _) = await GetCheckedResultSetAsync<T3>(reader, hasResult2, cancellationToken).ConfigureAwait(false);
+        return (r1, r2, r3);
+    }
 
     /// <inheritdoc cref="AsMultiResultSet{T1, T2}()"/>
-    public Task<(IReadOnlyCollection<T1>, IReadOnlyCollection<T2>, IReadOnlyCollection<T3>, IReadOnlyCollection<T4>)> AsMultiResultSetAsync<T1, T2, T3, T4>(CancellationToken cancellationToken = default)
+    public async Task<(IReadOnlyCollection<T1>, IReadOnlyCollection<T2>, IReadOnlyCollection<T3>, IReadOnlyCollection<T4>)> AsMultiResultSetAsync<T1, T2, T3, T4>(CancellationToken cancellationToken = default)
         where T1 : IMapFromDataRecord<T1>
         where T2 : IMapFromDataRecord<T2>
         where T3 : IMapFromDataRecord<T3>
         where T4 : IMapFromDataRecord<T4>
-        => AsMultiResultSetAsync(T1.Map, T2.Map, T3.Map, T4.Map, cancellationToken);
+    {
+        var reader = await ExecuteAsync.Reader(cancellationToken).ConfigureAwait(false);
+        await using var _ = reader.ConfigureAwait(false);
+        var (r1, hasResult1) = await GetCheckedResultSetAsync<T1>(reader, true, cancellationToken).ConfigureAwait(false);
+        var (r2, hasResult2) = await GetCheckedResultSetAsync<T2>(reader, hasResult1, cancellationToken).ConfigureAwait(false);
+        var (r3, hasResult3) = await GetCheckedResultSetAsync<T3>(reader, hasResult2, cancellationToken).ConfigureAwait(false);
+        var (r4, _) = await GetCheckedResultSetAsync<T4>(reader, hasResult3, cancellationToken).ConfigureAwait(false);
+        return (r1, r2, r3, r4);
+    }
 
     /// <inheritdoc cref="AsMultiResultSet{T1, T2}()"/>
-    public Task<(IReadOnlyCollection<T1>, IReadOnlyCollection<T2>, IReadOnlyCollection<T3>, IReadOnlyCollection<T4>, IReadOnlyCollection<T5>)> AsMultiResultSetAsync<T1, T2, T3, T4, T5>(CancellationToken cancellationToken = default)
+    public async Task<(IReadOnlyCollection<T1>, IReadOnlyCollection<T2>, IReadOnlyCollection<T3>, IReadOnlyCollection<T4>, IReadOnlyCollection<T5>)> AsMultiResultSetAsync<T1, T2, T3, T4, T5>(CancellationToken cancellationToken = default)
         where T1 : IMapFromDataRecord<T1>
         where T2 : IMapFromDataRecord<T2>
         where T3 : IMapFromDataRecord<T3>
         where T4 : IMapFromDataRecord<T4>
         where T5 : IMapFromDataRecord<T5>
-        => AsMultiResultSetAsync(T1.Map, T2.Map, T3.Map, T4.Map, T5.Map, cancellationToken);
+    {
+        var reader = await ExecuteAsync.Reader(cancellationToken).ConfigureAwait(false);
+        await using var _ = reader.ConfigureAwait(false);
+        var (r1, hasResult1) = await GetCheckedResultSetAsync<T1>(reader, true, cancellationToken).ConfigureAwait(false);
+        var (r2, hasResult2) = await GetCheckedResultSetAsync<T2>(reader, hasResult1, cancellationToken).ConfigureAwait(false);
+        var (r3, hasResult3) = await GetCheckedResultSetAsync<T3>(reader, hasResult2, cancellationToken).ConfigureAwait(false);
+        var (r4, hasResult4) = await GetCheckedResultSetAsync<T4>(reader, hasResult3, cancellationToken).ConfigureAwait(false);
+        var (r5, _) = await GetCheckedResultSetAsync<T5>(reader, hasResult4, cancellationToken).ConfigureAwait(false);
+        return (r1, r2, r3, r4, r5);
+    }
 
     /// <inheritdoc cref="AsMultiResultSet{T1, T2}(Func{IDataRecord, T1}, Func{IDataRecord, T2})"/>
     public async Task<(IReadOnlyCollection<T1>, IReadOnlyCollection<T2>)> AsMultiResultSetAsync<T1, T2>(

@@ -33,8 +33,8 @@ adds the `Columns` member in its own capability.
 
 ## Impact
 
-- **Public API**: new `MappingException` (derives from `InvalidOperationException`), `MappedColumn` and
-  `DbConfig.SQLite`; new interface member. Breaking relative to 7.x only through `streamline-api-v8`; shipped in 8.0.0.
+- **Public API**: new `MappingException` (derives from `InvalidOperationException`), `ColumnTypeMismatch`,
+  `MappedColumn`, `DbConfig.SQLite` and `DbConfig.CheckColumnTypes`; new interface member. Breaking relative to 7.x only through `streamline-api-v8`; shipped in 8.0.0.
 - **Behaviour**: a mismatch that threw a provider exception on the first row now throws `MappingException`,
   also when the result has no rows. Code that caught `IndexOutOfRangeException` or `InvalidCastException` from
   mapping must catch `MappingException`. Listed in the 8.0 release notes and the migration page.

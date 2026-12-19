@@ -43,8 +43,9 @@ namespace Net.Code.ADONet.Tests.Unit.DataRecordExtensionTests
         public record struct SomeRecordStruct(int Id, string MyString, int? MyNullableInt, double MyDouble);
 
         [Fact]
-        public void MapTo_WhenCalled_MissingProperty_IsIgnored()
+        public void MapTo_WhenCalled_MissingProperty_Throws_MappingException()
         {
+            // until 8.0, properties without a column were left at their default
             var values = new[]
             {
                 ("UnmappedProperty",  (object)"SomeValue"),
@@ -52,14 +53,11 @@ namespace Net.Code.ADONet.Tests.Unit.DataRecordExtensionTests
 
             var record = values.ToDataReader();
             var config = new DbConfig(c => { }, MappingConvention.Default);
-            var map = record.GetMapper<SomeEntity>(config);
 
-            var entity = map(record);
+            var e = Assert.Throws<MappingException>(() => record.GetMapper<SomeEntity>(config));
 
-            Assert.Null(entity.MyProperty);
-            Assert.Null(entity.MyNullableInt1);
-            Assert.Null(entity.MyNullableInt2);
-            Assert.Equal(default(int), entity.MyInt1);
+            Assert.Equal(["MyProperty", "MyNullableInt1", "MyNullableInt2", "MyInt1"], e.MissingColumns);
+            Assert.Equal(["UnmappedProperty"], e.UnmappedColumns);
         }
 
         [Fact]

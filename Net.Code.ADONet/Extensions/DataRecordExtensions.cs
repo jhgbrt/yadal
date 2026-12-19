@@ -38,7 +38,7 @@ internal static class DataRecordExtensions
 
         [RequiresUnreferencedCode(Trimming.ReflectionMessage)]
         [RequiresDynamicCode(Trimming.DynamicCodeMessage)]
-        internal Func<IDataRecord, T> GetMapper<T>(DbConfig config)
+        internal Func<IDataRecord, T> GetMapper<T>(DbConfig config, string? commandText = null)
         {
             var type = typeof(T);
             var properties = type.GetProperties();
@@ -47,6 +47,17 @@ internal static class DataRecordExtensions
             // assume basic 'record-like' class
             var constructors = type.GetConstructors();
             var constructor = constructors.Length == 1 ? constructors.SingleOrDefault(c => c.Parameters().SequenceEqual(properties.Select(p => (p.Name, p.PropertyType)))) : null;
+
+            // the same check as for generated mappers: the columns of the constructor parameters, or of the
+            // properties that are set (public getter and setter: the ones the CRUD helpers select)
+            var mappedProperties = constructor is null ? properties.Where(p => TypeExtensions.IsReadable(p) && TypeExtensions.IsWritable(p)) : properties;
+            var columns = mappedProperties
+                .Select(p => new MappedColumn(
+                    p.GetColumnName(config.MappingConvention),
+                    Nullable.GetUnderlyingType(p.PropertyType) ?? p.PropertyType,
+                    !p.PropertyType.IsValueType || Nullable.GetUnderlyingType(p.PropertyType) is not null))
+                .ToList();
+            MappingValidation.Check(reader, type, columns, config.CheckColumnTypes, commandText, config.MappingConvention.FromDb);
 
             if (constructor == null)
             {

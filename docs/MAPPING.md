@@ -7,7 +7,7 @@ This page describes how a row becomes a `T`. There are two mappings:
 
 ## Generated mappers
 
-**A record** is created through its constructor; every constructor parameter needs a column. **A class** is created through its parameterless constructor, and every property is set from its column. A missing column throws the provider's exception for an unknown column name.
+**A record** is created through its constructor; every constructor parameter needs a column. **A class** is created through its parameterless constructor, and every property is set from its column. Before the first row, the columns of the result are [checked](#checking-the-result) against the type.
 
 ```csharp
 using Microsoft.Data.Sqlite;
@@ -88,13 +88,52 @@ public partial record Score(string Player, int Points);
 public partial record NullableScore(string Player, int? Points);
 ```
 
+## Checking the result
+
+Before the first row of a result set, the generic read methods compare the result's columns with the columns the type maps (`IMapFromDataRecord<T>.Columns`, which the generator writes). This also happens when the result has no rows. When a mapped column is missing, or its type cannot be read into the property, they throw a `MappingException` that lists every problem at once:
+
+```csharp
+using Microsoft.Data.Sqlite;
+using Net.Code.ADONet;
+
+using var db = new Db("Data Source=:memory:", SqliteFactory.Instance);
+db.Execute("CREATE TABLE Product (Id INTEGER, Name TEXT)");
+
+try
+{
+    db.Sql("SELECT Id, Name AS Nme FROM Product").AsEnumerable<Product>().ToList();
+}
+catch (MappingException e)
+{
+    Console.WriteLine(e.Message);
+}
+// The result does not match Product:
+// - column 'Name' is missing
+// Result columns that Product does not map: 'Nme'.
+// Command: SELECT Id, Name AS Nme FROM Product
+
+[MapFromDataRecord]
+public partial record Product(int Id, string Name);
+```
+
+- **Names** are matched as the generated mapper matches them: exactly, or else ignoring case.
+- **Extra columns** are allowed, so `SELECT *` works. When the check fails, the message lists them, because they often reveal a typo.
+- **Types** are compared by category, as the provider reports them before the first row (`GetFieldType`). A field type and a property type are compatible when both are numeric (integers, floating point, `decimal`), text (`string`, `char`), date and time (`DateTime`, `DateTimeOffset`, `DateOnly`, `TimeOnly`, `TimeSpan`), `bool`, `byte[]` or `Guid`. In addition: a number can be read into a `bool` or an enum, a `bool` into a number, `byte[]` into a `Guid` (Oracle `RAW(16)`, MySQL `BINARY(16)`), and text into an enum, a `Guid` or a date and time. A type outside these categories, such as a provider's spatial or JSON type, always passes.
+- **SQLite** stores any value in any column, and its getters convert, so for SQLite only names are checked. `new Db(connectionString, SqliteFactory.Instance)` and `new Db(dataSource)` choose `DbConfig.SQLite`, which turns the type check off. A `DbConfig` of your own checks types unless you set `CheckColumnTypes = false`.
+- `NULL` is not checked here; it fails at the row, see [Values](#values).
+- Mapping functions (`AsEnumerable(r => ...)`) are not checked; their columns are unknown.
+
+The check compares categories, not exact types. A value that the typed getter still rejects fails at the row with the provider's exception, as before: SqlClient's `GetInt32` does not read a `bigint` column, and an `Int64` too large for an `int` overflows.
+
+`MappingException` derives from `InvalidOperationException`. Its properties are `TargetType`, `MissingColumns`, `TypeMismatches` (column, field type and property type), `UnmappedColumns` and `CommandText`. Parameter values are never part of it.
+
 ## Reflection, in the CRUD helpers
 
 The CRUD helpers map any type, without an attribute, through reflection compiled to delegates once per type. They are not safe for trimming or Native AOT.
 
-**A record, or a class with one constructor that takes every property.** When `T` has exactly one public constructor, and its parameters have the same names and types, in the same order, as the public properties, each row is passed to that constructor. Every property must have a column; a missing column throws an `InvalidOperationException` that names it.
+**A record, or a class with one constructor that takes every property.** When `T` has exactly one public constructor, and its parameters have the same names and types, in the same order, as the public properties, each row is passed to that constructor. Every property must have a column.
 
-**A class with a parameterless constructor.** Otherwise `T` needs a public parameterless constructor. Each column is written to the public settable property with the same name. A column without a property is ignored, and a property without a column keeps its default value.
+**A class with a parameterless constructor.** Otherwise `T` needs a public parameterless constructor. Each column is written to the public settable property with the same name. A column without a property is ignored. Every property with a public getter and setter must have a column.
 
 Column names:
 
@@ -104,6 +143,8 @@ Column names:
 - When no column matches that way, the convention's `FromDb` turns the column names back into .NET names, and those are compared with the property names, ignoring case: `ORDER_I_D` still finds `OrderID`.
 
 Values are converted to the property type when they differ: `NULL` becomes `null` for reference types and nullable value types; numbers convert between numeric types (Oracle's `decimal` fits an `int`); enums are read from a number or a name; `DateTime` converts to `DateOnly` and `DateTimeOffset`, `TimeSpan` to `TimeOnly`, and back; anything else goes through `Convert.ChangeType`. A `NULL` for a non-nullable value type throws the same `NullReferenceException` as a generated mapper.
+
+Before the first row, the result is [checked](#checking-the-result) as for a generated mapper, with the same `MappingException`: a missing column, or a column whose type is in another category than the property's (text for a `decimal`), is an error, even where `Convert.ChangeType` could convert the value. Columns are matched by the rules above.
 
 ### Which properties take part
 

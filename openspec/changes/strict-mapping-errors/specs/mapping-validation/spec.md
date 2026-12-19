@@ -25,7 +25,7 @@ For every type that implements `IMapFromDataRecord<T>` through the source genera
 - **THEN** one `MappingException` lists both missing columns and the type mismatch
 
 ### Requirement: Type compatibility by category
-A field type SHALL be compatible with a property type when both belong to the same category: numeric (all integer and floating-point types and `decimal`), text (`string`, `char`), date and time (`DateTime`, `DateTimeOffset`, `DateOnly`, `TimeOnly`, `TimeSpan`), boolean, binary (`byte[]`), or GUID. In addition, a numeric field SHALL be compatible with a `bool` or enum property, a boolean field with a numeric property, a binary field with a `Guid` property, and a text field with an enum, `Guid`, `char` or date and time property, because providers or yadal's getters convert these (for example Oracle `RAW(16)` and MySQL `BINARY(16)` read as `Guid`, MySQL `TINYINT(1)` arrives as `bool`). A field type outside these categories SHALL be compatible with any property type.
+A field type SHALL be compatible with a property type when both belong to the same category: numeric (all integer and floating-point types and `decimal`), text (`string`, `char`), date and time (`DateTime`, `DateTimeOffset`, `DateOnly`, `TimeOnly`, `TimeSpan`), boolean, binary (`byte[]`), or GUID. In addition, a numeric field SHALL be compatible with a `bool` or enum property, a boolean field with a numeric property, a binary field with a `Guid` property, and a text field with an enum, `Guid`, `char` or date and time property, because providers or yadal's getters convert these (for example Oracle `RAW(16)` and MySQL `BINARY(16)` read as `Guid`, MySQL `TINYINT(1)` arrives as `bool`). A field type outside these categories SHALL be compatible with any property type, and a property type outside them (for example `object` in the reflection mapping) SHALL be compatible with any field type.
 
 #### Scenario: Binary GUID
 - **WHEN** Oracle returns `byte[]` for a `RAW(16)` column read into a `Guid` property
@@ -40,7 +40,7 @@ A field type SHALL be compatible with a property type when both belong to the sa
 - **THEN** a `MappingException` reports the column, the field type `string` and the property type `decimal`
 
 ### Requirement: No type check on dynamically typed providers
-For a `Db` whose configuration is `DbConfig.SQLite`, the check SHALL report missing columns and SHALL NOT report type mismatches, because SQLite stores any value in any column and its getters convert between them. `DbConfig.FromProviderName` and `DbConfig.FromProviderFactory` SHALL return `DbConfig.SQLite` for `Microsoft.Data.Sqlite` and `System.Data.SQLite`, so that `Db(connectionString, factory)` and `Db(dataSource)` select it.
+For a `Db` whose configuration has `CheckColumnTypes` set to false, as `DbConfig.SQLite` has, the check SHALL report missing columns and SHALL NOT report type mismatches, because SQLite stores any value in any column and its getters convert between them. `DbConfig.FromProviderName` and `DbConfig.FromProviderFactory` SHALL return `DbConfig.SQLite` for `Microsoft.Data.Sqlite` and `System.Data.SQLite`, so that `Db(connectionString, factory)` selects it; `Db(dataSource)` SHALL select it too, also for the default data source that `DbProviderFactory.CreateDataSource` returns, by the type of the connection.
 
 #### Scenario: Decimal stored as text in SQLite
 - **WHEN** a SQLite column holds `'12.50'` as TEXT and is read into a `decimal` property
@@ -51,7 +51,7 @@ For a `Db` whose configuration is `DbConfig.SQLite`, the check SHALL report miss
 - **THEN** a `MappingException` lists the missing column
 
 ### Requirement: MappingException content
-`MappingException` SHALL derive from `InvalidOperationException` and expose the target type, the missing column names, the type mismatches (column, field type, property and property type) and the command text. Its message SHALL name the target type, list every problem, list the result's columns that the type does not map (they often reveal a typo), and end with the command text. Parameter values SHALL NOT appear in it.
+`MappingException` SHALL derive from `InvalidOperationException` and expose the target type, the missing column names, the type mismatches (column, field type and property type), the result's columns that the type does not map, and the command text. Its message SHALL name the target type, list every problem, list the result's columns that the type does not map (they often reveal a typo), and end with the command text. Parameter values SHALL NOT appear in it.
 
 #### Scenario: Message
 - **WHEN** `SELECT Id, Nme FROM Product` is read into `Product(int Id, string Name)`
@@ -59,8 +59,12 @@ For a `Db` whose configuration is `DbConfig.SQLite`, the check SHALL report miss
   `Product` does not map, and contains `SELECT Id, Nme FROM Product`
 
 ### Requirement: Reflection mapping reports the same errors
-The reflection mapping used by the CRUD helpers SHALL run the same check, with columns derived from the type's properties or constructor parameters and the mapping convention, and SHALL throw `MappingException` in the same cases.
+The reflection mapping used by the CRUD helpers SHALL run the same check, with columns derived from the type's constructor parameters, or else its properties with a public getter and setter, and the mapping convention, matched exactly, then ignoring case, then through the convention's `FromDb`, and SHALL throw `MappingException` in the same cases.
 
-#### Scenario: CRUD helper with a missing column
-- **WHEN** `SelectAll<Person>()` runs against a table that lacks a column `Person` maps
-- **THEN** it throws `MappingException` that names `Person` and the missing column
+#### Scenario: CRUD helper with an incompatible column
+- **WHEN** `SelectAll<Person>()` runs on SQL Server against a table whose column `Salary` is `nvarchar` and `Person.Salary` is `decimal`
+- **THEN** it throws `MappingException` that names `Person` and the column `Salary`
+
+#### Scenario: Reflection mapping with a missing column
+- **WHEN** the reflection mapping reads `SELECT Id FROM Person` into a `Person` that also maps `Name`
+- **THEN** it throws `MappingException` that lists `Name` as missing
