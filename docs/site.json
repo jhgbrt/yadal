@@ -33,6 +33,7 @@
         { "path": "READING.md", "title": "Reading results" },
         { "path": "MAPPING.md", "title": "Mapping rows to types" },
         { "path": "SOURCE_GENERATOR.md", "title": "Generated mappers and AOT" },
+        { "path": "ANALYZERS.md", "title": "Analyzer warnings" },
         { "path": "CRUD.md", "title": "CRUD helpers" },
         { "path": "TRANSACTIONS.md", "title": "Transactions" },
         { "path": "PROVIDERS.md", "title": "Databases and providers" },

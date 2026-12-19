@@ -37,6 +37,9 @@ public class SqlLexerTests
     [InlineData("e'a\\\\'", "a\\\\")]
     [InlineData("$$ @x ' $$", " @x ' ")]
     [InlineData("$body$ $$ @x $body$", " $$ @x ")]
+    [InlineData("q'[it's @x]'", "it's @x")]
+    [InlineData("NQ'<a'b>'", "a'b")]
+    [InlineData("q'!it's!'", "it's")]
     public void Tokens_StringLiteral(string sql, string value)
     {
         var token = Assert.Single(Tokens(sql));

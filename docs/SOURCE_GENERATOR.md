@@ -94,6 +94,8 @@ A property of any other type is reported as error `ADONET001`, and no mapper is 
 | `ADONET001` | Error | A property has a type the generator cannot read; no mapper is generated. |
 | `ADONET002` | Warning | The type, or a type that contains it, is not `partial`; the mapper is generated, the interface is not. |
 
+The analyzer in the same package also checks constant SQL against the parameters and the target type of the call (`ADONET003` to `ADONET005`). [Analyzer warnings](ANALYZERS.md) describes every diagnostic, with an example and the fix.
+
 ## Trimming and Native AOT
 
 The library is marked AOT-compatible, and the methods that cannot be are annotated with `[RequiresUnreferencedCode]` and `[RequiresDynamicCode]`. In a project with `<PublishAot>true</PublishAot>` or `<PublishTrimmed>true</PublishTrimmed>`, the compiler warns where you use them.

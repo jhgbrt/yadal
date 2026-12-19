@@ -13,7 +13,9 @@ using Markdig;
 using Markdig.Syntax;
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp;
+using Microsoft.CodeAnalysis.Diagnostics;
 using Net.Code.ADONet.SourceGenerators;
+using Net.Code.ADONet.SourceGenerators.Sql;
 using Xunit;
 
 namespace Net.Code.ADONet.Tests.Unit.Documentation;
@@ -23,7 +25,8 @@ namespace Net.Code.ADONet.Tests.Unit.Documentation;
 /// are now, with Microsoft.Data.Sqlite and Microsoft.Data.SqlClient available. When an example states what it prints,
 /// it is also run and must print exactly that, in the invariant culture. Output is stated either at the end of the line
 /// that prints (<c>Console.WriteLine(x); // 42</c>) or as a run of comment lines right after a line that prints or a
-/// closing brace. A block marked <c>```csharp fragment</c> is skipped.
+/// closing brace. A block marked <c>```csharp fragment</c> is skipped. The SQL analyzer runs too: an example that
+/// shows one of its warnings on purpose must be a fragment.
 /// </summary>
 [Collection(ConsoleCollection.Name)]
 public sealed partial class DocumentationSnippetTests
@@ -167,6 +170,19 @@ public sealed partial class DocumentationSnippetTests
         Assert.Equal(["ProductMapper"], Run(image!));
     }
 
+    [Fact]
+    public void The_SQL_analyzer_runs_on_examples()
+    {
+        var code = """
+            using Net.Code.ADONet;
+
+            static void Delete(IDb db) => db.Sql("DELETE FROM Product WHERE Id = @id").AsNonQuery();
+            """;
+
+        var (_, errors) = Compile(code);
+        Assert.Equal("ADONET003", Assert.Single(errors).Id);
+    }
+
     /// <summary>The lines an example says it prints, in order.</summary>
     internal static List<string> ExpectedOutput(string code)
     {
@@ -197,7 +213,7 @@ public sealed partial class DocumentationSnippetTests
 
     /// <summary>
     /// Compiles a complete program with the library, the implicit usings of a console project and the mapping
-    /// source generator.
+    /// source generator. Errors, and the warnings of the SQL analyzer (ADONET003-005), are returned as errors.
     /// </summary>
     internal static (byte[]? Image, IReadOnlyList<Diagnostic> Errors) Compile(string code)
     {
@@ -212,8 +228,11 @@ public sealed partial class DocumentationSnippetTests
             .RunGeneratorsAndUpdateCompilation(compilation, out var generated, out var generatorDiagnostics);
         using var image = new MemoryStream();
         var emitted = generated.Emit(image);
+        var analyzerDiagnostics = generated.WithAnalyzers([new SqlLiteralAnalyzer()])
+            .GetAnalyzerDiagnosticsAsync().GetAwaiter().GetResult();
         var errors = generatorDiagnostics.Concat(emitted.Diagnostics)
             .Where(diagnostic => diagnostic.Severity == DiagnosticSeverity.Error)
+            .Concat(analyzerDiagnostics)
             .ToList();
         return (errors.Count == 0 ? image.ToArray() : null, errors);
     }

@@ -27,6 +27,7 @@ Breaking: source and binary. [Migrating to 8.0](MIGRATING_TO_8.md) gives what to
 - **`AsScalarAsync()`**, the async form of `AsScalar()`. Every read method on `CommandBuilder` now has a sync and an async form.
 - **Warning `ADONET002`**: a `[MapFromDataRecord]` type, or a type that contains it, is not `partial`, so it does not implement `IMapFromDataRecord<T>`.
 - The generator supports `[MapFromDataRecord]` types nested in other (`partial`) types.
+- **SQL checks at compile time.** An analyzer checks constant SQL passed to `db.Sql(...)` against the rest of the call chain: warning `ADONET003` for a parameter the SQL uses but the chain does not supply, `ADONET004` for a supplied parameter the SQL does not use, and `ADONET005` for a column a `[MapFromDataRecord]` type maps but the `SELECT` list does not return. It stays silent when it cannot see the whole call. A project that treats warnings as errors can fail to build on upgrade; suppress a rule with `#pragma warning disable`, `<NoWarn>` or `dotnet_diagnostic.ADONET004.severity = none` in `.editorconfig`. See [Analyzer warnings](ANALYZERS.md).
 
 ### Unchanged
 
