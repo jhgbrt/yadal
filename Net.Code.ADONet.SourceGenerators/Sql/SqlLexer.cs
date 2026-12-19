@@ -64,6 +64,14 @@ internal static class SqlLexer
                     i = stringEnd;
                     continue;
                 }
+                if (end < sql.Length && sql[end] == '\'' && IsOracleQuotePrefix(sql, i, end))
+                {
+                    var quotedEnd = ReadOracleQuoted(sql, end);
+                    if (quotedEnd < 0) { wellFormed = false; break; }
+                    tokens.Add(new SqlToken(SqlTokenKind.String, i, sql.Substring(i, quotedEnd - i), sql.Substring(end + 2, quotedEnd - end - 4)));
+                    i = quotedEnd;
+                    continue;
+                }
                 var word = sql.Substring(i, end - i);
                 tokens.Add(new SqlToken(SqlTokenKind.Identifier, i, word, word));
                 i = end;
@@ -216,6 +224,24 @@ internal static class SqlLexer
                 return i + 1;
             }
             i++;
+        }
+        return -1;
+    }
+
+    /// <summary>Oracle alternative quoting: <c>q'</c> or <c>nq'</c> (any case).</summary>
+    static bool IsOracleQuotePrefix(string sql, int start, int end)
+        => (end - start == 1 && sql[start] is 'q' or 'Q')
+            || (end - start == 2 && sql[start] is 'n' or 'N' && sql[start + 1] is 'q' or 'Q');
+
+    /// <summary>For <c>q'&lt;d&gt;…&lt;d&gt;'</c> with the quote at <paramref name="quote"/>, the index after the closing
+    /// quote, or -1. <c>[</c>, <c>{</c>, <c>(</c> and <c>&lt;</c> close with their pair, any other delimiter with itself.</summary>
+    static int ReadOracleQuoted(string sql, int quote)
+    {
+        if (quote + 1 >= sql.Length || char.IsWhiteSpace(sql[quote + 1])) return -1;
+        var close = sql[quote + 1] switch { '[' => ']', '{' => '}', '(' => ')', '<' => '>', var d => d };
+        for (var i = quote + 2; i + 1 < sql.Length; i++)
+        {
+            if (sql[i] == close && sql[i + 1] == '\'') return i + 2;
         }
         return -1;
     }
