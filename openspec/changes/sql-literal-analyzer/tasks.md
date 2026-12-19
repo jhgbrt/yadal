@@ -1,10 +1,10 @@
 ## 1. SQL lexer
 
-- [ ] 1.1 Unit tests first (source generator test project): strings (`''`, `E'…'`, `$$…$$`), quoted identifiers,
+- [x] 1.1 Unit tests first (source generator test project): strings (`''`, `E'…'`, `$$…$$`), quoted identifiers,
       comments, `@name`, `:name`, and every exclusion in the spec (`@@x`, `::`, `:=`, slices, `DECLARE @x`, `SET @x`,
       `@x :=`, `INTO @x`, `EXEC p @arg = @value`)
-- [ ] 1.2 Implement the lexer (internal, in `Net.Code.ADONet.SourceGenerators`)
-- [ ] 1.3 Unit tests first, then the select list step: `DISTINCT`, `TOP (n)`, aliases with and without `AS`, dotted
+- [x] 1.2 Implement the lexer (internal, in `Net.Code.ADONet.SourceGenerators`)
+- [x] 1.3 Unit tests first, then the select list step: `DISTINCT`, `TOP (n)`, aliases with and without `AS`, dotted
       names, quoted names, nested parentheses and subqueries, bail-outs (`WITH`, `*`, `t.*`, unnamed items, several
       statements)
 
