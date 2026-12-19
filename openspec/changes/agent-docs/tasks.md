@@ -9,9 +9,9 @@
 
 ## 2. llms.txt
 
-- [ ] 2.1 Site tests first (or a unit test over `SiteBuilder`): `llms.txt` structure, every listed page once,
+- [x] 2.1 Site tests first (or a unit test over `SiteBuilder`): `llms.txt` structure, every listed page once,
       agent guide first, links resolve; `llms-full.txt` order; Markdown copies published
-- [ ] 2.2 Implement in `SiteBuilder`; run the link checker over the new files
+- [x] 2.2 Implement in `SiteBuilder`; run the link checker over the new files
 - [ ] 2.3 Build the site locally and check `llms.txt` by hand
 
 ## 3. Claude Code plugin

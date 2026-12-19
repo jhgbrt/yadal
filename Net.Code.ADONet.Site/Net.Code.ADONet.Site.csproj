@@ -16,6 +16,10 @@
   </ItemGroup>
 
   <ItemGroup>
+    <InternalsVisibleTo Include="Net.Code.ADONet.Tests.Unit" />
+  </ItemGroup>
+
+  <ItemGroup>
     <Content Include="Theme\**" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 
