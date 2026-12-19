@@ -17,7 +17,9 @@ internal sealed record SiteBuildResult(int PageCount, IReadOnlyList<string> Erro
 
 /// <summary>
 /// Builds the documentation website from the Markdown in the docs folder: one HTML page per Markdown file with the
-/// site layout, navigation and search, and the docs folder's other files copied as they are. Every link is checked; a broken one is a build error.
+/// site layout, navigation and search, the Markdown itself with <c>llms.txt</c> and <c>llms-full.txt</c> (see
+/// <see cref="LlmsFiles"/>), and the docs folder's other files copied as they are. Every link is checked; a broken one
+/// is a build error.
 /// </summary>
 internal static partial class SiteBuilder
 {
@@ -72,7 +74,8 @@ internal static partial class SiteBuilder
         Write(Path.Combine(output, "search.json"), SearchIndex(pages.Values, navigation));
         Write(Path.Combine(output, "404.html"), layout.RenderNotFound());
         Write(Path.Combine(output, ".nojekyll"), string.Empty);
-        errors.AddRange(LinkChecker.Check(output, [.. keep, .. config.OptionalFolders]));
+        LlmsFiles.Write(output, config, navigation, pages, docs, repository);
+        errors.AddRange(LinkChecker.Check(output, [.. keep, .. config.OptionalFolders], config.SiteUrl));
         return new SiteBuildResult(pages.Count, errors);
     }
 
@@ -99,7 +102,7 @@ internal static partial class SiteBuilder
         var pages = new Dictionary<string, SitePage>(StringComparer.Ordinal);
         foreach (var source in sources)
         {
-            var markdown = File.ReadAllText(Path.Combine(docs, source));
+            var markdown = File.ReadAllText(Path.Combine(docs, source)).ReplaceLineEndings("\n");
             var document = Markdown.Parse(markdown, Pipeline);
             var frontMatter = ReadFrontMatter(document, markdown);
             var headings = document.Descendants<HeadingBlock>()
@@ -116,6 +119,7 @@ internal static partial class SiteBuilder
             {
                 Source = source,
                 Output = OutputOf(source, set),
+                Markdown = markdown,
                 Document = document,
                 FrontMatter = frontMatter,
                 Title = title,

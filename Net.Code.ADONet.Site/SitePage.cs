@@ -14,7 +14,10 @@ internal sealed class SitePage
     /// <summary>Gets the path of the generated file relative to the site root, such as <c>design/index.html</c>.</summary>
     public required string Output { get; init; }
 
-    /// <summary>Gets the parsed Markdown.</summary>
+    /// <summary>Gets the Markdown source, with <c>\n</c> line endings.</summary>
+    public required string Markdown { get; init; }
+
+    /// <summary>Gets the parsed Markdown. Its links are rewritten for the HTML page.</summary>
     public required MarkdownDocument Document { get; init; }
 
     /// <summary>Gets the values of the front matter block, if any.</summary>
