@@ -10,6 +10,8 @@
     <ProjectReference Include="..\Net.Code.ADONet.SourceGenerators\Net.Code.ADONet.SourceGenerators.csproj" OutputItemType="Analyzer" ReferenceOutputAssembly="true" />
     <!-- SiteBuilderTests builds a small site; the Site project is internal, see its InternalsVisibleTo -->
     <ProjectReference Include="..\Net.Code.ADONet.Site\Net.Code.ADONet.Site.csproj" />
+    <!-- PlaygroundTests compiles and runs the playground's samples with its compiler; internal, see its InternalsVisibleTo -->
+    <ProjectReference Include="..\Net.Code.ADONet.Playground\Net.Code.ADONet.Playground.csproj" />
   </ItemGroup>
   <ItemGroup>
     <PackageReference Include="Markdig" Version="1.6.0" />

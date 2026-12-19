@@ -1,5 +1,6 @@
 {
-  // The documentation website: built by Net.Code.ADONet.Site from this folder, published by .github/workflows/pages.yml.
+  // The documentation website: built by Net.Code.ADONet.Site from this folder, published by .github/workflows/pages.yml
+  // (tools/build-site.sh adds the playground).
   // Every Markdown page must be listed in a section or match an "unlisted" pattern; the build fails otherwise.
   "title": "Net.Code.ADONet",
   "description": "A small fluent API over ADO.NET for .NET: run SQL, bind parameters, map rows to your own types, without the DBNull noise. Not an ORM.",
@@ -10,6 +11,7 @@
     { "title": "Get started", "section": "start" },
     { "title": "Guide", "section": "guide" },
     { "title": "Reference", "section": "reference" },
+    { "title": "Playground", "url": "playground/" },
     { "title": "NuGet", "url": "https://www.nuget.org/packages/Net.Code.ADONet" },
     { "title": "GitHub", "url": "https://github.com/jhgbrt/yadal" }
   ],
@@ -53,5 +55,7 @@
         { "path": "README.md", "title": "All pages" }
       ]
     }
-  ]
+  ],
+  // Published by tools/build-site.sh, not built from docs/: a docs-only build passes without it.
+  "optionalFolders": ["playground"]
 }

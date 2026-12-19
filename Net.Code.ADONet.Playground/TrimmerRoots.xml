@@ -1,0 +1,7 @@
+<!-- The library's API stays whole for the reader's code (TrimmerRootAssembly in the project file roots the rest), but
+     not its SQL Server extensions: they bring Microsoft.Data.SqlClient, which can't run in the browser, and several MB. -->
+<linker>
+  <assembly fullname="Net.Code.ADONet">
+    <namespace fullname="Net.Code.ADONet" />
+  </assembly>
+</linker>

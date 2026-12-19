@@ -8,8 +8,13 @@
   the stated output; mark deliberate excerpts ```csharp fragment.
 - Integration tests: `Net.Code.ADONet.Tests.Integration`. They need running databases (`start_databases.cmd`, `ORACLE.md`)
   and are not run in CI.
-- Documentation: `docs/`, built into the GitHub Pages site by `Net.Code.ADONet.Site` (`.github/workflows/pages.yml`).
-  Every page must be listed in `docs/site.json` or match an "unlisted" pattern; a broken link fails the build.
+- Documentation: `docs/`, built into the GitHub Pages site by `tools/build-site.sh` (`.github/workflows/pages.yml`):
+  `Net.Code.ADONet.Site` builds the pages. Every page must be listed in `docs/site.json` or match an "unlisted"
+  pattern; a broken link fails the build.
+- Playground: `Net.Code.ADONet.Playground` (Blazor WebAssembly, not packed), published by `tools/build-site.sh` to
+  `/playground/` on the site; its samples are the runnable examples in `docs/`. Publishing it needs the `wasm-tools`
+  workload (it links SQLite); building the solution does not. Its editor bundle is rebuilt with
+  `tools/playground-editor/build.sh`, never by hand.
 
 ## Rules
 - Semantic versioning. Package validation checks binary compatibility against the previous release; a breaking change

@@ -1,0 +1,72 @@
+/* Net.Code.ADONet playground: the layout. Colours, fonts and the header come from the site's stylesheet
+   (../assets/site.css), so the playground follows the site's palette and its light/dark choice. */
+html, body { height: 100%; }
+body { display: flex; flex-direction: column; }
+#app { flex: 1; display: flex; flex-direction: column; min-height: 0; }
+.loading { margin: auto; padding: 2rem; color: var(--muted); text-align: center; }
+
+.playground {
+  flex: 1; min-height: 0;
+  display: grid; grid-template-columns: minmax(380px, 58%) 1fr; gap: 1px; background: var(--line);
+}
+.playground > section { background: var(--bg); display: flex; flex-direction: column; min-height: 0; padding: .9rem 1.1rem; gap: .5rem; }
+
+.toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: .6rem 1rem; }
+.toolbar label { display: inline-flex; align-items: center; gap: .45rem; color: var(--muted); font-size: .85rem; font-weight: 600; }
+.toolbar .source { font-size: .85rem; }
+select, .results button {
+  font: inherit; font-size: .88rem; color: var(--heading); background: var(--panel);
+  border: 1px solid var(--line-strong); border-radius: 8px; padding: .32rem .6rem;
+}
+select { max-width: 32rem; }
+.results button { cursor: pointer; font-weight: 600; }
+.results button:hover:not(:disabled) { border-color: var(--accent); }
+.results button.primary { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
+.results button:disabled { opacity: .5; cursor: default; }
+
+.editor { margin-top: .35rem; color: var(--heading); font-size: .85rem; font-weight: 650; }
+.editor span { color: var(--muted); font-weight: 400; margin-left: .4rem; }
+.editor code, .hint code { font: .9em var(--mono); }
+
+/* The editor (CodeMirror, js/editor.js): the host sizes it; colours come from the site's variables. */
+.code { flex: 1; min-height: 10rem; display: flex; flex-direction: column; overflow: hidden; }
+.code > .cm-editor { flex: 1; min-height: 0; }
+.tok-keyword { color: var(--tok-k); }
+.tok-typeName, .tok-className { color: var(--tok-t); }
+.tok-string, .tok-string2 { color: var(--tok-s); }
+.tok-comment { color: var(--tok-c); font-style: italic; }
+.tok-number, .tok-atom, .tok-bool { color: var(--tok-n); }
+.tok-meta { color: var(--code-dim); }
+
+.diagnostics { margin: 0; padding: 0; list-style: none; max-height: 9rem; overflow: auto; display: grid; gap: .2rem; }
+.diagnostics button {
+  width: 100%; text-align: left; cursor: pointer; font: .78rem/1.45 var(--mono); color: var(--text);
+  background: var(--panel); border: 1px solid var(--line); border-left: 3px solid var(--warm); border-radius: 6px; padding: .3rem .55rem;
+}
+.diagnostics button.warning { border-left-color: var(--muted); }
+.diagnostics button:hover, .diagnostics button:focus-visible { border-color: var(--accent); }
+.hint { margin: 0; color: var(--muted); font-size: .8rem; line-height: 1.5; }
+
+.results .toolbar { justify-content: space-between; }
+.status { color: var(--muted); font-size: .85rem; }
+.status.error-flag { color: var(--warm); }
+.actions { display: inline-flex; gap: .5rem; }
+.output {
+  flex: 1; min-height: 6rem; margin: 0; overflow: auto; padding: .7rem .9rem; border-radius: 8px; white-space: pre;
+  font: .82rem/1.55 var(--mono); color: var(--code-text); background: var(--code-bg); border: 1px solid var(--line);
+}
+.error {
+  margin: 0; padding: .7rem .9rem; border-radius: 8px; white-space: pre-wrap;
+  font: .82rem/1.5 var(--mono); color: var(--heading);
+  background: color-mix(in srgb, var(--warm) 12%, var(--panel)); border: 1px solid color-mix(in srgb, var(--warm) 45%, var(--line));
+}
+
+#blazor-error-ui { display: none; position: fixed; inset: auto 0 0 0; padding: .7rem 1.2rem; background: var(--warm); color: #000; z-index: 50; }
+#blazor-error-ui .reload { color: inherit; font-weight: 700; margin-left: .5rem; }
+
+@media (max-width: 900px) {
+  html, body { height: auto; }
+  .playground { grid-template-columns: 1fr; }
+  .code { min-height: 26rem; }
+  .output { min-height: 14rem; }
+}

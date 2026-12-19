@@ -235,7 +235,7 @@ internal static partial class SiteBuilder
         var renderer = new HtmlRenderer(writer);
         Pipeline.Setup(renderer);
         renderer.ObjectRenderers.RemoveAll(r => r is CodeBlockRenderer);
-        renderer.ObjectRenderers.Insert(0, new SiteCodeBlockRenderer());
+        renderer.ObjectRenderers.Insert(0, new SiteCodeBlockRenderer(SitePaths.Root(page.Output)));
         renderer.Render(page.Document);
         writer.Flush();
         return writer.ToString();
