@@ -49,8 +49,9 @@ None; `openspec/specs/` is empty.
 - **Public API**: breaks binary and source compatibility; major version 8.0.0. Package validation cannot use 7.x as a
   baseline for this release; the baseline moves to 8.0.0 after release.
 - **Providers**: no provider-specific behaviour changes. Mapping is the same code on SQL Server, SQLite, Oracle,
-  MySQL and PostgreSQL; naming conventions (Oracle/DB2 upper case, PostgreSQL lower case) keep working through the
-  generator.
+  MySQL and PostgreSQL; the generic reads take column names from the attribute's
+  `ColumnNamingConvention`, not from the `Db`'s `DbConfig`, so a type read on Oracle/DB2 or PostgreSQL with
+  multi-word property names must set `UPPERCASE` or `lowercase` on its attribute (as generated mappers already did).
 - **Trimming/AOT**: improves. The generic read methods become AOT-safe. Reflection remains in
   `WithParameters(object)` and the CRUD helpers, which keep their annotations.
 - **Consumers**: projects on .NET Core 3.x, Mono, Xamarin or Unity stay on 7.x. A consumer that reads into a type it

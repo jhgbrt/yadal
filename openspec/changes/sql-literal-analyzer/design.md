@@ -77,4 +77,8 @@ ADONET003 stays silent. ADONET004 would report every supplied parameter, so it d
 
 ## Open Questions
 
-None.
+- ADONET003 reports a MySQL user variable that an earlier command or the session sets and this SQL only reads
+  (`SELECT @rownum`): from the text it cannot be told apart from a parameter that is not supplied. This is the one
+  known exception to "no false positives". It is documented in `ANALYZERS.md` with the suppression; the alternative
+  (never report a name MySQL could treat as a variable) would hide real missing parameters. Awaiting the
+  maintainer's decision.
