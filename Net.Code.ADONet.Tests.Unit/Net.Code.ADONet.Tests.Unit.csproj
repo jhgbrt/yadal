@@ -6,7 +6,7 @@
   </PropertyGroup>
   <ItemGroup>
     <ProjectReference Include="..\Net.Code.ADONet\Net.Code.ADONet.csproj" />
-<!-- DocumentationSnippetTests runs the generator on the examples in docs/; the tests also use generated mappers -->
+    <!-- DocumentationSnippetTests runs the generator on the examples in docs/; the tests also use generated mappers -->
     <ProjectReference Include="..\Net.Code.ADONet.SourceGenerators\Net.Code.ADONet.SourceGenerators.csproj" OutputItemType="Analyzer" ReferenceOutputAssembly="true" />
     <!-- SiteBuilderTests builds a small site; the Site project is internal, see its InternalsVisibleTo -->
     <ProjectReference Include="..\Net.Code.ADONet.Site\Net.Code.ADONet.Site.csproj" />
