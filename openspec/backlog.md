@@ -43,10 +43,3 @@ it is picked up. Remove an entry when its change is created.
   System.Data.SQLite is covered.
 - **`[Column]` with other attributes.** The generator honours `[Column]` only when it is the property's only
   attribute.
-- **Playground in the browser.** A Blazor WebAssembly page on the docs site where the reader edits C#, Roslyn
-  compiles it in the browser with the yadal generator and analyzers (so ADONET diagnostics show while typing), and it
-  runs against an in-memory SQLite database (Microsoft.Data.Sqlite on WebAssembly) with the console output and the
-  command recording shown. Each docs example gets a "Try it" link. Start with a spike: SQLite + Roslyn + generator in
-  one Blazor WebAssembly app, compiling and running one docs example. Costs: 10–20 MB first load (cached), the
-  `wasm-tools` workload in `pages.yml`. A SQL-only variant (fixed C#, editable SQL) was considered and rejected: it
-  shows too little of the library.

@@ -18,3 +18,8 @@ _site
 
 # APM dependencies
 apm_modules/
+
+# Playground editor bundle: packages installed by tools/playground-editor/build.sh
+node_modules/
+# The playground's vendored editor bundle (tools/playground-editor), not build output.
+!Net.Code.ADONet.Playground/wwwroot/lib/

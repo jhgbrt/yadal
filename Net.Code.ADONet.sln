@@ -35,6 +35,8 @@ Project("{9A19103F-16F7-4668-BE54-9A1E7A4F7556}") = "Net.Code.ADONet.SourceGener
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Net.Code.ADONet.Site", "Net.Code.ADONet.Site\Net.Code.ADONet.Site.csproj", "{E1960C6C-79F0-4DC2-A55A-3992EAA417EB}"
 EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Net.Code.ADONet.Playground", "Net.Code.ADONet.Playground\Net.Code.ADONet.Playground.csproj", "{E9058802-9B06-40E2-B23A-E127B857892A}"
+EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
 		Debug|Any CPU = Debug|Any CPU
@@ -153,6 +155,18 @@ Global
 		{E1960C6C-79F0-4DC2-A55A-3992EAA417EB}.Release|x64.Build.0 = Release|Any CPU
 		{E1960C6C-79F0-4DC2-A55A-3992EAA417EB}.Release|x86.ActiveCfg = Release|Any CPU
 		{E1960C6C-79F0-4DC2-A55A-3992EAA417EB}.Release|x86.Build.0 = Release|Any CPU
+		{E9058802-9B06-40E2-B23A-E127B857892A}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{E9058802-9B06-40E2-B23A-E127B857892A}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{E9058802-9B06-40E2-B23A-E127B857892A}.Debug|x64.ActiveCfg = Debug|Any CPU
+		{E9058802-9B06-40E2-B23A-E127B857892A}.Debug|x64.Build.0 = Debug|Any CPU
+		{E9058802-9B06-40E2-B23A-E127B857892A}.Debug|x86.ActiveCfg = Debug|Any CPU
+		{E9058802-9B06-40E2-B23A-E127B857892A}.Debug|x86.Build.0 = Debug|Any CPU
+		{E9058802-9B06-40E2-B23A-E127B857892A}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{E9058802-9B06-40E2-B23A-E127B857892A}.Release|Any CPU.Build.0 = Release|Any CPU
+		{E9058802-9B06-40E2-B23A-E127B857892A}.Release|x64.ActiveCfg = Release|Any CPU
+		{E9058802-9B06-40E2-B23A-E127B857892A}.Release|x64.Build.0 = Release|Any CPU
+		{E9058802-9B06-40E2-B23A-E127B857892A}.Release|x86.ActiveCfg = Release|Any CPU
+		{E9058802-9B06-40E2-B23A-E127B857892A}.Release|x86.Build.0 = Release|Any CPU
 	EndGlobalSection
 	GlobalSection(SolutionProperties) = preSolution
 		HideSolutionNode = FALSE

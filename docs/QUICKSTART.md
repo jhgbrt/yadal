@@ -60,7 +60,7 @@ await foreach (var book in db.Sql("SELECT * FROM Book ORDER BY Id").AsEnumerable
 public partial record Book(int Id, string Title, string Author, int? Year);
 ```
 
-Run it with `dotnet run`.
+Run it with `dotnet run`. Or run it without installing anything: the "Try it" link above the code opens it in the [playground](https://jhgbrt.github.io/yadal/playground/), which compiles and runs it in your browser.
 
 ## What happened
 

@@ -68,6 +68,10 @@ Version 8.0 targets .NET 8 and later. Upgrading from 7.x: see [Migrating to 8.0]
 Documentation: **[jhgbrt.github.io/yadal](https://jhgbrt.github.io/yadal/)**, with a [quickstart](https://jhgbrt.github.io/yadal/QUICKSTART.html),
 a guide to every part of the API and the [release notes](https://jhgbrt.github.io/yadal/RELEASE_NOTES.html).
 
+Try it without installing anything: the [playground](https://jhgbrt.github.io/yadal/playground/) compiles C# with the
+source generator and the analyzers and runs it against SQLite, all in the browser. Each runnable example in the
+documentation has a "Try it" link that opens it there.
+
 ## For coding agents
 
 The [agent guide](https://jhgbrt.github.io/yadal/FOR_AGENTS.html) gives the call for each task, the rules and the fix

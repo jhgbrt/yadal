@@ -1,0 +1,334 @@
+@using System.Diagnostics
+@using System.Globalization
+@implements IAsyncDisposable
+@inject IJSRuntime JS
+@inject NavigationManager Navigation
+
+<PageTitle>Playground · Net.Code.ADONet</PageTitle>
+
+<header class="site-header">
+  <div class="brand-group">
+    <a class="home-link" href="https://jhgbrt.github.io/" aria-label="jhgbrt: all projects"><svg class="mark" viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="8" fill="#5b3fd9" stroke="none" /><path d="M8 22 15 11 24 20" stroke="#fff" stroke-width="2.5" fill="none" /><circle cx="8" cy="22" r="3.5" fill="#fff" stroke="none" /><circle cx="15" cy="11" r="3.5" fill="#fff" stroke="none" /><circle cx="24" cy="20" r="3.5" fill="#fff" stroke="none" /></svg><span>jhgbrt</span></a>
+    <span class="slash" aria-hidden="true">/</span>
+    <a class="brand" href="../">Net.Code.ADONet</a>
+  </div>
+  <nav class="tabs" aria-label="Site">
+    <a href="../">Get started</a>
+    <a href="../CONNECTIONS.html">Guide</a>
+    <a href="../RELEASE_NOTES.html">Reference</a>
+    <a href="./" aria-current="page">Playground</a>
+    <a href="https://www.nuget.org/packages/Net.Code.ADONet">NuGet</a>
+    <a href="https://github.com/jhgbrt/yadal">GitHub</a>
+  </nav>
+  <div class="tools">
+    <button type="button" class="theme-toggle" aria-label="Switch between light and dark" @onclick="ToggleTheme">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a9 9 0 1 0 9 9 7 7 0 0 1-9-9Z" /></svg>
+    </button>
+  </div>
+</header>
+
+<main class="playground">
+  <section class="editors" aria-label="Code">
+    <div class="toolbar">
+      <label>
+        Sample
+        <select id="sample" value="@(_sample ?? "")" @onchange="SampleChanged">
+          @foreach (var sample in Samples.All)
+          {
+            <option value="@sample.Name">@sample.Title</option>
+          }
+          @if (_sample is null)
+          {
+            <option value="">Your code</option>
+          }
+        </select>
+      </label>
+      @if (Samples.Find(_sample) is { } shown)
+      {
+        <a class="source" href="@("../" + Path.ChangeExtension(shown.Page, ".html"))">On its page</a>
+      }
+    </div>
+
+    <span class="editor" id="code-label">Program.cs <span>a console program; <code>Data Source=:memory:</code> is a fresh SQLite database</span></span>
+    <div id="code-editor" class="code"></div>
+
+    @if (_diagnostics.Count > 0)
+    {
+      <ul id="diagnostics" class="diagnostics" aria-label="Errors and warnings">
+        @foreach (var diagnostic in _diagnostics)
+        {
+          <li>
+            <button type="button" class="@(diagnostic.IsError ? "error" : "warning")" title="@diagnostic.Id" @onclick="() => GoTo(diagnostic)">@diagnostic</button>
+          </li>
+        }
+      </ul>
+    }
+
+    <p class="hint">
+      Errors and warnings show as you type; Ctrl+Enter or Run runs the code. It compiles with the source generator (<code>[MapFromDataRecord]</code>) and the SQL
+      analyzer (<a href="../ANALYZERS.html">ADONET001–005</a>), and runs against SQLite in your browser.
+    </p>
+  </section>
+
+  <section class="results" aria-label="Output">
+    <div class="toolbar">
+      <output id="status" class="status @(_failed ? "error-flag" : "")" aria-live="polite">@_status</output>
+      <span class="actions">
+        <button type="button" @onclick="CopyLink">@(_copied ? "Link copied" : "Copy link")</button>
+        <button type="button" id="run" class="primary" disabled="@_running" @onclick="RunClicked">Run</button>
+      </span>
+    </div>
+    <span class="editor">Console output</span>
+    <pre id="output" class="output">@_output</pre>
+    @if (_exception is not null)
+    {
+      <p id="exception" class="error" role="alert">@_exception</p>
+    }
+  </section>
+</main>
+
+@code {
+    private string? _sample;
+    private string _code = string.Empty;
+    private IReadOnlyList<PlaygroundDiagnostic> _diagnostics = [];
+    private string? _compiled;
+    private string _output = string.Empty;
+    private string? _exception;
+    private string _status = "Loading the compiler…";
+    private bool _failed;
+    private bool _running;
+    private bool _copied;
+    private CancellationTokenSource? _typing;
+    private IJSObjectReference? _editor;
+    private DotNetObjectReference<EditorBridge>? _bridge;
+
+    protected override void OnInitialized()
+    {
+        var link = PlaygroundLink.Parse(new Uri(Navigation.Uri).Query);
+        if (link.Code is not null)
+        {
+            _code = link.Code;
+            _sample = Samples.Matching(_code)?.Name;
+        }
+        else
+        {
+            var sample = Samples.Find(link.Sample) ?? Samples.Default;
+            _sample = sample.Name;
+            _code = sample.Code;
+        }
+    }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (firstRender)
+        {
+            await Js("playground.setQuery", Query());
+            await CreateEditor();
+            await Run();
+        }
+    }
+
+    private async Task Run()
+    {
+        if (_running)
+        {
+            return;
+        }
+
+        _running = true;
+        _status = "Compiling…";
+        StateHasChanged();
+        // Let the browser paint the status before the compiler takes the thread.
+        await Task.Delay(1);
+
+        var code = _code;
+        try
+        {
+            var watch = Stopwatch.StartNew();
+            var compiled = await SnippetCompiler.Shared.CompileAsync(code);
+            var compileTime = watch.ElapsedMilliseconds;
+            await ShowDiagnostics(code, compiled);
+
+            if (compiled.Image is null)
+            {
+                _failed = true;
+                _status = string.Create(CultureInfo.InvariantCulture, $"Not compiled: {Count(compiled.Diagnostics.Count(d => d.IsError), "error")}");
+                return;
+            }
+
+            _status = "Running…";
+            StateHasChanged();
+            await Task.Delay(1);
+            watch.Restart();
+            var run = await SnippetRunner.RunAsync(compiled.Image);
+            _output = run.Output;
+            _exception = run.Exception is null ? null : $"{run.Exception.GetType().FullName}: {run.Exception.Message}";
+            _failed = run.Exception is not null;
+            var warnings = compiled.Diagnostics.Count(d => !d.IsError);
+            _status = string.Create(CultureInfo.InvariantCulture,
+                $"Compiled in {compileTime} ms{(warnings > 0 ? ", " + Count(warnings, "warning") : "")}; {(run.Exception is null ? "ran" : "failed")} in {watch.ElapsedMilliseconds} ms");
+        }
+        finally
+        {
+            _running = false;
+            StateHasChanged();
+        }
+    }
+
+    private static string Count(int count, string noun) => string.Create(CultureInfo.InvariantCulture, $"{count} {noun}{(count == 1 ? "" : "s")}");
+
+    // The editor's code, after each change (EditorBridge.TextChanged): the address follows after a pause in typing.
+    private Task EditorTextChanged(string code) => InvokeAsync(async () =>
+    {
+        _code = code;
+        if (_typing is not null)
+        {
+            await _typing.CancelAsync();
+            _typing.Dispose();
+        }
+
+        _typing = new CancellationTokenSource();
+        var token = _typing.Token;
+        try
+        {
+            await Task.Delay(600, token);
+        }
+        catch (TaskCanceledException)
+        {
+            return;
+        }
+
+        var sample = Samples.Matching(_code)?.Name;
+        if (sample != _sample)
+        {
+            _sample = sample;
+            StateHasChanged();
+        }
+
+        await Js("playground.setQuery", Query());
+        if (!_running && !token.IsCancellationRequested && code != _compiled)
+        {
+            await Check(code);
+        }
+    });
+
+    // After a pause in typing: compile only, to show errors and warnings while the reader types (a warm compile takes
+    // a few hundred milliseconds on the page's thread); running stays with Run and Ctrl+Enter.
+    private async Task Check(string code)
+    {
+        var compiled = await SnippetCompiler.Shared.CompileAsync(code);
+        if (code != _code || _running)
+        {
+            return;
+        }
+
+        await ShowDiagnostics(code, compiled);
+        _failed = compiled.Image is null;
+        _status = compiled.Diagnostics.Count == 0
+            ? "No errors or warnings · Ctrl+Enter runs"
+            : string.Create(CultureInfo.InvariantCulture, $"{Count(compiled.Diagnostics.Count(d => d.IsError), "error")}, {Count(compiled.Diagnostics.Count(d => !d.IsError), "warning")}");
+        StateHasChanged();
+    }
+
+    private async Task ShowDiagnostics(string code, CompileResult compiled)
+    {
+        _compiled = code;
+        _diagnostics = compiled.Diagnostics;
+        await Editor("showDiagnostics", code, PlaygroundDiagnostic.ToJson(compiled.Diagnostics));
+    }
+
+    private Task EditorRun() => InvokeAsync(Run);
+
+    // Run also runs outside event handlers (first render, Ctrl+Enter), so it renders its status itself.
+    private Task RunClicked() => Run();
+
+    private async Task SampleChanged(ChangeEventArgs e)
+    {
+        if (Samples.Find(e.Value as string) is { } sample)
+        {
+            _sample = sample.Name;
+            _code = sample.Code;
+            _diagnostics = [];
+            await Editor("setText", _code);
+            await Js("playground.setQuery", Query());
+            await Run();
+        }
+    }
+
+    private string Query() => new PlaygroundLink(_sample, _sample is null ? _code : null).ToQuery();
+
+    private async Task CopyLink()
+    {
+        await Js("playground.copy", Navigation.BaseUri + Query());
+        _copied = true;
+        StateHasChanged();
+        await Task.Delay(2000);
+        _copied = false;
+    }
+
+    private Task GoTo(PlaygroundDiagnostic diagnostic) => Editor("goTo", diagnostic.Line, diagnostic.Column);
+
+    private Task ToggleTheme() => Js("playground.toggleTheme");
+
+    // The page keeps working when a script fails (a blocked clipboard, an old browser).
+    private async Task Js(string identifier, params object?[] args)
+    {
+        try
+        {
+            await JS.InvokeVoidAsync(identifier, args);
+        }
+        catch (JSException)
+        {
+        }
+    }
+
+    // The editor and its bundle are loaded once, eagerly, so editing keeps working offline after the page loads.
+    private async Task CreateEditor()
+    {
+        _bridge = DotNetObjectReference.Create(new EditorBridge(EditorTextChanged, EditorRun));
+        try
+        {
+            _editor = await JS.InvokeAsync<IJSObjectReference>("import", new Uri(new Uri(Navigation.BaseUri), "js/editor.js").ToString());
+            await _editor.InvokeVoidAsync("create", _bridge, _code);
+        }
+        catch (JSException e)
+        {
+            _exception = "The editor failed to load: " + e.Message;
+            StateHasChanged();
+        }
+    }
+
+    private async Task Editor(string identifier, params object?[] args)
+    {
+        if (_editor is null)
+        {
+            return;
+        }
+
+        try
+        {
+            await _editor.InvokeVoidAsync(identifier, args);
+        }
+        catch (JSException)
+        {
+        }
+    }
+
+    public async ValueTask DisposeAsync()
+    {
+        _typing?.Dispose();
+        if (_editor is not null)
+        {
+            try
+            {
+                await _editor.InvokeVoidAsync("dispose");
+                await _editor.DisposeAsync();
+            }
+            catch (JSDisconnectedException)
+            {
+            }
+        }
+
+        _bridge?.Dispose();
+    }
+}

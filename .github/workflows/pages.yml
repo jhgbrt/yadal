@@ -1,7 +1,8 @@
 name: Pages
 
-# Builds the documentation site from docs/ with Net.Code.ADONet.Site and deploys it to GitHub Pages. The site build fails
-# on any broken link or missing page. Requires Settings > Pages > Source: GitHub Actions.
+# Builds the documentation site and deploys it to GitHub Pages: tools/build-site.sh publishes the playground into
+# _site/playground, then builds the pages from docs/ with Net.Code.ADONet.Site. The site build fails on any broken link
+# or missing page. Requires Settings > Pages > Source: GitHub Actions.
 on:
   push:
     branches:
@@ -33,11 +34,15 @@ jobs:
         with:
           global-json-file: global.json
 
-      - name: Check the examples in the documentation
-        run: dotnet test Net.Code.ADONet.Tests.Unit --configuration Release --filter "FullyQualifiedName~DocumentationSnippetTests"
+      - name: Check the examples in the documentation and the playground
+        run: dotnet test Net.Code.ADONet.Tests.Unit --configuration Release --filter "FullyQualifiedName~DocumentationSnippetTests|FullyQualifiedName~Playground"
 
-      - name: Build documentation
-        run: dotnet run --project Net.Code.ADONet.Site --configuration Release -- docs _site
+      # The playground links SQLite into its WebAssembly runtime, which needs the wasm-tools workload.
+      - name: Install the wasm-tools workload
+        run: dotnet workload install wasm-tools
+
+      - name: Build documentation and playground
+        run: bash tools/build-site.sh _site
 
       - name: Upload site
         uses: actions/upload-pages-artifact@v5

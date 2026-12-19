@@ -155,6 +155,9 @@ kbd { font: 600 .72rem/1 var(--mono); font-variant-ligatures: none; padding: .2r
 .code-block { margin: 1.2rem 0 1.4rem; border-radius: 14px; background: var(--code-bg); color: var(--code-text); overflow: hidden; }
 .code-head { display: flex; align-items: center; gap: .5rem; min-height: 2.5rem; padding: 0 .5rem 0 1.4rem; border-bottom: 1px solid var(--code-line); }
 .code-head .lang { font: 400 .78rem var(--mono); font-variant-ligatures: none; color: var(--code-dim); }
+.try { margin-left: auto; font: 400 .78rem/1 var(--mono); color: var(--code-text); background: var(--code-raised); border-radius: 6px; padding: .45rem .65rem; text-decoration: none; }
+.try:hover { color: #ffffff; background: #3a3670; }
+.try + .copy { margin-left: 0; }
 .copy { margin-left: auto; font: 400 .78rem/1 var(--mono); color: var(--code-text); background: var(--code-raised); border: 0; border-radius: 6px; padding: .45rem .65rem; cursor: pointer; }
 .copy:hover { color: #ffffff; background: #3a3670; }
 .copy.done { color: var(--tok-t); }

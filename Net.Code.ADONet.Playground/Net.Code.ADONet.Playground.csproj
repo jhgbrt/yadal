@@ -1,0 +1,81 @@
+<Project Sdk="Microsoft.NET.Sdk.BlazorWebAssembly">
+
+  <!-- The playground on the documentation site (/playground/): compiles C# with Roslyn, the mapping generator and the
+       SQL analyzer in the browser, and runs it against an in-memory SQLite database. Published by tools/build-site.sh;
+       not packable. Needs the wasm-tools workload to link SQLite (see openspec/specs/playground). -->
+  <PropertyGroup>
+    <TargetFramework>net11.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <IsPackable>false</IsPackable>
+    <OverrideHtmlAssetPlaceholders>true</OverrideHtmlAssetPlaceholders>
+    <!-- GitHub Pages compresses responses itself and never serves .br or .gz files. -->
+    <CompressionEnabled>false</CompressionEnabled>
+    <!-- The examples print in the invariant culture (DocumentationSnippetTests checks them that way): no ICU data. -->
+    <InvariantGlobalization>true</InvariantGlobalization>
+    <!-- Roslyn's messages in English only: no satellite assemblies. -->
+    <SatelliteResourceLanguages>en</SatelliteResourceLanguages>
+    <!-- SQLitePCLRaw declares varargs functions (sqlite3_config, sqlite3_db_config) that it never calls here. -->
+    <NoWarn>$(NoWarn);WASM0001</NoWarn>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.AspNetCore.Components.WebAssembly" Version="11.0.1" />
+    <PackageReference Include="Microsoft.AspNetCore.Components.Gateway" Version="11.0.1" PrivateAssets="all" />
+    <PackageReference Include="Microsoft.CodeAnalysis.CSharp" Version="5.0.0" />
+    <PackageReference Include="Microsoft.Data.Sqlite" Version="11.0.1" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\Net.Code.ADONet\Net.Code.ADONet.csproj" />
+    <!-- Referenced as a library: the playground runs the generator and the analyzer on the reader's code. -->
+    <ProjectReference Include="..\Net.Code.ADONet.SourceGenerators\Net.Code.ADONet.SourceGenerators.csproj" />
+  </ItemGroup>
+
+  <!-- The samples are the runnable examples of the documentation pages, so they stay the same as what the docs show. -->
+  <ItemGroup>
+    <EmbeddedResource Include="..\docs\*.md" LogicalName="docs/%(Filename)%(Extension)" Link="Docs\%(Filename)%(Extension)" />
+  </ItemGroup>
+
+  <!-- What the reader's code compiles against (embedded as reference assemblies) and what it can use when it runs
+       (kept whole by the trimmer). The same list for both, so code that compiles also finds its methods at run time. -->
+  <ItemGroup>
+    <PlaygroundAssembly Include="System.Runtime;System.Collections;System.Collections.Concurrent;System.Console;System.Data.Common;System.Linq;System.Linq.AsyncEnumerable;System.Memory;System.ObjectModel;System.Text.RegularExpressions;System.ComponentModel;System.ComponentModel.Primitives;System.ComponentModel.Annotations;System.Threading;System.Transactions.Local" Framework="true" />
+    <PlaygroundAssembly Include="Net.Code.ADONet;Microsoft.Data.Sqlite;SQLitePCLRaw.core;Microsoft.Extensions.Logging.Abstractions" />
+    <TrimmerRootAssembly Include="@(PlaygroundAssembly);System.Private.CoreLib" Exclude="Net.Code.ADONet" />
+    <TrimmerRootDescriptor Include="TrimmerRoots.xml" />
+    <!-- Not marked trimmable, so kept whole by default; nothing in the playground can use them. -->
+    <TrimmableAssembly Include="Microsoft.Data.SqlClient;Microsoft.Data.SqlClient.Extensions.Abstractions;Microsoft.Data.SqlClient.Internal.Logging;Microsoft.SqlServer.Server;System.Configuration.ConfigurationManager" />
+  </ItemGroup>
+
+  <Target Name="EmbedPlaygroundReferences" AfterTargets="ResolveReferences" BeforeTargets="PrepareResources">
+    <ItemGroup>
+      <_PlaygroundReferenceName Include="@(PlaygroundAssembly)" />
+      <!-- Facades the compiler needs to resolve type forwards in the library's references; not used at run time. -->
+      <_PlaygroundReferenceName Include="netstandard;System.Runtime.Extensions;System.Threading.Tasks;System.Collections.NonGeneric;System.Data;System.Transactions" Framework="true" />
+      <!-- ReferencePath by file name, so the list above selects from it. -->
+      <_PlaygroundReference Include="@(ReferencePath)" PlaygroundPath="%(FullPath)" />
+      <_PlaygroundReferenceByName Include="@(_PlaygroundReference->'%(Filename)')" />
+      <_PlaygroundUnused Include="@(_PlaygroundReferenceByName)" Exclude="@(_PlaygroundReferenceName)" />
+      <_PlaygroundUsed Include="@(_PlaygroundReferenceByName)" Exclude="@(_PlaygroundUnused)" />
+      <_PlaygroundEmbedded Include="@(_PlaygroundUsed->'%(PlaygroundPath)')" />
+      <EmbeddedResource Include="@(_PlaygroundEmbedded)" LogicalName="refs/%(Filename)%(Extension)" WithCulture="false" Type="Non-Resx" />
+    </ItemGroup>
+    <Error Condition="'@(_PlaygroundEmbedded->Count())' != '@(_PlaygroundReferenceName->Count())'" Text="The playground expects @(_PlaygroundReferenceName->Count()) reference assemblies and found @(_PlaygroundEmbedded->Count()): @(_PlaygroundEmbedded->'%(Filename)', ' ')" />
+  </Target>
+
+  <!-- SQLite comes as a static WebAssembly library (NativeFileReference from the SQLite package) that only the
+       wasm-tools workload links. Without the workload a build still succeeds (SQLite is then missing at run time), so
+       the solution builds anywhere; a publish fails. -->
+  <Target Name="RequireWasmToolsForSqlite" BeforeTargets="_CheckBrowserWorkloadNeededButNotAvailable" Condition="'$(WasmNativeWorkloadAvailable)' != 'true'">
+    <Error Condition="'$(_IsPublishing)' == 'true'" Text="Publishing the playground needs the wasm-tools workload, which links SQLite: dotnet workload install wasm-tools" />
+    <ItemGroup>
+      <NativeFileReference Remove="@(NativeFileReference)" />
+    </ItemGroup>
+  </Target>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="Net.Code.ADONet.Tests.Unit" />
+  </ItemGroup>
+
+</Project>
