@@ -205,6 +205,7 @@ public class CommandRecordingTextTests
         { new byte[0], DbType.Binary, "<0 bytes>" },
         { new DateTime(2024, 1, 2, 3, 4, 5), DbType.DateTime, "2024-01-02T03:04:05" },
         { new DateTime(2024, 1, 2, 3, 4, 5, DateTimeKind.Utc), DbType.DateTime, "2024-01-02T03:04:05Z" },
+        { new DateTime(2024, 1, 2, 3, 4, 5, DateTimeKind.Local), DbType.DateTime, "2024-01-02T03:04:05" },
         { new DateTime(2024, 1, 2, 3, 4, 5, 120), DbType.DateTime2, "2024-01-02T03:04:05.12" },
         { new DateTimeOffset(2024, 1, 2, 3, 4, 5, TimeSpan.FromHours(2)), DbType.DateTimeOffset, "2024-01-02T03:04:05+02:00" },
         { new DateTimeOffset(2024, 1, 2, 3, 4, 5, 500, TimeSpan.Zero), DbType.DateTimeOffset, "2024-01-02T03:04:05.5+00:00" },

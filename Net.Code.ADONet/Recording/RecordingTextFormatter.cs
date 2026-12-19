@@ -118,7 +118,8 @@ internal static class RecordingTextFormatter
         char c => Quote(c.ToString()),
         bool b => b ? "true" : "false",
         byte[] bytes => "<" + bytes.Length.ToString(Invariant) + " bytes>",
-        DateTime dt => dt.ToString("yyyy-MM-dd'T'HH:mm:ss.FFFFFFFK", Invariant),
+        // no offset for Local: it would depend on the machine's time zone
+        DateTime dt => dt.ToString("yyyy-MM-dd'T'HH:mm:ss.FFFFFFF", Invariant) + (dt.Kind == DateTimeKind.Utc ? "Z" : ""),
         DateTimeOffset dto => dto.ToString("yyyy-MM-dd'T'HH:mm:ss.FFFFFFFzzz", Invariant),
 #if NET6_0_OR_GREATER
         DateOnly d => d.ToString("yyyy-MM-dd", Invariant),
