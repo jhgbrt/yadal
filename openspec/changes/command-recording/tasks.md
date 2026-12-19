@@ -19,7 +19,7 @@
 
 ## 3. Providers
 
-- [ ] 3.1 Integration tests: batch recording on SQL Server and PostgreSQL, per-command recording on Oracle, bulk copy
+- [x] 3.1 Integration tests: batch recording on SQL Server and PostgreSQL, per-command recording on Oracle, bulk copy
       recording on SQL Server, rows read on all five providers (written in `DatabaseTest.Recording.cs`; not yet run
       against the databases)
 

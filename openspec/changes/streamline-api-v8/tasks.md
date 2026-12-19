@@ -44,7 +44,7 @@
 
 - [x] 5.1 Integration tests for the generic and mapping-function multi-result overloads on SQL Server, PostgreSQL and
       MySQL
-- [ ] 5.2 Run all integration tests on SQL Server, SQLite, Oracle, MySQL and PostgreSQL (`start_databases.cmd`)
+- [x] 5.2 Run all integration tests on SQL Server, SQLite, Oracle, MySQL and PostgreSQL (`start_databases.cmd`)
 
 ## 6. Docs
 

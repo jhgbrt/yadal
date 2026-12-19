@@ -23,7 +23,7 @@
 
 ## 3. Providers
 
-- [ ] 3.1 Integration tests on SQL Server, SQLite, Oracle, MySQL and PostgreSQL: a correct query passes for every
+- [x] 3.1 Integration tests on SQL Server, SQLite, Oracle, MySQL and PostgreSQL: a correct query passes for every
       supported property type; a missing column fails, and (except on SQLite) a text-into-`decimal` column fails with `MappingException`; an
       empty result is checked; `GetFieldType` before the first row works (D2); on SQLite only names are checked
 
