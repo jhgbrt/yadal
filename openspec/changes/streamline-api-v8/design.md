@@ -129,4 +129,5 @@ Rollback: consumers stay on 7.2.x. No data or schema is involved.
 
 ## Open Questions
 
-- Should 8.0 go through a public preview on nuget.org, or only local and CI builds before release?
+- Should 8.0 go through a public preview on nuget.org, or only local and CI builds before release? Decided
+  (2026-12-19): publish 8.0.0-preview.1 first, so users can try the migration; then 8.0.0.

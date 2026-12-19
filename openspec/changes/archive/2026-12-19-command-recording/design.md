@@ -112,4 +112,8 @@ recording: one counter increment and two method calls per row in yadal's read me
 
 ## Open Questions
 
-None.
+Decided at review (2026-12-19):
+- `CommandRecording` gets no public constructor in 8.0: tests compare `ToText()`. Adding one later is not breaking;
+  removing one would be.
+- Two null checks per command when not recording are accepted: they cost far less than the database round trip, and
+  merging them would add code for no measurable gain.

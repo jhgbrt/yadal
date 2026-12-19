@@ -4,6 +4,8 @@ Net.Code.ADONet follows semantic versioning: a minor or patch version does not b
 
 ## 8.0.0
 
+First published as 8.0.0-preview.1, to try the migration before the final release.
+
 Breaking: source and binary. [Migrating to 8.0](MIGRATING_TO_8.md) gives what to write instead of each removed or changed member. There is no package validation baseline for this release.
 
 ### Breaking

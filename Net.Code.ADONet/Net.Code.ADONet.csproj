@@ -13,7 +13,7 @@
     <RepositoryUrl>https://github.com/jhgbrt/yadal</RepositoryUrl>
     <PackageTags>ado.net</PackageTags>
     <PackageReleaseNotes>
-8.0.0
+8.0.0-preview.1
 Breaking; see https://jhgbrt.github.io/yadal/MIGRATING_TO_8.html for what to write instead.
 - Targets net8.0 only; netstandard2.1 is dropped.
 - AsEnumerable&lt;T&gt;, AsEnumerableAsync&lt;T&gt;, Single&lt;T&gt;, SingleAsync&lt;T&gt; and AsMultiResultSet&lt;T1..T5&gt; require T : IMapFromDataRecord&lt;T&gt;, which the source generator implements for partial [MapFromDataRecord] types. They no longer use reflection and are AOT-safe.
@@ -80,7 +80,7 @@ Fixed:
 - Patched vulnerable transitive dependencies (System.Security.Cryptography.Pkcs, Microsoft.Bcl.Memory).
     </PackageReleaseNotes>
     <PackageReadmeFile>README.md</PackageReadmeFile>
-    <Version>8.0.0</Version>
+    <Version>8.0.0-preview.1</Version>
     <AssemblyVersion>8.0.0</AssemblyVersion>
     <FileVersion>8.0.0</FileVersion>
     <!-- fail the pack on binary breaking changes compared to the last published version.
