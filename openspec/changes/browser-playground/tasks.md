@@ -39,7 +39,7 @@
 - [x] 5.1 In a browser (headless Chromium, the site served under `/yadal/`): every sample runs and prints what its page says; a share
       link with ADONET003 shows the marker and the list; an error while typing shows without Run; a "Try it" link
       opens its sample; Ctrl+Enter runs an edit and the address holds it
-- [ ] 5.2 Offline after load, keyboard only, and a real (non-headless) browser on desktop and mobile widths
-- [ ] 5.3 CI: `pages.yml` green on GitHub (workload install on the runner) and the playground live on GitHub Pages
+- [x] 5.2 Offline after load, keyboard only, and a real (non-headless) browser on desktop and mobile widths
+- [x] 5.3 CI: `pages.yml` green on GitHub (workload install on the runner) and the playground live on GitHub Pages
 - [x] 5.4 `dotnet build Net.Code.ADONet.sln` with no warnings; `dotnet test` on `Net.Code.ADONet.Tests.Unit` and
       `Net.Code.ADONet.SourceGenerators.Tests`; `openspec validate --all`

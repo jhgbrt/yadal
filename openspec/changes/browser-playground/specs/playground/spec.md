@@ -27,7 +27,7 @@ list with line, severity, identifier and message; choosing an entry SHALL move t
 prevent running.
 
 #### Scenario: A missing SQL parameter
-- **WHEN** the code calls `db.Sql("INSERT INTO Product (Id, Name) VALUES (@id, @name)").WithParameter("id", 1)`
+- **WHEN** the code calls `db.Sql("INSERT INTO Product (Id, Name) VALUES (@id, @name)").WithParameter("id", 1).AsNonQuery()`
 - **THEN** the line is marked with warning ADONET003 naming `name`, and Run still runs the program
 
 #### Scenario: A compile error

@@ -24,7 +24,7 @@
       from `Net.Code.ADONet.Tests.Unit`
 - [x] 3.4 Add `.claude-plugin/marketplace.json`, `plugins/yadal/.claude-plugin/plugin.json`, and generate
       `plugins/yadal/skills/yadal/SKILL.md`
-- [ ] 3.5 Install the plugin from a local path in Claude Code and check that the skill loads for a yadal task
+- [x] 3.5 Install the plugin from a local path in Claude Code and check that the skill loads for a yadal task
 
 ## 4. Package, README and release notes
 
