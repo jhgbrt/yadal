@@ -147,7 +147,7 @@ public class CommandRecordingTextTests
         recording.BeginBulkCopy("dbo.Person", ["Id", "Name"])!.CompleteNonQuery(1000);
 
         Assert.Equal(
-            "#1 bulk-copy: rows copied 1000\n" +
+            "#1 bulk-copy TableDirect: rows copied 1000\n" +
             "dbo.Person\n" +
             "  columns: Id, Name\n",
             recording.ToText());

@@ -111,6 +111,32 @@ public class Db : IDb
     /// </summary>
     public bool LogParameterValues { get; set; }
 
+    private CommandRecording? _recording;
+
+    /// <summary>The active recording, or null.</summary>
+    internal CommandRecording? Recording => _recording;
+
+    /// <summary>
+    /// Starts recording the commands this Db executes, until the returned recording is disposed. Meant for tests:
+    /// the recording keeps every command in memory. See <see cref="CommandRecording"/>.
+    /// </summary>
+    /// <param name="options">what the text of the recording shows; values are included by default</param>
+    /// <exception cref="InvalidOperationException">a recording on this Db is active</exception>
+    public CommandRecording StartRecording(RecordingOptions? options = null)
+    {
+        if (_recording is not null)
+            throw new InvalidOperationException("A recording is already active on this Db. Dispose it before starting another one.");
+        var recording = new CommandRecording(options, StopRecording);
+        _recording = recording;
+        return recording;
+    }
+
+    private void StopRecording(CommandRecording recording)
+    {
+        if (ReferenceEquals(_recording, recording))
+            _recording = null;
+    }
+
     public void Connect()
     {
         if (_connection.State != ConnectionState.Open)
@@ -176,7 +202,7 @@ public class Db : IDb
         // the connection is opened (synchronously or asynchronously) when the command is executed
         var cmd = _connection.CreateCommand();
         Config.PrepareCommand(cmd);
-        return new CommandBuilder(cmd, Config, _logger) { LogParameterValues = LogParameterValues }.OfType(commandType).WithCommandText(command);
+        return new CommandBuilder(cmd, Config, _logger) { LogParameterValues = LogParameterValues, Owner = this }.OfType(commandType).WithCommandText(command);
     }
 
     /// <summary>
@@ -198,7 +224,16 @@ public class Db : IDb
             foreach (var chunk in parameterSets.Chunk(batchSize))
             {
                 using var batch = CreateBatch(sql, chunk, transaction);
-                batch.ExecuteNonQuery();
+                var entry = BeginBatch(batch, sql);
+                try
+                {
+                    var rowsAffected = batch.ExecuteNonQuery();
+                    entry?.CompleteNonQuery(rowsAffected);
+                }
+                catch (Exception e) when (entry is not null && entry.RecordFailure(e))
+                {
+                    throw;
+                }
             }
             return;
         }
@@ -223,7 +258,16 @@ public class Db : IDb
             {
                 var batch = CreateBatch(sql, chunk, transaction);
                 await using var _ = batch.ConfigureAwait(false);
-                await batch.ExecuteNonQueryAsync(cancellationToken).ConfigureAwait(false);
+                var entry = BeginBatch(batch, sql);
+                try
+                {
+                    var rowsAffected = await batch.ExecuteNonQueryAsync(cancellationToken).ConfigureAwait(false);
+                    entry?.CompleteNonQuery(rowsAffected);
+                }
+                catch (Exception e) when (entry is not null && entry.RecordFailure(e))
+                {
+                    throw;
+                }
             }
             return;
         }
@@ -239,6 +283,10 @@ public class Db : IDb
     }
 
     internal const int DefaultBatchSize = 100;
+
+    // one entry per DbBatch sent, with the parameters of each of its commands
+    private RecordedCommand? BeginBatch(DbBatch batch, string sql)
+        => _recording?.BeginBatch(CommandType.Text, sql, RecordedParameter.From(batch.BatchCommands));
 
     private bool CanCreateBatch => Config.HasNoCommandPreparation && _connection.CanCreateBatch;
 

@@ -89,6 +89,10 @@ Each pair of async methods, one with and one without a `CancellationToken`, is n
 
 Calls compile unchanged, but code compiled against 7.x must be recompiled: the old methods are gone from the assembly. A class of your own that implements `IDb` must change `Task ConnectAsync()` to `Task ConnectAsync(CancellationToken cancellationToken = default)`.
 
+## New IDb member: StartRecording
+
+`IDb` has a new member, `CommandRecording StartRecording(RecordingOptions? options = null)`. A class of your own that implements `IDb` must add it. A class that wraps a `Db` forwards the call to it. `CommandRecording` has no public constructor, so another implementation, such as a test double, throws `NotSupportedException`. Code that only uses `IDb` needs no change.
+
 ## New in 8.0
 
 - `IMapFromDataRecord<T>`, implemented by the generator for `partial` `[MapFromDataRecord]` types, with the columns each type reads.
@@ -96,4 +100,5 @@ Calls compile unchanged, but code compiled against 7.x must be recompiled: the o
 - `DbConfig.SQLite` and `DbConfig.CheckColumnTypes`.
 - `AsMultiResultSetAsync<T1, ...>()`, and `AsMultiResultSet` and `AsMultiResultSetAsync` overloads that take one mapping function per result set.
 - `AsScalarAsync()`, the async form of `AsScalar()`.
+- `IDb.StartRecording()` and `CommandRecording`, to record the commands a `Db` runs, for approval tests. See [Testing: recording commands](TESTING.md).
 - Every read method on `CommandBuilder` has a synchronous form and an async form with the same name plus `Async`.

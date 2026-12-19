@@ -19,10 +19,12 @@ Breaking; see https://jhgbrt.github.io/yadal/MIGRATING_TO_8.html for what to wri
 - AsEnumerable&lt;T&gt;, AsEnumerableAsync&lt;T&gt;, Single&lt;T&gt;, SingleAsync&lt;T&gt; and AsMultiResultSet&lt;T1..T5&gt; require T : IMapFromDataRecord&lt;T&gt;, which the source generator implements for partial [MapFromDataRecord] types. They no longer use reflection and are AOT-safe.
 - Removed the dynamic read API (AsEnumerable(), AsEnumerable(Func&lt;dynamic,T&gt;), AsEnumerableAsync equivalents, AsMultiResultSet()), both Select overloads and Logger.Log.
 - One async method per operation, with CancellationToken cancellationToken = default (binary break; IDb.ConnectAsync also breaks IDb implementations).
+- New IDb member StartRecording: classes that implement IDb must add it.
 - The generic read methods and the CRUD helpers check the result's columns before the first row and throw MappingException (an InvalidOperationException) listing every missing or incompatible column; the provider's IndexOutOfRangeException/InvalidCastException at the first row no longer occur. In the CRUD helpers, a settable property without a column, or a column of another type category, now throws.
 New:
 - IMapFromDataRecord&lt;T&gt; (Map and Columns); MappingException; DbConfig.SQLite (no column type check; chosen for Microsoft.Data.Sqlite and System.Data.SQLite) and DbConfig.CheckColumnTypes; AsMultiResultSetAsync&lt;T1..T5&gt;; AsMultiResultSet/AsMultiResultSetAsync with one mapping function per result set; AsScalarAsync().
 - Source generator warning ADONET002: a [MapFromDataRecord] type (or a containing type) is not partial.
+- IDb.StartRecording(): records the commands a Db runs (text, parameters, rows affected or read, scalar value, exception type); CommandRecording.ToText() gives stable text for approval tests. See https://jhgbrt.github.io/yadal/TESTING.html
 
 7.2.0
 Binary compatible with 7.1.0 (verified with package validation). Full notes: https://jhgbrt.github.io/yadal/RELEASE_NOTES.html

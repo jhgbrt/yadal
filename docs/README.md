@@ -21,6 +21,7 @@ The Net.Code.ADONet documentation, published at [jhgbrt.github.io/yadal](https:/
 - [Databases and providers](PROVIDERS.md): `DbConfig`, naming conventions, Oracle.
 - [SQL Server extras](SQL_SERVER.md): table-valued parameters and bulk copy.
 - [Logging](LOGGING.md): what is logged, and how to turn it on.
+- [Testing: recording commands](TESTING.md): record the commands a `Db` runs, as text for approval tests.
 
 ## Reference
 

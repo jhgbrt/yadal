@@ -24,10 +24,9 @@ internal static class RecordingTextFormatter
 
     private static void AppendEntry(StringBuilder sb, RecordedCommand entry, RecordingOptions options)
     {
-        // header: #sequence kind [CommandType] [(n commands)]: outcome
-        sb.Append('#').Append(entry.Sequence.ToString(Invariant)).Append(' ').Append(KindText(entry.Kind));
-        if (entry.Kind != RecordedCommandKind.BulkCopy)
-            sb.Append(' ').Append(CommandTypeText(entry.CommandType));
+        // header: #sequence kind CommandType [(n commands)]: outcome
+        sb.Append('#').Append(entry.Sequence.ToString(Invariant)).Append(' ').Append(KindText(entry.Kind))
+          .Append(' ').Append(CommandTypeText(entry.CommandType));
         if (entry.Kind == RecordedCommandKind.Batch)
         {
             var count = entry.CommandCount;
@@ -121,10 +120,8 @@ internal static class RecordingTextFormatter
         // no offset for Local: it would depend on the machine's time zone
         DateTime dt => dt.ToString("yyyy-MM-dd'T'HH:mm:ss.FFFFFFF", Invariant) + (dt.Kind == DateTimeKind.Utc ? "Z" : ""),
         DateTimeOffset dto => dto.ToString("yyyy-MM-dd'T'HH:mm:ss.FFFFFFFzzz", Invariant),
-#if NET6_0_OR_GREATER
         DateOnly d => d.ToString("yyyy-MM-dd", Invariant),
         TimeOnly t => t.ToString("HH:mm:ss.FFFFFFF", Invariant),
-#endif
         TimeSpan ts => ts.ToString("c", Invariant),
         Guid g => g.ToString("D", Invariant),
         Enum e => e.ToString(),

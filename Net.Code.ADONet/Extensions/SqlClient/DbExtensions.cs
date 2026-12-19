@@ -61,7 +61,16 @@ public static class DbExtensions
         {
             using var bcp = GetBulkCopy<T>(db, GetSqlConnection(db.Connection), transaction);
             using var datareader = items.AsDataReader();
-            bcp.WriteToServer(datareader);
+            var entry = BeginBulkCopy(db, bcp);
+            try
+            {
+                bcp.WriteToServer(datareader);
+                entry?.CompleteNonQuery(bcp.RowsCopied);
+            }
+            catch (Exception e) when (entry is not null && entry.RecordFailure(e))
+            {
+                throw;
+            }
         }
 
         /// <summary>
@@ -93,8 +102,31 @@ public static class DbExtensions
             using var bcp = GetBulkCopy<T>(db, GetSqlConnection(db.Connection), transaction);
             var datareader = items.AsDataReader();
             await using var _ = datareader.ConfigureAwait(false);
-            await bcp.WriteToServerAsync(datareader, cancellationToken).ConfigureAwait(false);
+            var entry = BeginBulkCopy(db, bcp);
+            try
+            {
+                await bcp.WriteToServerAsync(datareader, cancellationToken).ConfigureAwait(false);
+                entry?.CompleteNonQuery(bcp.RowsCopied);
+            }
+            catch (Exception e) when (entry is not null && entry.RecordFailure(e))
+            {
+                throw;
+            }
         }
+    }
+
+    /// <summary>
+    /// Starts a bulk copy entry in the active recording of <paramref name="db"/>: the destination table and columns,
+    /// no values. Null when no recording is active, or when <paramref name="db"/> is not a <see cref="Db"/>.
+    /// </summary>
+    internal static RecordedCommand? BeginBulkCopy(IDb db, SqlBulkCopy bcp)
+    {
+        if ((db as Db)?.Recording is not { } recording)
+            return null;
+        var columns = new string[bcp.ColumnMappings.Count];
+        for (var i = 0; i < columns.Length; i++)
+            columns[i] = bcp.ColumnMappings[i].DestinationColumn;
+        return recording.BeginBulkCopy(bcp.DestinationTableName, columns);
     }
 
     private static SqlConnection GetSqlConnection(DbConnection connection)

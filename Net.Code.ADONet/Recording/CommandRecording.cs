@@ -53,7 +53,11 @@ public sealed class CommandRecording : IDisposable
 
     /// <summary>Starts an entry for a single command; null when the recording is disposed.</summary>
     internal RecordedCommand? Begin(RecordedCommandKind kind, IDbCommand command)
-        => Begin(kind, command.CommandType, command.CommandText ?? "", RecordedParameter.From(command.Parameters));
+    {
+        var entry = Begin(kind, command.CommandType, command.CommandText ?? "", RecordedParameter.From(command.Parameters));
+        entry?.CaptureOutputOnCompletion(command.Parameters);
+        return entry;
+    }
 
     /// <summary>Starts an entry for a single command; null when the recording is disposed.</summary>
     internal RecordedCommand? Begin(RecordedCommandKind kind, CommandType commandType, string commandText, IReadOnlyList<RecordedParameter> parameters)

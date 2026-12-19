@@ -53,6 +53,7 @@ namespace Net.Code.ADONet.Tests.Unit
         protected override DbDataReader ExecuteDbDataReader(CommandBehavior behavior)
         {
             Mode = CommandMode.Reader;
+            OnExecute?.Invoke(this);
             return (DbDataReader) _dataReader;
         }
 
@@ -61,16 +62,21 @@ namespace Net.Code.ADONet.Tests.Unit
         public override int ExecuteNonQuery()
         {
             Mode = CommandMode.NonQuery;
+            OnExecute?.Invoke(this);
             ExecutedNonQueries.Add(System.Linq.Enumerable.ToArray(System.Linq.Enumerable.Select(System.Linq.Enumerable.Cast<IDataParameter>(Parameters), p => (p.ParameterName, p.Value))));
             return _nonQueryResult;
         }
 
         public CommandMode Mode { get; set; }
+
+        /// <summary>Called when the command executes, e.g. to set output parameters.</summary>
+        public System.Action<FakeCommand> OnExecute { get; set; }
         public string Comment { get; set; }
 
         public override object ExecuteScalar()
         {
             Mode = CommandMode.Scalar;
+            OnExecute?.Invoke(this);
             return _scalarValue;
         }
     }

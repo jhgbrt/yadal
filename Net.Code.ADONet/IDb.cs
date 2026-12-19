@@ -45,4 +45,11 @@ public interface IDb : IDisposable, IAsyncDisposable
     /// DB name mapping convention
     /// </summary>
     MappingConvention MappingConvention { get; }
+    /// <summary>
+    /// Starts recording the commands this Db executes, until the returned recording is disposed: their text,
+    /// parameters and outcome. Meant for tests. Throws <see cref="InvalidOperationException"/> when a recording
+    /// on this Db is active.
+    /// </summary>
+    /// <param name="options">what the text of the recording shows; values are included by default</param>
+    CommandRecording StartRecording(RecordingOptions? options = null);
 }

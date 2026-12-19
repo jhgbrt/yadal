@@ -13,6 +13,9 @@ public sealed class RecordedCommand
 
     private readonly long _startTimestamp;
 
+    // for Output, InputOutput and ReturnValue parameters: the command's parameters, read again on completion
+    private IDataParameterCollection? _outputSource;
+
     private RecordedCommand(
         int sequence,
         RecordedCommandKind kind,
@@ -41,6 +44,22 @@ public sealed class RecordedCommand
     internal static RecordedCommand BulkCopy(int sequence, string table, IReadOnlyList<string> columns)
         => new(sequence, RecordedCommandKind.BulkCopy, CommandType.TableDirect, table, NoParameters, NoParameterSets, columns);
 
+    /// <summary>
+    /// Reads the values of the Output, InputOutput and ReturnValue parameters again from <paramref name="source"/>
+    /// when the entry completes with a result; <see cref="Parameters"/> must be the array copied from it.
+    /// </summary>
+    internal void CaptureOutputOnCompletion(IDataParameterCollection source)
+    {
+        foreach (var p in Parameters)
+        {
+            if (p.Direction != ParameterDirection.Input)
+            {
+                _outputSource = source;
+                return;
+            }
+        }
+    }
+
     /// <summary>The position of this entry in the recording, starting at 1.</summary>
     public int Sequence { get; }
 
@@ -53,7 +72,11 @@ public sealed class RecordedCommand
     /// <summary>The command text. For a bulk copy, the destination table.</summary>
     public string CommandText { get; }
 
-    /// <summary>The parameters of the command. Empty for a batch (see <see cref="ParameterSets"/>) and a bulk copy.</summary>
+    /// <summary>
+    /// The parameters of the command. Empty for a batch (see <see cref="ParameterSets"/>) and a bulk copy.
+    /// Input parameters have the value they had when the command started; Output, InputOutput and ReturnValue
+    /// parameters the value after execution, when the entry completed with a result.
+    /// </summary>
     public IReadOnlyList<RecordedParameter> Parameters { get; }
 
     /// <summary>For a batch, the parameters of each command in the batch; empty for other kinds.</summary>
@@ -80,7 +103,10 @@ public sealed class RecordedCommand
     /// </summary>
     public IReadOnlyList<int>? RowsRead { get; private set; }
 
-    /// <summary>For a scalar, the value returned (null or <see cref="DBNull.Value"/> for NULL).</summary>
+    /// <summary>
+    /// For a scalar, the value as the provider returned it, before conversion to the type asked for
+    /// (null or <see cref="DBNull.Value"/> for NULL).
+    /// </summary>
     public object? ScalarValue { get; private set; }
 
     /// <summary>The type of the exception thrown by the execution, or null when it did not fail.</summary>
@@ -93,34 +119,50 @@ public sealed class RecordedCommand
 
     internal void CompleteNonQuery(int rowsAffected)
     {
-        if (!TryComplete()) return;
+        if (!TryComplete(captureOutput: true)) return;
         RowsAffected = rowsAffected;
     }
 
     internal void CompleteScalar(object? value)
     {
-        if (!TryComplete()) return;
+        if (!TryComplete(captureOutput: true)) return;
         ScalarValue = value;
     }
 
     internal void CompleteRowsRead(IReadOnlyList<int> rowsPerResultSet)
     {
-        if (!TryComplete()) return;
+        if (!TryComplete(captureOutput: true)) return;
         RowsRead = rowsPerResultSet.ToArray();
     }
 
-    internal void CompleteUnknown() => TryComplete();
+    internal void CompleteUnknown() => TryComplete(captureOutput: false);
 
     internal void Fail(Exception exception)
     {
-        if (!TryComplete()) return;
+        if (!TryComplete(captureOutput: false)) return;
         ExceptionType = exception.GetType();
     }
 
-    private bool TryComplete()
+    /// <summary>Records the failure and returns false, for an exception filter: the exception is not caught.</summary>
+    internal bool RecordFailure(Exception exception)
+    {
+        Fail(exception);
+        return false;
+    }
+
+    private bool TryComplete(bool captureOutput)
     {
         if (IsCompleted) return false;
         IsCompleted = true;
+        if (captureOutput && _outputSource is { } source && Parameters is RecordedParameter[] parameters)
+        {
+            for (var i = 0; i < parameters.Length && i < source.Count; i++)
+            {
+                if (parameters[i].Direction != ParameterDirection.Input && source[i] is IDataParameter p)
+                    parameters[i] = parameters[i].WithValue(p.Value);
+            }
+        }
+        _outputSource = null;
         var ticks = (Stopwatch.GetTimestamp() - _startTimestamp) * ((double)TimeSpan.TicksPerSecond / Stopwatch.Frequency);
         Elapsed = TimeSpan.FromTicks((long)ticks);
         return true;

@@ -262,6 +262,9 @@ namespace Net.Code.ADONet.Tests.Integration.TestSupport
             }
         }
 
+        public Task<List<Product>> GetAllProductsAsync()
+            => _db.Sql(_productQuery.SelectAll).AsEnumerableAsync<Product>().ToListAsync().AsTask();
+
         public int GetCountOfPeople() => _db.Count<Person>();
 
         public Task<int> GetCountOfPeopleAsync() => _db.CountAsync<Person>();

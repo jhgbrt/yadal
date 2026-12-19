@@ -16,7 +16,7 @@ Part of 8.0.0, together with the other 8.0 changes.
 - `CommandRecording.Commands` gives the entries as objects; `CommandRecording.ToText()` gives a stable, documented
   text format for approval and snapshot tests, with options to leave out or replace values (for generated keys or
   timestamps).
-- CRUD batches are recorded as one entry with all parameter sets; `BulkCopy` as one entry with the table, the
+- Each `DbBatch` the CRUD helpers send is recorded as one entry with all its parameter sets; `BulkCopy` as one entry with the table, the
   columns and the row count, without values.
 
 ## Capabilities
@@ -32,7 +32,7 @@ None.
 
 - **Public API**: new member on `IDb` (breaking for other implementations of `IDb`, acceptable in 8.0.0); new types
   `CommandRecording`, `RecordedCommand`, `RecordedParameter`, `RecordingOptions`.
-- **Behaviour and cost**: none unless a recording is active; one null check per command otherwise. While active,
+- **Behaviour and cost**: none unless a recording is active; two null checks per command otherwise. While active,
   memory grows with every command; the docs say it is meant for tests.
 - **Providers**: the same on all providers. `BulkCopy` exists only for SQL Server. Rows read are counted by yadal's
   read methods; for `AsReader` the count is unknown and recorded as such.

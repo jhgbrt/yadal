@@ -152,9 +152,19 @@ public partial class CommandBuilder(DbCommand command, DbConfig config, ILogger?
     /// <param name="selector">mapping function that transforms a datarecord to an instance of type [T]</param>
     public IEnumerable<T> AsEnumerable<T>(Func<IDataRecord, T> selector)
     {
-        using var reader = Execute.Reader();
-        while (reader.Read())
-            yield return selector(reader);
+        var entry = BeginEntry(RecordedCommandKind.Reader);
+        var reader = Execute.Reader(entry);
+        if (entry is not null)
+        {
+            foreach (var item in RecordedRows(reader, entry, Unchecked(selector)))
+                yield return item;
+            yield break;
+        }
+        using (reader)
+        {
+            while (reader.Read())
+                yield return selector(reader);
+        }
     }
 
     /// <summary>
@@ -166,10 +176,20 @@ public partial class CommandBuilder(DbCommand command, DbConfig config, ILogger?
     /// cannot be read into its property; thrown before the first row</exception>
     public IEnumerable<T> AsEnumerable<T>() where T : IMapFromDataRecord<T>
     {
-        using var reader = Execute.Reader();
-        CheckColumns<T>(reader);
-        while (reader.Read())
-            yield return T.Map(reader);
+        var entry = BeginEntry(RecordedCommandKind.Reader);
+        var reader = Execute.Reader(entry);
+        if (entry is not null)
+        {
+            foreach (var item in RecordedRows(reader, entry, CheckedMap<T>))
+                yield return item;
+            yield break;
+        }
+        using (reader)
+        {
+            CheckColumns<T>(reader);
+            while (reader.Read())
+                yield return T.Map(reader);
+        }
     }
 
     /// <summary>
@@ -181,10 +201,20 @@ public partial class CommandBuilder(DbCommand command, DbConfig config, ILogger?
     [RequiresDynamicCode(Trimming.DynamicCodeMessage)]
     internal IEnumerable<T> AsEnumerableByReflection<T>()
     {
-        using var reader = Execute.Reader();
-        var mapper = reader.GetMapper<T>(config, Command.CommandText);
-        while (reader.Read())
-            yield return mapper(reader);
+        var entry = BeginEntry(RecordedCommandKind.Reader);
+        var reader = Execute.Reader(entry);
+        if (entry is not null)
+        {
+            foreach (var item in RecordedRows(reader, entry, r => r.GetMapper<T>(config, Command.CommandText)))
+                yield return item;
+            yield break;
+        }
+        using (reader)
+        {
+            var mapper = reader.GetMapper<T>(config, Command.CommandText);
+            while (reader.Read())
+                yield return mapper(reader);
+        }
     }
 
     /// <summary>
@@ -197,9 +227,22 @@ public partial class CommandBuilder(DbCommand command, DbConfig config, ILogger?
         where T1 : IMapFromDataRecord<T1>
         where T2 : IMapFromDataRecord<T2>
     {
-        using var reader = Execute.Reader();
-        var hasResult = true;
-        return (GetCheckedResultSet<T1>(reader, ref hasResult), GetCheckedResultSet<T2>(reader, ref hasResult));
+        var entry = BeginEntry(RecordedCommandKind.Reader);
+        try
+        {
+            (IReadOnlyCollection<T1>, IReadOnlyCollection<T2>) result;
+            using (var reader = Execute.Reader(entry))
+            {
+                var hasResult = true;
+                result = (GetCheckedResultSet<T1>(reader, ref hasResult), GetCheckedResultSet<T2>(reader, ref hasResult));
+            }
+            entry?.CompleteRowsRead([result.Item1.Count, result.Item2.Count]);
+            return result;
+        }
+        catch (Exception e) when (entry is not null && entry.RecordFailure(e))
+        {
+            throw;
+        }
     }
 
     /// <inheritdoc cref="AsMultiResultSet{T1, T2}()"/>
@@ -208,9 +251,22 @@ public partial class CommandBuilder(DbCommand command, DbConfig config, ILogger?
         where T2 : IMapFromDataRecord<T2>
         where T3 : IMapFromDataRecord<T3>
     {
-        using var reader = Execute.Reader();
-        var hasResult = true;
-        return (GetCheckedResultSet<T1>(reader, ref hasResult), GetCheckedResultSet<T2>(reader, ref hasResult), GetCheckedResultSet<T3>(reader, ref hasResult));
+        var entry = BeginEntry(RecordedCommandKind.Reader);
+        try
+        {
+            (IReadOnlyCollection<T1>, IReadOnlyCollection<T2>, IReadOnlyCollection<T3>) result;
+            using (var reader = Execute.Reader(entry))
+            {
+                var hasResult = true;
+                result = (GetCheckedResultSet<T1>(reader, ref hasResult), GetCheckedResultSet<T2>(reader, ref hasResult), GetCheckedResultSet<T3>(reader, ref hasResult));
+            }
+            entry?.CompleteRowsRead([result.Item1.Count, result.Item2.Count, result.Item3.Count]);
+            return result;
+        }
+        catch (Exception e) when (entry is not null && entry.RecordFailure(e))
+        {
+            throw;
+        }
     }
 
     /// <inheritdoc cref="AsMultiResultSet{T1, T2}()"/>
@@ -220,9 +276,22 @@ public partial class CommandBuilder(DbCommand command, DbConfig config, ILogger?
         where T3 : IMapFromDataRecord<T3>
         where T4 : IMapFromDataRecord<T4>
     {
-        using var reader = Execute.Reader();
-        var hasResult = true;
-        return (GetCheckedResultSet<T1>(reader, ref hasResult), GetCheckedResultSet<T2>(reader, ref hasResult), GetCheckedResultSet<T3>(reader, ref hasResult), GetCheckedResultSet<T4>(reader, ref hasResult));
+        var entry = BeginEntry(RecordedCommandKind.Reader);
+        try
+        {
+            (IReadOnlyCollection<T1>, IReadOnlyCollection<T2>, IReadOnlyCollection<T3>, IReadOnlyCollection<T4>) result;
+            using (var reader = Execute.Reader(entry))
+            {
+                var hasResult = true;
+                result = (GetCheckedResultSet<T1>(reader, ref hasResult), GetCheckedResultSet<T2>(reader, ref hasResult), GetCheckedResultSet<T3>(reader, ref hasResult), GetCheckedResultSet<T4>(reader, ref hasResult));
+            }
+            entry?.CompleteRowsRead([result.Item1.Count, result.Item2.Count, result.Item3.Count, result.Item4.Count]);
+            return result;
+        }
+        catch (Exception e) when (entry is not null && entry.RecordFailure(e))
+        {
+            throw;
+        }
     }
 
     /// <inheritdoc cref="AsMultiResultSet{T1, T2}()"/>
@@ -233,9 +302,22 @@ public partial class CommandBuilder(DbCommand command, DbConfig config, ILogger?
         where T4 : IMapFromDataRecord<T4>
         where T5 : IMapFromDataRecord<T5>
     {
-        using var reader = Execute.Reader();
-        var hasResult = true;
-        return (GetCheckedResultSet<T1>(reader, ref hasResult), GetCheckedResultSet<T2>(reader, ref hasResult), GetCheckedResultSet<T3>(reader, ref hasResult), GetCheckedResultSet<T4>(reader, ref hasResult), GetCheckedResultSet<T5>(reader, ref hasResult));
+        var entry = BeginEntry(RecordedCommandKind.Reader);
+        try
+        {
+            (IReadOnlyCollection<T1>, IReadOnlyCollection<T2>, IReadOnlyCollection<T3>, IReadOnlyCollection<T4>, IReadOnlyCollection<T5>) result;
+            using (var reader = Execute.Reader(entry))
+            {
+                var hasResult = true;
+                result = (GetCheckedResultSet<T1>(reader, ref hasResult), GetCheckedResultSet<T2>(reader, ref hasResult), GetCheckedResultSet<T3>(reader, ref hasResult), GetCheckedResultSet<T4>(reader, ref hasResult), GetCheckedResultSet<T5>(reader, ref hasResult));
+            }
+            entry?.CompleteRowsRead([result.Item1.Count, result.Item2.Count, result.Item3.Count, result.Item4.Count, result.Item5.Count]);
+            return result;
+        }
+        catch (Exception e) when (entry is not null && entry.RecordFailure(e))
+        {
+            throw;
+        }
     }
 
     /// <summary>
@@ -245,32 +327,84 @@ public partial class CommandBuilder(DbCommand command, DbConfig config, ILogger?
     public (IReadOnlyCollection<T1>, IReadOnlyCollection<T2>) AsMultiResultSet<T1, T2>(
         Func<IDataRecord, T1> map1, Func<IDataRecord, T2> map2)
     {
-        using var reader = Execute.Reader();
-        return (GetResultSet(reader, map1), GetResultSet(reader, map2));
+        var entry = BeginEntry(RecordedCommandKind.Reader);
+        try
+        {
+            (IReadOnlyCollection<T1>, IReadOnlyCollection<T2>) result;
+            using (var reader = Execute.Reader(entry))
+            {
+                result = (GetResultSet(reader, map1), GetResultSet(reader, map2));
+            }
+            entry?.CompleteRowsRead([result.Item1.Count, result.Item2.Count]);
+            return result;
+        }
+        catch (Exception e) when (entry is not null && entry.RecordFailure(e))
+        {
+            throw;
+        }
     }
 
     /// <inheritdoc cref="AsMultiResultSet{T1, T2}(Func{IDataRecord, T1}, Func{IDataRecord, T2})"/>
     public (IReadOnlyCollection<T1>, IReadOnlyCollection<T2>, IReadOnlyCollection<T3>) AsMultiResultSet<T1, T2, T3>(
         Func<IDataRecord, T1> map1, Func<IDataRecord, T2> map2, Func<IDataRecord, T3> map3)
     {
-        using var reader = Execute.Reader();
-        return (GetResultSet(reader, map1), GetResultSet(reader, map2), GetResultSet(reader, map3));
+        var entry = BeginEntry(RecordedCommandKind.Reader);
+        try
+        {
+            (IReadOnlyCollection<T1>, IReadOnlyCollection<T2>, IReadOnlyCollection<T3>) result;
+            using (var reader = Execute.Reader(entry))
+            {
+                result = (GetResultSet(reader, map1), GetResultSet(reader, map2), GetResultSet(reader, map3));
+            }
+            entry?.CompleteRowsRead([result.Item1.Count, result.Item2.Count, result.Item3.Count]);
+            return result;
+        }
+        catch (Exception e) when (entry is not null && entry.RecordFailure(e))
+        {
+            throw;
+        }
     }
 
     /// <inheritdoc cref="AsMultiResultSet{T1, T2}(Func{IDataRecord, T1}, Func{IDataRecord, T2})"/>
     public (IReadOnlyCollection<T1>, IReadOnlyCollection<T2>, IReadOnlyCollection<T3>, IReadOnlyCollection<T4>) AsMultiResultSet<T1, T2, T3, T4>(
         Func<IDataRecord, T1> map1, Func<IDataRecord, T2> map2, Func<IDataRecord, T3> map3, Func<IDataRecord, T4> map4)
     {
-        using var reader = Execute.Reader();
-        return (GetResultSet(reader, map1), GetResultSet(reader, map2), GetResultSet(reader, map3), GetResultSet(reader, map4));
+        var entry = BeginEntry(RecordedCommandKind.Reader);
+        try
+        {
+            (IReadOnlyCollection<T1>, IReadOnlyCollection<T2>, IReadOnlyCollection<T3>, IReadOnlyCollection<T4>) result;
+            using (var reader = Execute.Reader(entry))
+            {
+                result = (GetResultSet(reader, map1), GetResultSet(reader, map2), GetResultSet(reader, map3), GetResultSet(reader, map4));
+            }
+            entry?.CompleteRowsRead([result.Item1.Count, result.Item2.Count, result.Item3.Count, result.Item4.Count]);
+            return result;
+        }
+        catch (Exception e) when (entry is not null && entry.RecordFailure(e))
+        {
+            throw;
+        }
     }
 
     /// <inheritdoc cref="AsMultiResultSet{T1, T2}(Func{IDataRecord, T1}, Func{IDataRecord, T2})"/>
     public (IReadOnlyCollection<T1>, IReadOnlyCollection<T2>, IReadOnlyCollection<T3>, IReadOnlyCollection<T4>, IReadOnlyCollection<T5>) AsMultiResultSet<T1, T2, T3, T4, T5>(
         Func<IDataRecord, T1> map1, Func<IDataRecord, T2> map2, Func<IDataRecord, T3> map3, Func<IDataRecord, T4> map4, Func<IDataRecord, T5> map5)
     {
-        using var reader = Execute.Reader();
-        return (GetResultSet(reader, map1), GetResultSet(reader, map2), GetResultSet(reader, map3), GetResultSet(reader, map4), GetResultSet(reader, map5));
+        var entry = BeginEntry(RecordedCommandKind.Reader);
+        try
+        {
+            (IReadOnlyCollection<T1>, IReadOnlyCollection<T2>, IReadOnlyCollection<T3>, IReadOnlyCollection<T4>, IReadOnlyCollection<T5>) result;
+            using (var reader = Execute.Reader(entry))
+            {
+                result = (GetResultSet(reader, map1), GetResultSet(reader, map2), GetResultSet(reader, map3), GetResultSet(reader, map4), GetResultSet(reader, map5));
+            }
+            entry?.CompleteRowsRead([result.Item1.Count, result.Item2.Count, result.Item3.Count, result.Item4.Count, result.Item5.Count]);
+            return result;
+        }
+        catch (Exception e) when (entry is not null && entry.RecordFailure(e))
+        {
+            throw;
+        }
     }
 
     // hasResult: whether the reader is on a result set, i.e. the previous NextResult() returned true. Some readers
@@ -303,6 +437,13 @@ public partial class CommandBuilder(DbCommand command, DbConfig config, ILogger?
     private void CheckColumns<T>(IDataRecord reader) where T : IMapFromDataRecord<T>
         => MappingValidation.Check(reader, typeof(T), T.Columns, config.CheckColumnTypes, Command.CommandText);
 
+    /// <summary>Checks the columns and returns the generated mapper (for a recorded reader).</summary>
+    private Func<IDataRecord, T> CheckedMap<T>(IDataRecord reader) where T : IMapFromDataRecord<T>
+    {
+        CheckColumns<T>(reader);
+        return T.Map;
+    }
+
     private static IReadOnlyCollection<T> GetResultSet<T>(IDataReader reader, Func<IDataRecord, T> map)
     {
         var list = new List<T>();
@@ -320,18 +461,24 @@ public partial class CommandBuilder(DbCommand command, DbConfig config, ILogger?
     /// <summary>
     /// Executes the command, returning the first column of the first result
     /// </summary>
-    public object? AsScalar() => Execute.Scalar();
+    public object? AsScalar() => Execute.Scalar(BeginEntry(RecordedCommandKind.Scalar));
 
     /// <summary>
     /// Executes the command as a SQL statement, returning the number of rows affected
     /// </summary>
-    public int AsNonQuery() => Execute.NonQuery();
+    public int AsNonQuery() => Execute.NonQuery(BeginEntry(RecordedCommandKind.NonQuery));
 
     /// <summary>
     /// Executes the command as a datareader. Use this if you need best performance.
     /// The returned reader is a <see cref="DbDataReader"/>.
     /// </summary>
-    public IDataReader AsReader() => Execute.Reader();
+    public IDataReader AsReader()
+    {
+        var entry = BeginEntry(RecordedCommandKind.Reader);
+        var reader = Execute.Reader(entry);
+        entry?.CompleteUnknown();
+        return reader;
+    }
 
     /// <summary>
     /// Executes the query and returns its single row, mapped with the generated mapper of <typeparamref name="T"/>.
@@ -349,7 +496,7 @@ public partial class CommandBuilder(DbCommand command, DbConfig config, ILogger?
     /// <summary>
     /// Executes the command as a statement, returning the number of rows affected asynchronously
     /// </summary>
-    public Task<int> AsNonQueryAsync(CancellationToken cancellationToken = default) => ExecuteAsync.NonQuery(cancellationToken);
+    public Task<int> AsNonQueryAsync(CancellationToken cancellationToken = default) => ExecuteAsync.NonQuery(BeginEntry(RecordedCommandKind.NonQuery), cancellationToken);
 
     /// <summary>
     /// Executes the command, returning the first column of the first result, converted to the type T asynchronously.
@@ -357,19 +504,23 @@ public partial class CommandBuilder(DbCommand command, DbConfig config, ILogger?
     /// <typeparam name="T">return type</typeparam>
     public async Task<T?> AsScalarAsync<T>(CancellationToken cancellationToken = default)
     {
-        var result = await ExecuteAsync.Scalar(cancellationToken).ConfigureAwait(false);
+        var result = await AsScalarAsync(cancellationToken).ConfigureAwait(false);
         return ConvertTo<T>.From(result);
     }
 
     /// <summary>
     /// Executes the command, returning the first column of the first result asynchronously.
     /// </summary>
-    public Task<object?> AsScalarAsync(CancellationToken cancellationToken = default) => ExecuteAsync.Scalar(cancellationToken);
+    public Task<object?> AsScalarAsync(CancellationToken cancellationToken = default) => ExecuteAsync.Scalar(BeginEntry(RecordedCommandKind.Scalar), cancellationToken);
 
     /// <summary>
     /// Executes the command as a datareader asynchronously. The caller is responsible for disposing the reader.
     /// </summary>
-    public Task<DbDataReader> AsReaderAsync(CancellationToken cancellationToken = default) => ExecuteAsync.Reader(cancellationToken);
+    public Task<DbDataReader> AsReaderAsync(CancellationToken cancellationToken = default)
+    {
+        var entry = BeginEntry(RecordedCommandKind.Reader);
+        return entry is null ? ExecuteAsync.Reader(null, cancellationToken) : RecordedReaderAsync(entry, cancellationToken);
+    }
 
     /// <summary>
     /// Executes the query and maps each row with the given function, asynchronously.
@@ -380,7 +531,14 @@ public partial class CommandBuilder(DbCommand command, DbConfig config, ILogger?
     /// <param name="cancellationToken"></param>
     public async IAsyncEnumerable<T> AsEnumerableAsync<T>(Func<IDataRecord, T> selector, [EnumeratorCancellation] CancellationToken cancellationToken = default)
     {
-        var reader = await ExecuteAsync.Reader(cancellationToken).ConfigureAwait(false);
+        var entry = BeginEntry(RecordedCommandKind.Reader);
+        var reader = await ExecuteAsync.Reader(entry, cancellationToken).ConfigureAwait(false);
+        if (entry is not null)
+        {
+            await foreach (var item in RecordedRowsAsync(reader, entry, Unchecked(selector), cancellationToken).ConfigureAwait(false))
+                yield return item;
+            yield break;
+        }
         await using var _ = reader.ConfigureAwait(false);
         while (await reader.ReadAsync(cancellationToken).ConfigureAwait(false))
             yield return selector(reader);
@@ -395,7 +553,14 @@ public partial class CommandBuilder(DbCommand command, DbConfig config, ILogger?
     /// cannot be read into its property; thrown before the first row</exception>
     public async IAsyncEnumerable<T> AsEnumerableAsync<T>([EnumeratorCancellation] CancellationToken cancellationToken = default) where T : IMapFromDataRecord<T>
     {
-        var reader = await ExecuteAsync.Reader(cancellationToken).ConfigureAwait(false);
+        var entry = BeginEntry(RecordedCommandKind.Reader);
+        var reader = await ExecuteAsync.Reader(entry, cancellationToken).ConfigureAwait(false);
+        if (entry is not null)
+        {
+            await foreach (var item in RecordedRowsAsync(reader, entry, CheckedMap<T>, cancellationToken).ConfigureAwait(false))
+                yield return item;
+            yield break;
+        }
         await using var _ = reader.ConfigureAwait(false);
         CheckColumns<T>(reader);
         while (await reader.ReadAsync(cancellationToken).ConfigureAwait(false))
@@ -407,7 +572,14 @@ public partial class CommandBuilder(DbCommand command, DbConfig config, ILogger?
     [RequiresDynamicCode(Trimming.DynamicCodeMessage)]
     internal async IAsyncEnumerable<T> AsEnumerableByReflectionAsync<T>([EnumeratorCancellation] CancellationToken cancellationToken = default)
     {
-        var reader = await ExecuteAsync.Reader(cancellationToken).ConfigureAwait(false);
+        var entry = BeginEntry(RecordedCommandKind.Reader);
+        var reader = await ExecuteAsync.Reader(entry, cancellationToken).ConfigureAwait(false);
+        if (entry is not null)
+        {
+            await foreach (var item in RecordedRowsAsync(reader, entry, r => r.GetMapper<T>(config, Command.CommandText), cancellationToken).ConfigureAwait(false))
+                yield return item;
+            yield break;
+        }
         await using var _ = reader.ConfigureAwait(false);
         var map = reader.GetMapper<T>(config, Command.CommandText);
         while (await reader.ReadAsync(cancellationToken).ConfigureAwait(false))
@@ -423,11 +595,24 @@ public partial class CommandBuilder(DbCommand command, DbConfig config, ILogger?
         where T1 : IMapFromDataRecord<T1>
         where T2 : IMapFromDataRecord<T2>
     {
-        var reader = await ExecuteAsync.Reader(cancellationToken).ConfigureAwait(false);
-        await using var _ = reader.ConfigureAwait(false);
-        var (r1, hasResult1) = await GetCheckedResultSetAsync<T1>(reader, true, cancellationToken).ConfigureAwait(false);
-        var (r2, _) = await GetCheckedResultSetAsync<T2>(reader, hasResult1, cancellationToken).ConfigureAwait(false);
-        return (r1, r2);
+        var entry = BeginEntry(RecordedCommandKind.Reader);
+        try
+        {
+            var reader = await ExecuteAsync.Reader(entry, cancellationToken).ConfigureAwait(false);
+            (IReadOnlyCollection<T1>, IReadOnlyCollection<T2>) result;
+            await using (reader.ConfigureAwait(false))
+            {
+                    var (r1, hasResult1) = await GetCheckedResultSetAsync<T1>(reader, true, cancellationToken).ConfigureAwait(false);
+                    var (r2, _) = await GetCheckedResultSetAsync<T2>(reader, hasResult1, cancellationToken).ConfigureAwait(false);
+                result = (r1, r2);
+            }
+            entry?.CompleteRowsRead([result.Item1.Count, result.Item2.Count]);
+            return result;
+        }
+        catch (Exception e) when (entry is not null && entry.RecordFailure(e))
+        {
+            throw;
+        }
     }
 
     /// <inheritdoc cref="AsMultiResultSet{T1, T2}()"/>
@@ -436,12 +621,25 @@ public partial class CommandBuilder(DbCommand command, DbConfig config, ILogger?
         where T2 : IMapFromDataRecord<T2>
         where T3 : IMapFromDataRecord<T3>
     {
-        var reader = await ExecuteAsync.Reader(cancellationToken).ConfigureAwait(false);
-        await using var _ = reader.ConfigureAwait(false);
-        var (r1, hasResult1) = await GetCheckedResultSetAsync<T1>(reader, true, cancellationToken).ConfigureAwait(false);
-        var (r2, hasResult2) = await GetCheckedResultSetAsync<T2>(reader, hasResult1, cancellationToken).ConfigureAwait(false);
-        var (r3, _) = await GetCheckedResultSetAsync<T3>(reader, hasResult2, cancellationToken).ConfigureAwait(false);
-        return (r1, r2, r3);
+        var entry = BeginEntry(RecordedCommandKind.Reader);
+        try
+        {
+            var reader = await ExecuteAsync.Reader(entry, cancellationToken).ConfigureAwait(false);
+            (IReadOnlyCollection<T1>, IReadOnlyCollection<T2>, IReadOnlyCollection<T3>) result;
+            await using (reader.ConfigureAwait(false))
+            {
+                    var (r1, hasResult1) = await GetCheckedResultSetAsync<T1>(reader, true, cancellationToken).ConfigureAwait(false);
+                    var (r2, hasResult2) = await GetCheckedResultSetAsync<T2>(reader, hasResult1, cancellationToken).ConfigureAwait(false);
+                    var (r3, _) = await GetCheckedResultSetAsync<T3>(reader, hasResult2, cancellationToken).ConfigureAwait(false);
+                result = (r1, r2, r3);
+            }
+            entry?.CompleteRowsRead([result.Item1.Count, result.Item2.Count, result.Item3.Count]);
+            return result;
+        }
+        catch (Exception e) when (entry is not null && entry.RecordFailure(e))
+        {
+            throw;
+        }
     }
 
     /// <inheritdoc cref="AsMultiResultSet{T1, T2}()"/>
@@ -451,13 +649,26 @@ public partial class CommandBuilder(DbCommand command, DbConfig config, ILogger?
         where T3 : IMapFromDataRecord<T3>
         where T4 : IMapFromDataRecord<T4>
     {
-        var reader = await ExecuteAsync.Reader(cancellationToken).ConfigureAwait(false);
-        await using var _ = reader.ConfigureAwait(false);
-        var (r1, hasResult1) = await GetCheckedResultSetAsync<T1>(reader, true, cancellationToken).ConfigureAwait(false);
-        var (r2, hasResult2) = await GetCheckedResultSetAsync<T2>(reader, hasResult1, cancellationToken).ConfigureAwait(false);
-        var (r3, hasResult3) = await GetCheckedResultSetAsync<T3>(reader, hasResult2, cancellationToken).ConfigureAwait(false);
-        var (r4, _) = await GetCheckedResultSetAsync<T4>(reader, hasResult3, cancellationToken).ConfigureAwait(false);
-        return (r1, r2, r3, r4);
+        var entry = BeginEntry(RecordedCommandKind.Reader);
+        try
+        {
+            var reader = await ExecuteAsync.Reader(entry, cancellationToken).ConfigureAwait(false);
+            (IReadOnlyCollection<T1>, IReadOnlyCollection<T2>, IReadOnlyCollection<T3>, IReadOnlyCollection<T4>) result;
+            await using (reader.ConfigureAwait(false))
+            {
+                    var (r1, hasResult1) = await GetCheckedResultSetAsync<T1>(reader, true, cancellationToken).ConfigureAwait(false);
+                    var (r2, hasResult2) = await GetCheckedResultSetAsync<T2>(reader, hasResult1, cancellationToken).ConfigureAwait(false);
+                    var (r3, hasResult3) = await GetCheckedResultSetAsync<T3>(reader, hasResult2, cancellationToken).ConfigureAwait(false);
+                    var (r4, _) = await GetCheckedResultSetAsync<T4>(reader, hasResult3, cancellationToken).ConfigureAwait(false);
+                result = (r1, r2, r3, r4);
+            }
+            entry?.CompleteRowsRead([result.Item1.Count, result.Item2.Count, result.Item3.Count, result.Item4.Count]);
+            return result;
+        }
+        catch (Exception e) when (entry is not null && entry.RecordFailure(e))
+        {
+            throw;
+        }
     }
 
     /// <inheritdoc cref="AsMultiResultSet{T1, T2}()"/>
@@ -468,64 +679,129 @@ public partial class CommandBuilder(DbCommand command, DbConfig config, ILogger?
         where T4 : IMapFromDataRecord<T4>
         where T5 : IMapFromDataRecord<T5>
     {
-        var reader = await ExecuteAsync.Reader(cancellationToken).ConfigureAwait(false);
-        await using var _ = reader.ConfigureAwait(false);
-        var (r1, hasResult1) = await GetCheckedResultSetAsync<T1>(reader, true, cancellationToken).ConfigureAwait(false);
-        var (r2, hasResult2) = await GetCheckedResultSetAsync<T2>(reader, hasResult1, cancellationToken).ConfigureAwait(false);
-        var (r3, hasResult3) = await GetCheckedResultSetAsync<T3>(reader, hasResult2, cancellationToken).ConfigureAwait(false);
-        var (r4, hasResult4) = await GetCheckedResultSetAsync<T4>(reader, hasResult3, cancellationToken).ConfigureAwait(false);
-        var (r5, _) = await GetCheckedResultSetAsync<T5>(reader, hasResult4, cancellationToken).ConfigureAwait(false);
-        return (r1, r2, r3, r4, r5);
+        var entry = BeginEntry(RecordedCommandKind.Reader);
+        try
+        {
+            var reader = await ExecuteAsync.Reader(entry, cancellationToken).ConfigureAwait(false);
+            (IReadOnlyCollection<T1>, IReadOnlyCollection<T2>, IReadOnlyCollection<T3>, IReadOnlyCollection<T4>, IReadOnlyCollection<T5>) result;
+            await using (reader.ConfigureAwait(false))
+            {
+                    var (r1, hasResult1) = await GetCheckedResultSetAsync<T1>(reader, true, cancellationToken).ConfigureAwait(false);
+                    var (r2, hasResult2) = await GetCheckedResultSetAsync<T2>(reader, hasResult1, cancellationToken).ConfigureAwait(false);
+                    var (r3, hasResult3) = await GetCheckedResultSetAsync<T3>(reader, hasResult2, cancellationToken).ConfigureAwait(false);
+                    var (r4, hasResult4) = await GetCheckedResultSetAsync<T4>(reader, hasResult3, cancellationToken).ConfigureAwait(false);
+                    var (r5, _) = await GetCheckedResultSetAsync<T5>(reader, hasResult4, cancellationToken).ConfigureAwait(false);
+                result = (r1, r2, r3, r4, r5);
+            }
+            entry?.CompleteRowsRead([result.Item1.Count, result.Item2.Count, result.Item3.Count, result.Item4.Count, result.Item5.Count]);
+            return result;
+        }
+        catch (Exception e) when (entry is not null && entry.RecordFailure(e))
+        {
+            throw;
+        }
     }
 
     /// <inheritdoc cref="AsMultiResultSet{T1, T2}(Func{IDataRecord, T1}, Func{IDataRecord, T2})"/>
     public async Task<(IReadOnlyCollection<T1>, IReadOnlyCollection<T2>)> AsMultiResultSetAsync<T1, T2>(
         Func<IDataRecord, T1> map1, Func<IDataRecord, T2> map2, CancellationToken cancellationToken = default)
     {
-        var reader = await ExecuteAsync.Reader(cancellationToken).ConfigureAwait(false);
-        await using var _ = reader.ConfigureAwait(false);
-        return (
-            await GetResultSetAsync(reader, map1, cancellationToken).ConfigureAwait(false),
-            await GetResultSetAsync(reader, map2, cancellationToken).ConfigureAwait(false));
+        var entry = BeginEntry(RecordedCommandKind.Reader);
+        try
+        {
+            var reader = await ExecuteAsync.Reader(entry, cancellationToken).ConfigureAwait(false);
+            (IReadOnlyCollection<T1>, IReadOnlyCollection<T2>) result;
+            await using (reader.ConfigureAwait(false))
+            {
+                result = (
+                    await GetResultSetAsync(reader, map1, cancellationToken).ConfigureAwait(false),
+                    await GetResultSetAsync(reader, map2, cancellationToken).ConfigureAwait(false));
+            }
+            entry?.CompleteRowsRead([result.Item1.Count, result.Item2.Count]);
+            return result;
+        }
+        catch (Exception e) when (entry is not null && entry.RecordFailure(e))
+        {
+            throw;
+        }
     }
 
     /// <inheritdoc cref="AsMultiResultSet{T1, T2}(Func{IDataRecord, T1}, Func{IDataRecord, T2})"/>
     public async Task<(IReadOnlyCollection<T1>, IReadOnlyCollection<T2>, IReadOnlyCollection<T3>)> AsMultiResultSetAsync<T1, T2, T3>(
         Func<IDataRecord, T1> map1, Func<IDataRecord, T2> map2, Func<IDataRecord, T3> map3, CancellationToken cancellationToken = default)
     {
-        var reader = await ExecuteAsync.Reader(cancellationToken).ConfigureAwait(false);
-        await using var _ = reader.ConfigureAwait(false);
-        return (
-            await GetResultSetAsync(reader, map1, cancellationToken).ConfigureAwait(false),
-            await GetResultSetAsync(reader, map2, cancellationToken).ConfigureAwait(false),
-            await GetResultSetAsync(reader, map3, cancellationToken).ConfigureAwait(false));
+        var entry = BeginEntry(RecordedCommandKind.Reader);
+        try
+        {
+            var reader = await ExecuteAsync.Reader(entry, cancellationToken).ConfigureAwait(false);
+            (IReadOnlyCollection<T1>, IReadOnlyCollection<T2>, IReadOnlyCollection<T3>) result;
+            await using (reader.ConfigureAwait(false))
+            {
+                result = (
+                    await GetResultSetAsync(reader, map1, cancellationToken).ConfigureAwait(false),
+                    await GetResultSetAsync(reader, map2, cancellationToken).ConfigureAwait(false),
+                    await GetResultSetAsync(reader, map3, cancellationToken).ConfigureAwait(false));
+            }
+            entry?.CompleteRowsRead([result.Item1.Count, result.Item2.Count, result.Item3.Count]);
+            return result;
+        }
+        catch (Exception e) when (entry is not null && entry.RecordFailure(e))
+        {
+            throw;
+        }
     }
 
     /// <inheritdoc cref="AsMultiResultSet{T1, T2}(Func{IDataRecord, T1}, Func{IDataRecord, T2})"/>
     public async Task<(IReadOnlyCollection<T1>, IReadOnlyCollection<T2>, IReadOnlyCollection<T3>, IReadOnlyCollection<T4>)> AsMultiResultSetAsync<T1, T2, T3, T4>(
         Func<IDataRecord, T1> map1, Func<IDataRecord, T2> map2, Func<IDataRecord, T3> map3, Func<IDataRecord, T4> map4, CancellationToken cancellationToken = default)
     {
-        var reader = await ExecuteAsync.Reader(cancellationToken).ConfigureAwait(false);
-        await using var _ = reader.ConfigureAwait(false);
-        return (
-            await GetResultSetAsync(reader, map1, cancellationToken).ConfigureAwait(false),
-            await GetResultSetAsync(reader, map2, cancellationToken).ConfigureAwait(false),
-            await GetResultSetAsync(reader, map3, cancellationToken).ConfigureAwait(false),
-            await GetResultSetAsync(reader, map4, cancellationToken).ConfigureAwait(false));
+        var entry = BeginEntry(RecordedCommandKind.Reader);
+        try
+        {
+            var reader = await ExecuteAsync.Reader(entry, cancellationToken).ConfigureAwait(false);
+            (IReadOnlyCollection<T1>, IReadOnlyCollection<T2>, IReadOnlyCollection<T3>, IReadOnlyCollection<T4>) result;
+            await using (reader.ConfigureAwait(false))
+            {
+                result = (
+                    await GetResultSetAsync(reader, map1, cancellationToken).ConfigureAwait(false),
+                    await GetResultSetAsync(reader, map2, cancellationToken).ConfigureAwait(false),
+                    await GetResultSetAsync(reader, map3, cancellationToken).ConfigureAwait(false),
+                    await GetResultSetAsync(reader, map4, cancellationToken).ConfigureAwait(false));
+            }
+            entry?.CompleteRowsRead([result.Item1.Count, result.Item2.Count, result.Item3.Count, result.Item4.Count]);
+            return result;
+        }
+        catch (Exception e) when (entry is not null && entry.RecordFailure(e))
+        {
+            throw;
+        }
     }
 
     /// <inheritdoc cref="AsMultiResultSet{T1, T2}(Func{IDataRecord, T1}, Func{IDataRecord, T2})"/>
     public async Task<(IReadOnlyCollection<T1>, IReadOnlyCollection<T2>, IReadOnlyCollection<T3>, IReadOnlyCollection<T4>, IReadOnlyCollection<T5>)> AsMultiResultSetAsync<T1, T2, T3, T4, T5>(
         Func<IDataRecord, T1> map1, Func<IDataRecord, T2> map2, Func<IDataRecord, T3> map3, Func<IDataRecord, T4> map4, Func<IDataRecord, T5> map5, CancellationToken cancellationToken = default)
     {
-        var reader = await ExecuteAsync.Reader(cancellationToken).ConfigureAwait(false);
-        await using var _ = reader.ConfigureAwait(false);
-        return (
-            await GetResultSetAsync(reader, map1, cancellationToken).ConfigureAwait(false),
-            await GetResultSetAsync(reader, map2, cancellationToken).ConfigureAwait(false),
-            await GetResultSetAsync(reader, map3, cancellationToken).ConfigureAwait(false),
-            await GetResultSetAsync(reader, map4, cancellationToken).ConfigureAwait(false),
-            await GetResultSetAsync(reader, map5, cancellationToken).ConfigureAwait(false));
+        var entry = BeginEntry(RecordedCommandKind.Reader);
+        try
+        {
+            var reader = await ExecuteAsync.Reader(entry, cancellationToken).ConfigureAwait(false);
+            (IReadOnlyCollection<T1>, IReadOnlyCollection<T2>, IReadOnlyCollection<T3>, IReadOnlyCollection<T4>, IReadOnlyCollection<T5>) result;
+            await using (reader.ConfigureAwait(false))
+            {
+                result = (
+                    await GetResultSetAsync(reader, map1, cancellationToken).ConfigureAwait(false),
+                    await GetResultSetAsync(reader, map2, cancellationToken).ConfigureAwait(false),
+                    await GetResultSetAsync(reader, map3, cancellationToken).ConfigureAwait(false),
+                    await GetResultSetAsync(reader, map4, cancellationToken).ConfigureAwait(false),
+                    await GetResultSetAsync(reader, map5, cancellationToken).ConfigureAwait(false));
+            }
+            entry?.CompleteRowsRead([result.Item1.Count, result.Item2.Count, result.Item3.Count, result.Item4.Count, result.Item5.Count]);
+            return result;
+        }
+        catch (Exception e) when (entry is not null && entry.RecordFailure(e))
+        {
+            throw;
+        }
     }
 
     private static async Task<IReadOnlyCollection<T>> GetResultSetAsync<T>(DbDataReader reader, Func<IDataRecord, T> map, CancellationToken cancellationToken)

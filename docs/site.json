@@ -38,7 +38,8 @@
         { "path": "TRANSACTIONS.md", "title": "Transactions" },
         { "path": "PROVIDERS.md", "title": "Databases and providers" },
         { "path": "SQL_SERVER.md", "title": "SQL Server extras" },
-        { "path": "LOGGING.md", "title": "Logging" }
+        { "path": "LOGGING.md", "title": "Logging" },
+        { "path": "TESTING.md", "title": "Testing: recording commands" }
       ]
     },
     {
