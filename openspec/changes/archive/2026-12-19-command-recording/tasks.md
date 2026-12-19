@@ -34,4 +34,4 @@
 
 - [x] 5.1 `dotnet build` on `Net.Code.ADONet.sln`
 - [x] 5.2 `dotnet test` on `Net.Code.ADONet.Tests.Unit` and `Net.Code.ADONet.SourceGenerators.Tests`
-- [ ] 5.3 `openspec validate --all`; archive this change in the pull request that completes it
+- [x] 5.3 `openspec validate --all`; archive this change in the pull request that completes it
