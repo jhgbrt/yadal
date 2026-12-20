@@ -22,7 +22,7 @@
       `BulkCopy`, none given the transaction, commits and rolls back
 - [x] 3.2 Integration tests on SQL Server, SQLite, PostgreSQL, MySQL and Oracle: after commit, rollback and dispose the
       `Db` no longer attaches the transaction (design D1 risk)
-- [ ] 3.3 Run all integration tests (`start_databases.cmd`)
+- [x] 3.3 Run all integration tests (`start_databases.cmd`)
 - [x] 3.4 Npgsql and MySqlConnector keep `Connection` after completion (first CI run): return an `IDbTransactionScope`
       that ends the transaction for the `Db` (design D1); unit tests with a provider transaction that keeps its
       connection, a scope that ends once, an ended scope that does not end the next transaction, the Db forgetting its
@@ -43,4 +43,4 @@
 
 - [x] 5.1 `dotnet build` on `Net.Code.ADONet.sln`
 - [x] 5.2 `dotnet test` on `Net.Code.ADONet.Tests.Unit` and `Net.Code.ADONet.SourceGenerators.Tests`
-- [ ] 5.3 `openspec validate --all`; archive this change in the pull request that completes it
+- [x] 5.3 `openspec validate --all`; archive this change in the pull request that completes it
