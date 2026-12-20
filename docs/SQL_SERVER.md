@@ -44,14 +44,15 @@ The list is turned into a `DataTable` with a column per public property, in decl
 await db.BulkCopyAsync(products);
 ```
 
-The copy runs on the `Db`'s own connection. When a transaction is active on it, pass the transaction, or SQL Server rejects the copy:
+The copy runs on the `Db`'s own connection. Inside a transaction begun through the `Db`, it runs in that transaction:
 
 ```csharp fragment
-await db.ConnectAsync();
-await using var transaction = (SqlTransaction)await db.Connection.BeginTransactionAsync();
-await db.BulkCopyAsync(products, transaction);
-await db.Sql("UPDATE Stats SET Loaded = SYSUTCDATETIME()").InTransaction(transaction).AsNonQueryAsync();
+await using var transaction = await db.BeginTransactionAsync();
+await db.BulkCopyAsync(products);
+await db.Sql("UPDATE Stats SET Loaded = SYSUTCDATETIME()").AsNonQueryAsync();
 await transaction.CommitAsync();
 ```
+
+For a transaction you started on `db.Connection` yourself, pass it, `await db.BulkCopyAsync(products, (SqlTransaction)transaction)`, or SQL Server rejects the copy.
 
 For options the helper does not expose (batch size, `KeepIdentity`, `TableLock`), create a `SqlBulkCopy` on `(SqlConnection)db.Connection` yourself.

@@ -93,6 +93,10 @@ Calls compile unchanged, but code compiled against 7.x must be recompiled: the o
 
 `IDb` has a new member, `CommandRecording StartRecording(RecordingOptions? options = null)`. A class of your own that implements `IDb` must add it. A class that wraps a `Db` forwards the call to it. `CommandRecording` has no public constructor, so another implementation, such as a test double, throws `NotSupportedException`. Code that only uses `IDb` needs no change.
 
+## New IDb members: BeginTransaction and BeginTransactionAsync
+
+`IDb` has two new members, `DbTransaction BeginTransaction(IsolationLevel isolationLevel = IsolationLevel.Unspecified)` and `ValueTask<DbTransaction> BeginTransactionAsync(IsolationLevel isolationLevel = IsolationLevel.Unspecified, CancellationToken cancellationToken = default)`. A class of your own that implements `IDb` must add them; a class that wraps a `Db` forwards the calls to it. Code that only uses `IDb` needs no change.
+
 ## New in 8.0
 
 - `IMapFromDataRecord<T>`, implemented by the generator for `partial` `[MapFromDataRecord]` types, with the columns each type reads.
@@ -101,4 +105,5 @@ Calls compile unchanged, but code compiled against 7.x must be recompiled: the o
 - `AsMultiResultSetAsync<T1, ...>()`, and `AsMultiResultSet` and `AsMultiResultSetAsync` overloads that take one mapping function per result set.
 - `AsScalarAsync()`, the async form of `AsScalar()`.
 - `IDb.StartRecording()` and `CommandRecording`, to record the commands a `Db` runs, for approval tests. See [Testing: recording commands](TESTING.md).
+- `IDb.BeginTransaction()` and `BeginTransactionAsync()`: every command the `Db` runs is in the transaction, without `InTransaction`. See [Transactions](TRANSACTIONS.md).
 - Every read method on `CommandBuilder` has a synchronous form and an async form with the same name plus `Async`.

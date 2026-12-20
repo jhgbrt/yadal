@@ -169,6 +169,71 @@ public class Db : IDb
 
     public string ConnectionString => _connection.ConnectionString;
 
+    // The transaction begun through this Db. ADO.NET sets DbTransaction.Connection to null once a transaction is
+    // committed, rolled back or disposed; that is when the Db stops attaching it.
+    private DbTransaction? _transaction;
+
+    private DbTransaction? ActiveTransaction
+    {
+        get
+        {
+            if (_transaction is not null && IsCompleted(_transaction))
+                _transaction = null;
+            return _transaction;
+        }
+    }
+
+    // System.Data.SQLite throws ObjectDisposedException from Connection once the transaction is disposed, instead of
+    // returning null. That happens once: the Db then forgets the transaction.
+    private static bool IsCompleted(DbTransaction transaction)
+    {
+        try
+        {
+            return transaction.Connection is null;
+        }
+        catch (ObjectDisposedException)
+        {
+            return true;
+        }
+    }
+
+    /// <inheritdoc/>
+    public DbTransaction BeginTransaction(IsolationLevel isolationLevel = IsolationLevel.Unspecified)
+    {
+        ThrowIfTransactionActive();
+        Connect();
+        return _transaction = _connection.BeginTransaction(isolationLevel);
+    }
+
+    /// <inheritdoc/>
+    public async ValueTask<DbTransaction> BeginTransactionAsync(IsolationLevel isolationLevel = IsolationLevel.Unspecified, CancellationToken cancellationToken = default)
+    {
+        ThrowIfTransactionActive();
+        await ConnectAsync(cancellationToken).ConfigureAwait(false);
+        return _transaction = await _connection.BeginTransactionAsync(isolationLevel, cancellationToken).ConfigureAwait(false);
+    }
+
+    private void ThrowIfTransactionActive()
+    {
+        if (ActiveTransaction is not null)
+            throw new InvalidOperationException("A transaction begun through this Db is active. Commit, roll back or dispose it before beginning another one.");
+    }
+
+    /// <summary>
+    /// The transaction a command or batch runs in: the transaction begun through this Db while it is active,
+    /// else <paramref name="requested"/>. Throws when <paramref name="requested"/> is another transaction than
+    /// the active one.
+    /// </summary>
+    internal DbTransaction? TransactionFor(DbTransaction? requested)
+    {
+        var active = ActiveTransaction;
+        if (active is null)
+            return requested;
+        if (requested is not null && !ReferenceEquals(requested, active))
+            throw new InvalidOperationException("The command has a different transaction than the one begun through its Db. Pass the Db's transaction, or none.");
+        return active;
+    }
+
     public void Dispose()
     {
         if (_connection == null || _externalConnection) return;
@@ -202,7 +267,10 @@ public class Db : IDb
         // the connection is opened (synchronously or asynchronously) when the command is executed
         var cmd = _connection.CreateCommand();
         Config.PrepareCommand(cmd);
-        return new CommandBuilder(cmd, Config, _logger) { LogParameterValues = LogParameterValues, Owner = this }.OfType(commandType).WithCommandText(command);
+        // Some providers (Microsoft.Data.Sqlite) give a new command the connection's open transaction. When that is
+        // this Db's transaction, the builder treats it as attached by the Db, not set with InTransaction.
+        var attached = cmd.Transaction is { } transaction && ReferenceEquals(transaction, ActiveTransaction) ? transaction : null;
+        return new CommandBuilder(cmd, Config, _logger) { LogParameterValues = LogParameterValues, Owner = this, AttachedTransaction = attached }.OfType(commandType).WithCommandText(command);
     }
 
     /// <summary>
@@ -223,7 +291,7 @@ public class Db : IDb
             Connect();
             foreach (var chunk in parameterSets.Chunk(batchSize))
             {
-                using var batch = CreateBatch(sql, chunk, transaction);
+                using var batch = CreateBatch(sql, chunk, TransactionFor(transaction));
                 var entry = BeginBatch(batch, sql);
                 try
                 {
@@ -256,7 +324,7 @@ public class Db : IDb
             await ConnectAsync(cancellationToken).ConfigureAwait(false);
             foreach (var chunk in parameterSets.Chunk(batchSize))
             {
-                var batch = CreateBatch(sql, chunk, transaction);
+                var batch = CreateBatch(sql, chunk, TransactionFor(transaction));
                 await using var _ = batch.ConfigureAwait(false);
                 var entry = BeginBatch(batch, sql);
                 try

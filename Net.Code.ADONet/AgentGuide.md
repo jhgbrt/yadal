@@ -18,7 +18,7 @@ This page is for coding agents, and for people who review their code. The tests 
 | Run an insert, update or delete | `AsNonQueryAsync(cancellationToken)`, which returns the rows affected. |
 | Pass parameters | `WithParameters(new { id, name })`; one at a time, or one with an explicit `DbType`: `WithParameter("name", name, DbType.String, size: 100)`. |
 | Call a stored procedure | `db.StoredProcedure(name)`, then as above. |
-| Use a transaction | `await db.ConnectAsync(cancellationToken)`, `await db.Connection.BeginTransactionAsync(cancellationToken)`, then `.InTransaction(transaction)` on each command. See [Transactions](https://jhgbrt.github.io/yadal/TRANSACTIONS.md). |
+| Use a transaction | `await using var transaction = await db.BeginTransactionAsync(cancellationToken: cancellationToken)`; every command and helper of the `Db` runs in it; then `CommitAsync`. See [Transactions](https://jhgbrt.github.io/yadal/TRANSACTIONS.md). |
 | Read several result sets | `AsMultiResultSetAsync<Order, OrderLine>(cancellationToken)` (two to five types). |
 | Insert, update, delete or select whole rows of one table | `InsertAsync(items, cancellationToken)`, `UpdateAsync`, `DeleteAsync`, `SelectOneAsync<T>(key, cancellationToken)`, `SelectAllAsync<T>`, `CountAsync<T>`. See [CRUD helpers](https://jhgbrt.github.io/yadal/CRUD.md). |
 | Load many rows into SQL Server | `BulkCopyAsync(items, cancellationToken)`, from `Net.Code.ADONet.Extensions.SqlClient`. See [SQL Server extras](https://jhgbrt.github.io/yadal/SQL_SERVER.md). |
@@ -59,13 +59,11 @@ var changed = await db.Sql("UPDATE Product SET Price = Price * 2 WHERE Id = @id"
     .AsNonQueryAsync(cancellationToken);
 Console.WriteLine($"{ink.Name} {count} {changed}"); // Ink 2 1
 
-// a transaction: pass it to every command
-await db.ConnectAsync(cancellationToken);
-await using (var transaction = await db.Connection.BeginTransactionAsync(cancellationToken))
+// a transaction: every command of the Db runs in it
+await using (var transaction = await db.BeginTransactionAsync(cancellationToken: cancellationToken))
 {
     await db.Sql("DELETE FROM Product WHERE Id = @id")
         .WithParameter("id", 2)
-        .InTransaction(transaction)
         .AsNonQueryAsync(cancellationToken);
     await transaction.RollbackAsync(cancellationToken);
 }
@@ -103,7 +101,7 @@ public record Product(int Id, string Name, decimal Price);
 ## Rules
 
 1. **Create one `Db` per unit of work** (a request, a job, a method) and dispose it: `await using var db = ...`. A `Db` holds one connection and is not thread-safe. Do not keep it in a static field or a singleton. The connection pool makes a new `Db` cheap.
-2. **Do not open the connection.** The first command opens it. Call `ConnectAsync` only before `db.Connection.BeginTransactionAsync`.
+2. **Do not open the connection.** The first command, or `BeginTransactionAsync`, opens it.
 3. **Put values in parameters**, never in the SQL text: no string concatenation, no interpolation. Write the parameter with the prefix of the database, `@name` (`:name` for Oracle).
 4. **Write the SQL as a constant** in the `db.Sql(...)` call, with the whole chain in one expression. The analyzer then checks the parameters and the `SELECT` list at compile time (ADONET003 to ADONET005).
 5. **Read rows into a `public partial` record marked `[MapFromDataRecord]`**, with one property per column, named as the column. Rename in SQL with `AS` when the names differ. Make a property nullable (`int?`, `string?`) when its column can be `NULL`.
@@ -133,7 +131,7 @@ At run time:
 | `NullReferenceException`: "Column 'X' is NULL, but ..." | A `NULL` for a non-nullable value-type property. | Make the property nullable, or use `COALESCE` in the SQL. |
 | `NullReferenceException`: "Value is DbNull (NULL) ..." | `AsScalar<int>()` read `NULL` or no row. | Ask for `int?`. |
 | `InvalidOperationException` from `Single<T>()` | No row, or more than one. | Use `AsEnumerable<T>().SingleOrDefault()` when the row can be missing. |
-| SqlClient: "ExecuteNonQuery requires the command to have a transaction" | A command without the active transaction. | Pass the transaction to every command (`InTransaction`) and helper (`InsertAsync(items, transaction, cancellationToken)`). |
+| SqlClient: "ExecuteNonQuery requires the command to have a transaction" | A command without the active transaction. | Begin it with `db.BeginTransactionAsync()`, so every command gets it; or pass it to every command (`InTransaction`) and helper (`InsertAsync(items, transaction, cancellationToken)`). |
 | `InvalidOperationException` from `StartRecording()` | A recording is already active on this `Db`. | Dispose the first recording. |
 
 ## Databases

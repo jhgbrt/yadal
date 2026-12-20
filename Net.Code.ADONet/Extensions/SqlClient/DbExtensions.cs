@@ -54,7 +54,7 @@ public static class DbExtensions
         /// </summary>
         /// <typeparam name="T"></typeparam>
         /// <param name="items"></param>
-        /// <param name="transaction">the transaction (on the Db's connection) to use, or null</param>
+        /// <param name="transaction">the transaction (on the Db's connection) to use, or null: within a transaction begun through the Db, that one</param>
         [RequiresUnreferencedCode(Trimming.ReflectionMessage)]
         [RequiresDynamicCode(Trimming.DynamicCodeMessage)]
         public void BulkCopy<T>(IEnumerable<T> items, SqlTransaction? transaction)
@@ -92,7 +92,7 @@ public static class DbExtensions
         /// </summary>
         /// <typeparam name="T"></typeparam>
         /// <param name="items"></param>
-        /// <param name="transaction">the transaction (on the Db's connection) to use, or null</param>
+        /// <param name="transaction">the transaction (on the Db's connection) to use, or null: within a transaction begun through the Db, that one</param>
         /// <param name="cancellationToken"></param>
         [RequiresUnreferencedCode(Trimming.ReflectionMessage)]
         [RequiresDynamicCode(Trimming.DynamicCodeMessage)]
@@ -139,6 +139,9 @@ public static class DbExtensions
         // Use the Db's own connection rather than a new connection from db.ConnectionString: once a
         // connection has been opened, SqlClient removes the password from its ConnectionString
         // (unless Persist Security Info=true), so a new connection would fail to log in.
+        // Within a transaction begun through the Db, the bulk copy runs in it.
+        if (db is Db concrete)
+            transaction = (SqlTransaction?)concrete.TransactionFor(transaction);
         var bcp = new SqlBulkCopy(connection, SqlBulkCopyOptions.Default, transaction)
         {
             DestinationTableName = typeof(T).GetTableName(db.MappingConvention)

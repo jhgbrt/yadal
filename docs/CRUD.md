@@ -11,7 +11,7 @@ For simple tables, the CRUD helpers write the SQL for you from the type: one tab
 | `SelectAll<T>()`, `SelectAllAsync<T>()` | `SELECT ... FROM T` |
 | `Count<T>()`, `CountAsync<T>()` | `SELECT COUNT(*) FROM T` |
 
-Each has an overload that takes a `DbTransaction`, to run in a [transaction](TRANSACTIONS.md): `db.Insert(items, transaction)`, `await db.InsertAsync(items, transaction, cancellationToken)`. Pass `null` for no transaction.
+Inside a transaction begun with `db.BeginTransaction()`, they run in it without being given it (see [Transactions](TRANSACTIONS.md)). For a transaction you started on `db.Connection` yourself, each has an overload that takes a `DbTransaction`: `db.Insert(items, transaction)`, `await db.InsertAsync(items, transaction, cancellationToken)`. Pass `null` for no transaction.
 
 ```csharp
 using System.ComponentModel.DataAnnotations;
@@ -61,7 +61,7 @@ var line = db.SelectOne<OrderLine>(new { OrderId = 10, LineNumber = 2 });
 
 On .NET 8 and later, when the provider supports `DbBatch` (SqlClient and Npgsql do), `Insert`, `Update` and `Delete` send their statements in batches of 100, one round trip per batch. Otherwise, and with Oracle, they reuse one command and run it per item.
 
-With Npgsql, each batch runs in an implicit transaction: when one row fails, the other rows of the same batch are rolled back too, while earlier batches stay. To make the whole operation all-or-nothing, pass a [transaction](TRANSACTIONS.md); the batches then run in it.
+With Npgsql, each batch runs in an implicit transaction: when one row fails, the other rows of the same batch are rolled back too, while earlier batches stay. To make the whole operation all-or-nothing, run it in a [transaction](TRANSACTIONS.md); the batches then run in it.
 
 ## When to write the SQL yourself
 

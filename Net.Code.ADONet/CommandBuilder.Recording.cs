@@ -10,8 +10,30 @@ public partial class CommandBuilder
     /// <summary>The Db that created this builder; its active recording, if any, records the commands.</summary>
     internal Db? Owner { get; init; }
 
-    /// <summary>Starts a recording entry for this command, or returns null when no recording is active.</summary>
-    private RecordedCommand? BeginEntry(RecordedCommandKind kind) => Owner?.Recording?.Begin(kind, Command);
+    /// <summary>
+    /// Runs before every execution: attaches the owner's transaction (see <see cref="AttachTransaction"/>), then
+    /// starts a recording entry for this command, or returns null when no recording is active.
+    /// </summary>
+    private RecordedCommand? BeginEntry(RecordedCommandKind kind)
+    {
+        if (Owner is null)
+            return null;
+        AttachTransaction(Owner);
+        return Owner.Recording?.Begin(kind, Command);
+    }
+
+    // The transaction this builder attached from its owner at its last execution, as opposed to one set with
+    // InTransaction: it is replaced (or removed) once the owner's transaction has completed.
+    private DbTransaction? _attachedTransaction;
+    internal DbTransaction? AttachedTransaction { init => _attachedTransaction = value; }
+
+    private void AttachTransaction(Db owner)
+    {
+        var requested = ReferenceEquals(Command.Transaction, _attachedTransaction) ? null : Command.Transaction;
+        var transaction = owner.TransactionFor(requested);
+        Command.Transaction = transaction;
+        _attachedTransaction = requested is null ? transaction : null;
+    }
 
     // The rows of a recorded reader: counted, and the entry completed when the enumeration ends or is disposed,
     // after the reader is closed (providers set output parameters then). prepare checks the result and returns the

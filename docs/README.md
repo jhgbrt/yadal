@@ -18,7 +18,7 @@ The Net.Code.ADONet documentation, published at [jhgbrt.github.io/yadal](https:/
 - [Generated mappers and AOT](SOURCE_GENERATOR.md): `[MapFromDataRecord]`, `IMapFromDataRecord<T>`, `partial`, supported types, trimming and Native AOT.
 - [Analyzer warnings](ANALYZERS.md): ADONET001-005, including the compile-time checks of SQL parameters and `SELECT` lists.
 - [CRUD helpers](CRUD.md): insert, update, delete and select by key, and batching.
-- [Transactions](TRANSACTIONS.md): connection transactions and `TransactionScope`.
+- [Transactions](TRANSACTIONS.md): a transaction on the `Db`, connection transactions and `TransactionScope`.
 - [Databases and providers](PROVIDERS.md): `DbConfig`, naming conventions, Oracle.
 - [SQL Server extras](SQL_SERVER.md): table-valued parameters and bulk copy.
 - [Logging](LOGGING.md): what is logged, and how to turn it on.
