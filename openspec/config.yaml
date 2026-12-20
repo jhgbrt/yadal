@@ -2,7 +2,7 @@ schema: spec-driven
 
 # Project context, shown to agents when they create change artifacts.
 context: |
-  Net.Code.ADONet (YaDal): a small fluent API over ADO.NET, not an ORM, released on nuget.org (7.x, semantic
+  Net.Code.ADONet (YaDal): a small fluent API over ADO.NET, not an ORM, released on nuget.org (8.x, semantic
   versioning). The library (Net.Code.ADONet) targets net8.0 and is AOT compatible except for WithParameters(object),
   the CRUD helpers and the other reflection-based helpers; package validation checks binary compatibility against
   the previous release. Net.Code.ADONet.SourceGenerators (netstandard2.0) generates [MapFromDataRecord] mappers and
@@ -14,6 +14,10 @@ context: |
   docs/site.json), release notes in docs/RELEASE_NOTES.md. Net.Code.ADONet.Playground (Blazor WebAssembly, published
   to /playground/ on the site, needs the wasm-tools workload to publish) compiles and runs the docs examples in the
   browser. Rules: see AGENTS.md.
+  Delivery: no branches or pull requests; commits go straight to master, and every push deploys the site and playground.
+  A release is an explicit step (tools/release.sh <version>, RELEASING.md): it dates the '## Unreleased' section of
+  docs/RELEASE_NOTES.md, tags v<version>, and release.yml publishes to nuget.org. Changes users notice go under
+  '## Unreleased'; docs write {{version}} instead of a version number.
 
 rules:
   proposal:

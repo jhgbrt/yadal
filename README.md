@@ -1,4 +1,4 @@
-[![CI](https://github.com/jhgbrt/yadal/actions/workflows/buildandtest.yml/badge.svg)](https://github.com/jhgbrt/yadal/actions/workflows/buildandtest.yml)
+[![CI](https://github.com/jhgbrt/yadal/actions/workflows/ci.yml/badge.svg)](https://github.com/jhgbrt/yadal/actions/workflows/ci.yml)
 [![Docs](https://github.com/jhgbrt/yadal/actions/workflows/pages.yml/badge.svg)](https://jhgbrt.github.io/yadal/)
 [![NuGet](https://img.shields.io/nuget/v/Net.Code.ADONet.svg)](https://www.nuget.org/packages/Net.Code.ADONet)
 [![Downloads](https://img.shields.io/nuget/dt/Net.Code.ADONet.svg)](https://www.nuget.org/packages/Net.Code.ADONet)

@@ -1,0 +1,75 @@
+name: Release
+
+# Publishes Net.Code.ADONet to nuget.org when a version tag such as v1.2.3 is pushed (RELEASING.md).
+# Authentication uses nuget.org trusted publishing: the job exchanges its GitHub OIDC token for a short-lived API key,
+# so the repository stores no NuGet API key. The matching policy on nuget.org names owner jhgbrt, repository
+# yadal, workflow file release.yml and environment release.
+on:
+  push:
+    tags:
+      - "v*"
+
+permissions:
+  contents: read
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    environment: release
+    permissions:
+      contents: read
+      id-token: write # lets NuGet/login request the OIDC token
+      actions: write # starts the Pages workflow once nuget.org serves the version
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
+        with:
+          global-json-file: global.json
+      - name: Check that the tag matches the version
+        run: |
+          version=$(dotnet msbuild Net.Code.ADONet/Net.Code.ADONet.csproj -getProperty:Version)
+          if [ "v$version" != "$GITHUB_REF_NAME" ]; then
+            echo "::error::Tag $GITHUB_REF_NAME does not match version $version (Version in Net.Code.ADONet.csproj)."
+            exit 1
+          fi
+      - name: Build
+        run: dotnet build Net.Code.ADONet.sln -c Release
+      - name: Test
+        run: |
+          dotnet test Net.Code.ADONet.Tests.Unit -c Release --no-build
+          dotnet test Net.Code.ADONet.SourceGenerators.Tests -c Release --no-build
+      - name: Pack
+        run: dotnet pack Net.Code.ADONet/Net.Code.ADONet.csproj -c Release --no-build -o artifacts
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: packages
+          path: artifacts/
+          if-no-files-found: error
+      - name: NuGet login
+        id: login
+        uses: NuGet/login@8d196754b4036150537f80ac539e15c2f1028841 # v1.2.0
+        with:
+          user: ${{ secrets.NUGET_USER }} # nuget.org profile name, not the email address
+      # Pushing a .nupkg also pushes the .snupkg next to it. --skip-duplicate lets a re-run finish a release that
+      # stopped part-way.
+      - name: Push
+        run: |
+          for package in Net.Code.ADONet; do
+            dotnet nuget push "artifacts/$package.${GITHUB_REF_NAME#v}.nupkg" --api-key "${{ steps.login.outputs.NUGET_API_KEY }}" --source https://api.nuget.org/v3/index.json --skip-duplicate
+          done
+      # The site shows the latest version on nuget.org (tools/build-site.sh): deploy it again once nuget.org serves
+      # this one. A new version takes a few minutes, a new package ID up to an hour.
+      - name: Wait for nuget.org to serve the version
+        run: |
+          for attempt in $(seq 1 120); do
+            if curl -fsS https://api.nuget.org/v3-flatcontainer/net.code.adonet/index.json | grep -qF "\"${GITHUB_REF_NAME#v}\""; then
+              exit 0
+            fi
+            sleep 30
+          done
+          echo "::error::nuget.org does not serve ${GITHUB_REF_NAME#v} after an hour; run the Pages workflow once it does."
+          exit 1
+      - name: Deploy the site with the new version
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh workflow run pages.yml --ref master --repo "$GITHUB_REPOSITORY"

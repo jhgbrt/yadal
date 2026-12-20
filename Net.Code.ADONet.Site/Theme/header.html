@@ -1,0 +1,25 @@
+  <header class="site-header">
+    <button type="button" class="menu" aria-label="Show navigation" aria-expanded="false" aria-controls="sidebar-panel"><span></span></button>
+    <div class="brand-group">
+      <a class="home-link" href="https://jhgbrt.github.io/" aria-label="jhgbrt: all projects"><svg class="mark" viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="8" fill="#5b3fd9" stroke="none"/><path d="M8 22 15 11 24 20" stroke="#fff" stroke-width="2.5" fill="none"/><circle cx="8" cy="22" r="3.5" fill="#fff" stroke="none"/><circle cx="15" cy="11" r="3.5" fill="#fff" stroke="none"/><circle cx="24" cy="20" r="3.5" fill="#fff" stroke="none"/></svg><span>jhgbrt</span></a>
+      <span class="slash" aria-hidden="true">/</span>
+      <a class="brand" href="{{root}}">{{site_title}}</a>{{version}}
+    </div>
+    <nav class="tabs" aria-label="Site">{{tabs}}</nav>
+    <div class="tools">
+      <a class="icon-link" href="{{repository}}" aria-label="Source on GitHub" title="GitHub"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 19c-4.3 1.4-4.3-2.5-6-3m12 5v-3.5c0-1 .1-1.4-.5-2 2.8-.3 5.5-1.4 5.5-6a4.6 4.6 0 0 0-1.3-3.2 4.2 4.2 0 0 0-.1-3.2s-1.1-.3-3.5 1.3a12.3 12.3 0 0 0-6.2 0C6.5 2.8 5.4 3.1 5.4 3.1a4.2 4.2 0 0 0-.1 3.2A4.6 4.6 0 0 0 4 9.5c0 4.6 2.7 5.7 5.5 6-.6.6-.6 1.2-.5 2V21"/></svg></a>
+      <a class="icon-link" href="https://www.nuget.org/packages/Net.Code.ADONet" aria-label="Net.Code.ADONet on NuGet" title="NuGet"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="7" cy="17" r="2"/><circle cx="15" cy="9" r="3"/><path d="M4 13V5h8M11 20h8V12"/></svg></a>
+      <button type="button" class="search-open" aria-label="Search" aria-keyshortcuts="/"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><span>Search</span><kbd>/</kbd></button>
+      <button type="button" class="theme-toggle" aria-label="Switch between light and dark"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a9 9 0 1 0 9 9 7 7 0 0 1-9-9Z"/></svg></button>
+    </div>
+  </header>
+
+  <dialog class="search" aria-label="Search the documentation">
+    <form method="dialog" class="search-box">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+      <input type="search" placeholder="Search the documentation" aria-label="Search" autocomplete="off" spellcheck="false">
+      <kbd>Esc</kbd>
+    </form>
+    <ol class="search-results" role="listbox"></ol>
+    <p class="search-empty" hidden>No pages match. Try a shorter word, such as "parameter" or "mapping".</p>
+  </dialog>

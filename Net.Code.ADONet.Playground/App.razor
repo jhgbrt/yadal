@@ -7,27 +7,6 @@
 
 <PageTitle>Playground · Net.Code.ADONet</PageTitle>
 
-<header class="site-header">
-  <div class="brand-group">
-    <a class="home-link" href="https://jhgbrt.github.io/" aria-label="jhgbrt: all projects"><svg class="mark" viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="8" fill="#5b3fd9" stroke="none" /><path d="M8 22 15 11 24 20" stroke="#fff" stroke-width="2.5" fill="none" /><circle cx="8" cy="22" r="3.5" fill="#fff" stroke="none" /><circle cx="15" cy="11" r="3.5" fill="#fff" stroke="none" /><circle cx="24" cy="20" r="3.5" fill="#fff" stroke="none" /></svg><span>jhgbrt</span></a>
-    <span class="slash" aria-hidden="true">/</span>
-    <a class="brand" href="../">Net.Code.ADONet</a>
-  </div>
-  <nav class="tabs" aria-label="Site">
-    <a href="../">Get started</a>
-    <a href="../CONNECTIONS.html">Guide</a>
-    <a href="../RELEASE_NOTES.html">Reference</a>
-    <a href="./" aria-current="page">Playground</a>
-    <a href="https://www.nuget.org/packages/Net.Code.ADONet">NuGet</a>
-    <a href="https://github.com/jhgbrt/yadal">GitHub</a>
-  </nav>
-  <div class="tools">
-    <button type="button" class="theme-toggle" aria-label="Switch between light and dark" @onclick="ToggleTheme">
-      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a9 9 0 1 0 9 9 7 7 0 0 1-9-9Z" /></svg>
-    </button>
-  </div>
-</header>
-
 <main class="playground">
   <section class="editors" aria-label="Code">
     <div class="toolbar">
@@ -300,8 +279,6 @@
     }
 
     private Task GoTo(PlaygroundDiagnostic diagnostic) => Editor("goTo", diagnostic.Line, diagnostic.Column);
-
-    private Task ToggleTheme() => Js("playground.toggleTheme");
 
     // The page keeps working when a script fails (a blocked clipboard, an old browser).
     private async Task Js(string identifier, params object?[] args)

@@ -26,6 +26,12 @@ internal static partial class SiteBuilder
     /// <summary>The file in the docs folder that describes the site.</summary>
     public const string ConfigFileName = "site.json";
 
+    /// <summary>Marks the start of the block in a page the site does not generate, such as the playground, that the build fills with the site header.</summary>
+    public const string HeaderStart = "<!-- site:header -->";
+
+    /// <summary>Marks the end of the block that <see cref="HeaderStart"/> starts.</summary>
+    public const string HeaderEnd = "<!-- /site:header -->";
+
     private static readonly MarkdownPipeline Pipeline = new MarkdownPipelineBuilder()
         .UseYamlFrontMatter()
         .UsePipeTables()
@@ -41,7 +47,8 @@ internal static partial class SiteBuilder
     /// <param name="docs">The docs folder, holding <c>site.json</c> and the Markdown.</param>
     /// <param name="output">The folder to write the site to. It is emptied first, except for <paramref name="keep"/>.</param>
     /// <param name="keep">Top-level folders of <paramref name="output"/> to leave alone.</param>
-    public static SiteBuildResult Build(string docs, string output, IReadOnlyCollection<string>? keep = null)
+    /// <param name="version">The latest version on nuget.org: shown next to the site title, and put in place of <c>{{version}}</c> in the pages.</param>
+    public static SiteBuildResult Build(string docs, string output, IReadOnlyCollection<string>? keep = null, string? version = null)
     {
         docs = Path.GetFullPath(docs);
         output = Path.GetFullPath(output);
@@ -50,7 +57,7 @@ internal static partial class SiteBuilder
         var config = SiteConfig.Load(Path.Combine(docs, ConfigFileName));
         var errors = new List<string>();
 
-        var pages = LoadPages(docs, errors);
+        var pages = LoadPages(docs, errors, version);
         var navigation = new SiteNavigation(config, pages, errors);
         foreach (var page in pages.Values)
         {
@@ -58,7 +65,7 @@ internal static partial class SiteBuilder
         }
 
         Clean(output, keep);
-        var layout = new SiteLayout(config, navigation, ThemeFile("layout.html"));
+        var layout = new SiteLayout(config, navigation, ThemeFile("layout.html"), ThemeFile("header.html"), version);
         foreach (var page in pages.Values)
         {
             var html = layout.Render(page, RenderBody(page));
@@ -74,6 +81,7 @@ internal static partial class SiteBuilder
         Write(Path.Combine(output, "search.json"), SearchIndex(pages.Values, navigation));
         Write(Path.Combine(output, "404.html"), layout.RenderNotFound());
         Write(Path.Combine(output, ".nojekyll"), string.Empty);
+        AddHeaders(output, config, layout, errors);
         LlmsFiles.Write(output, config, navigation, pages, docs, repository);
         errors.AddRange(LinkChecker.Check(output, [.. keep, .. config.OptionalFolders], config.SiteUrl));
         return new SiteBuildResult(pages.Count, errors);
@@ -89,10 +97,50 @@ internal static partial class SiteBuilder
             : source[..^3] + ".html";
     }
 
+    /// <summary>
+    /// Gives the pages the site does not generate the site header: for every tab that links to a folder of the site,
+    /// such as <c>playground/</c>, the block between <see cref="HeaderStart"/> and <see cref="HeaderEnd"/> in that
+    /// folder's <c>index.html</c> is replaced with the header, so the playground shows the same menu as the
+    /// documentation. The markers stay, so a second build replaces the header again. A folder that is not there is left
+    /// to the link check.
+    /// </summary>
+    private static void AddHeaders(string output, SiteConfig config, SiteLayout layout, List<string> errors)
+    {
+        foreach (var url in config.Tabs.Select(tab => tab.Url).OfType<string>())
+        {
+            if (url.Contains(':', StringComparison.Ordinal) || !url.EndsWith('/'))
+            {
+                continue;
+            }
+
+            var page = url + "index.html";
+            var path = Path.Combine(output, page);
+            if (!File.Exists(path))
+            {
+                continue;
+            }
+
+            var html = File.ReadAllText(path);
+            var start = html.IndexOf(HeaderStart, StringComparison.Ordinal);
+            var end = html.IndexOf(HeaderEnd, StringComparison.Ordinal);
+            if (start < 0 || end < start)
+            {
+                errors.Add($"{page}: has no {HeaderStart} … {HeaderEnd} block for the site header.");
+                continue;
+            }
+
+            start += HeaderStart.Length;
+            Write(path, html[..start] + "\n" + layout.RenderHeader(page, url) + "\n  " + html[end..]);
+        }
+    }
+
     private static string ThemeFile(string name) => File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "Theme", name));
 
     /// <summary>Reads every Markdown page of the docs folder; problems such as a second level-one heading go to <paramref name="errors"/>.</summary>
-    public static Dictionary<string, SitePage> LoadPages(string docs, List<string> errors)
+    /// <summary>Stands for the latest version on nuget.org in a page, such as in a package reference.</summary>
+    public const string VersionPlaceholder = "{{version}}";
+
+    public static Dictionary<string, SitePage> LoadPages(string docs, List<string> errors, string? version = null)
     {
         var sources = Directory.EnumerateFiles(docs, "*.md", SearchOption.AllDirectories)
             .Select(path => Path.GetRelativePath(docs, path).Replace('\\', '/'))
@@ -104,6 +152,17 @@ internal static partial class SiteBuilder
         foreach (var source in sources)
         {
             var markdown = File.ReadAllText(Path.Combine(docs, source)).ReplaceLineEndings("\n");
+            if (markdown.Contains(VersionPlaceholder, StringComparison.Ordinal))
+            {
+                if (version is null)
+                {
+                    errors.Add($"{source}: uses {VersionPlaceholder}, but the build was given no version (--version).");
+                }
+                else
+                {
+                    markdown = markdown.Replace(VersionPlaceholder, version, StringComparison.Ordinal);
+                }
+            }
             var document = Markdown.Parse(markdown, Pipeline);
             var frontMatter = ReadFrontMatter(document, markdown);
             var headings = document.Descendants<HeadingBlock>()

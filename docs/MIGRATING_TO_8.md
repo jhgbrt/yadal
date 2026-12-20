@@ -1,6 +1,6 @@
 # Migrating to 8.0
 
-Version 8.0 removes the `dynamic` read API and the reflection behind `AsEnumerable<T>()`, and keeps one async method per operation. This page lists each removed or changed member and what to write instead. The [release notes](RELEASE_NOTES.md#800) list the same changes.
+Version 8.0 removes the `dynamic` read API and the reflection behind `AsEnumerable<T>()`, and keeps one async method per operation. This page lists each removed or changed member and what to write instead. The [release notes](RELEASE_NOTES.md#unreleased) list the same changes.
 
 ## Target framework
 

@@ -141,6 +141,88 @@ public sealed partial class SiteBuilderTests : IDisposable
         Assert.Contains(errors, error => error.StartsWith("llms-full.txt:", StringComparison.Ordinal) && error.Contains("MISSING.md"));
     }
 
+    [Fact]
+    public void Playground_GetsTheSiteHeader_WithItsTabCurrent()
+    {
+        var (result, playground) = BuildWithPlayground("<body>\n<!-- site:header --><p>fallback</p><!-- /site:header -->\n<div id=\"app\"></div>\n</body>");
+
+        Assert.Empty(result.Errors);
+        Assert.DoesNotContain("fallback", playground);
+        Assert.Contains("<header class=\"site-header\">", playground);
+        Assert.Contains("<a href=\"../\">Start</a><a href=\"./\" aria-current=\"true\">Playground</a>", playground);
+        Assert.Contains("<dialog class=\"search\"", playground);
+    }
+
+    [Fact]
+    public void Playground_WithoutTheHeaderBlock_FailsTheBuild()
+    {
+        var (result, _) = BuildWithPlayground("<body><div id=\"app\"></div></body>");
+
+        Assert.Contains(result.Errors, error => error.StartsWith("playground/index.html: has no", StringComparison.Ordinal));
+    }
+
+    /// <summary>Builds a one-page site with a published playground and header tabs; returns the playground's page after the build.</summary>
+    [Fact]
+    public void Version_IsShownNextToTheTitle_AndPutInPlaceOfThePlaceholder()
+    {
+        var docs = Path.Combine(_root.FullName, "version-repo", "docs");
+        var output = Path.Combine(_root.FullName, "version-site");
+        Write(docs, "site.json", $$"""
+            {
+              "title": "Lib", "description": "A small library.", "repository": "https://github.com/owner/lib",
+              "siteUrl": "{{SiteUrl}}",
+              "sections": [ { "id": "start", "title": "Get started", "pages": [ "index.md", "RELEASE_NOTES.md" ] } ]
+            }
+            """);
+        Write(docs, "index.md", "# Lib\n\n```xml\n<PackageReference Include=\"Net.Code.ADONet\" Version=\"{{version}}\" />\n```\n");
+        Write(docs, "RELEASE_NOTES.md", "# Release notes\n");
+
+        var result = SiteBuilder.Build(docs, output, version: "1.2.3");
+        var index = Read(output, "index.html");
+
+        Assert.Empty(result.Errors);
+        Assert.Contains("Version=&quot;1.2.3&quot;", index);
+        Assert.DoesNotContain("{{version}}", index);
+        Assert.Contains("<a class=\"version\" href=\"RELEASE_NOTES.html\"", index);
+    }
+
+    [Fact]
+    public void VersionPlaceholder_WithoutAVersion_FailsTheBuild()
+    {
+        var docs = Path.Combine(_root.FullName, "no-version-repo", "docs");
+        Write(docs, "site.json", $$"""
+            {
+              "title": "Lib", "description": "A small library.", "repository": "https://github.com/owner/lib",
+              "siteUrl": "{{SiteUrl}}",
+              "sections": [ { "id": "start", "title": "Get started", "pages": [ "index.md" ] } ]
+            }
+            """);
+        Write(docs, "index.md", "# Lib\n\nVersion {{version}}.\n");
+
+        var result = SiteBuilder.Build(docs, Path.Combine(_root.FullName, "no-version-site"));
+
+        Assert.Contains(result.Errors, error => error.StartsWith("index.md: uses {{version}}", StringComparison.Ordinal));
+    }
+
+    private (SiteBuildResult Result, string Playground) BuildWithPlayground(string html)
+    {
+        var docs = Path.Combine(_root.FullName, "playground-repo", "docs");
+        var output = Path.Combine(_root.FullName, "playground-site");
+        Write(docs, "site.json", $$"""
+            {
+              "title": "Lib", "description": "A small library.", "repository": "https://github.com/owner/lib",
+              "siteUrl": "{{SiteUrl}}",
+              "tabs": [ { "title": "Start", "section": "start" }, { "title": "Playground", "url": "playground/" } ],
+              "sections": [ { "id": "start", "title": "Get started", "pages": [ "index.md" ] } ]
+            }
+            """);
+        Write(docs, "index.md", "# Lib\n");
+        Write(Path.Combine(output, "playground"), "index.html", html);
+
+        var result = SiteBuilder.Build(docs, output, ["playground"]);
+        return (result, Read(output, "playground/index.html"));
+    }
+
     private (string Output, SiteBuildResult Result) Build(bool withAgentGuide)
     {
         var repository = Path.Combine(_root.FullName, "repo");

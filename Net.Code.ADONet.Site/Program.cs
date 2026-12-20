@@ -1,13 +1,15 @@
 using Net.Code.ADONet.Site;
 
-// Usage: dotnet run --project Net.Code.ADONet.Site -- <docs folder> [<output folder>] [--keep <folder>]... [--skill <path>] [--guide <path>]
+// Usage: dotnet run --project Net.Code.ADONet.Site -- <docs folder> [<output folder>] [--keep <folder>]... [--version <version>] [--skill <path>] [--guide <path>]
+// --version: the latest version on nuget.org (tools/build-site.sh asks nuget.org), shown on the site.
 // With an output folder, builds the documentation site and exits with 1 when any page or link has a problem.
 // --skill writes the Claude Code skill and --guide the guide packed as AGENTS.md, both from <docs folder>/FOR_AGENTS.md
 // (see AgentSkill.RegenerateCommand).
-const string usage = "Usage: Net.Code.ADONet.Site <docs folder> [<output folder>] [--keep <folder>]... [--skill <path>] [--guide <path>]";
+const string usage = "Usage: Net.Code.ADONet.Site <docs folder> [<output folder>] [--keep <folder>]... [--version <version>] [--skill <path>] [--guide <path>]";
 
 var positional = new List<string>();
 var keep = new List<string>();
+string? version = null;
 string? skill = null;
 string? guide = null;
 for (var i = 0; i < args.Length; i++)
@@ -16,6 +18,9 @@ for (var i = 0; i < args.Length; i++)
     {
         case "--keep" when i + 1 < args.Length:
             keep.Add(args[++i]);
+            break;
+        case "--version" when i + 1 < args.Length:
+            version = args[++i];
             break;
         case "--skill" when i + 1 < args.Length:
             skill = args[++i];
@@ -53,7 +58,7 @@ if (positional.Count < 2)
     return 0;
 }
 
-var result = SiteBuilder.Build(positional[0], positional[1], keep);
+var result = SiteBuilder.Build(positional[0], positional[1], keep, version);
 foreach (var error in result.Errors)
 {
     Console.Error.WriteLine("error: " + error);

@@ -6,7 +6,7 @@ The playground includes an opt-in browser storage experiment that saves SQLite s
 
 The playground can also open a selected SQLite file as a temporary local copy at `/finance.db` for snippets. The copy is discarded on reload and does not change the original.
 
-## 8.0.0
+## Unreleased
 
 First published as 8.0.0-preview.1, to try the migration before the final release.
 

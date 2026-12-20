@@ -83,6 +83,8 @@ kbd { font: 600 .72rem/1 var(--mono); font-variant-ligatures: none; padding: .2r
 .home-link:hover, .brand:hover { color: var(--accent); }
 .mark { width: 1.75rem; height: 1.75rem; flex: none; }
 .brand-group .slash { color: var(--muted); font-weight: 400; }
+.brand-group .version { font: 600 .72rem var(--mono); letter-spacing: 0; color: var(--muted); text-decoration: none; border: 1px solid var(--line); border-radius: 999px; padding: .1rem .5rem; }
+.brand-group .version:hover { color: var(--accent); border-color: var(--accent); }
 .tabs { display: flex; gap: .2rem; overflow-x: auto; scrollbar-width: none; }
 .tabs a { color: var(--text); text-decoration: none; padding: .5rem .75rem; border-radius: 8px; white-space: nowrap; font-size: .9rem; font-weight: 500; }
 .tabs a:hover { color: var(--heading); background: var(--raised); }
@@ -94,6 +96,8 @@ kbd { font: 600 .72rem/1 var(--mono); font-variant-ligatures: none; padding: .2r
 .menu { display: none; width: 2.2rem; height: 2.2rem; border: 0; background: none; padding: 0; cursor: pointer; color: var(--text); }
 .menu span, .menu span::before, .menu span::after { display: block; width: 1.2rem; height: 2px; margin: auto; background: currentColor; border-radius: 2px; position: relative; content: ""; }
 .menu span::before { position: absolute; top: -6px; } .menu span::after { position: absolute; top: 6px; }
+/* The playground has the site header but no navigation drawer. */
+.layout-playground .menu { display: none; }
 
 /* ---------- Frame ---------- */
 .frame { display: grid; grid-template-columns: 17rem minmax(0, 1fr) 14rem; max-width: 92rem; margin: 0 auto; }

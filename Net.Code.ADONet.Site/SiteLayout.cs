@@ -5,11 +5,14 @@ namespace Net.Code.ADONet.Site;
 
 /// <summary>
 /// Fills the page template (<c>Theme/layout.html</c>) for a page: header tabs, sidebar, table of contents, previous
-/// and next links and the "Edit this page" link. Every address in the result is relative, so the site works under any
-/// base path and from a local folder served over HTTP.
+/// and next links and the "Edit this page" link. The header (<c>Theme/header.html</c>) is also rendered on its own, for
+/// the pages the site does not generate, such as the playground. Every address in the result is relative, so the site
+/// works under any base path and from a local folder served over HTTP.
 /// </summary>
-internal sealed class SiteLayout(SiteConfig config, SiteNavigation navigation, string template)
+internal sealed class SiteLayout(SiteConfig config, SiteNavigation navigation, string template, string header, string? version = null)
 {
+    private readonly string pageTemplate = template.Replace("{{header}}", header, StringComparison.Ordinal);
+
     private static string E(string text) => WebUtility.HtmlEncode(text);
 
     /// <summary>Renders a page around its body HTML.</summary>
@@ -27,8 +30,9 @@ internal sealed class SiteLayout(SiteConfig config, SiteNavigation navigation, s
             ["description"] = E(description),
             ["root"] = root,
             ["site_title"] = E(config.Title),
+            ["version"] = VersionLink(root),
             ["body_class"] = home ? "layout-home" : "layout-page",
-            ["tabs"] = Tabs(page, section),
+            ["tabs"] = Tabs(page.Output, section),
             ["sidebar"] = Sidebar(page),
             ["breadcrumb"] = home || section is null ? string.Empty : $"<p class=\"breadcrumb\">{E(section.Title)}</p>",
             ["content"] = body,
@@ -54,6 +58,7 @@ internal sealed class SiteLayout(SiteConfig config, SiteNavigation navigation, s
             ["description"] = E(config.Description),
             ["root"] = root,
             ["site_title"] = E(config.Title),
+            ["version"] = VersionLink(root),
             ["body_class"] = "layout-page layout-bare",
             ["tabs"] = Tabs(null, null).Replace("href=\"", $"href=\"{root}", StringComparison.Ordinal).Replace($"href=\"{root}https:", "href=\"https:", StringComparison.Ordinal),
             ["sidebar"] = string.Empty,
@@ -66,7 +71,29 @@ internal sealed class SiteLayout(SiteConfig config, SiteNavigation navigation, s
         });
     }
 
-    private string Fill(Dictionary<string, string> values)
+    /// <summary>
+    /// Renders the site header and search dialog for a page the site does not generate, such as the playground, so that
+    /// page shows the same menu as the documentation.
+    /// </summary>
+    /// <param name="output">The page's path in the site, such as <c>playground/index.html</c>.</param>
+    /// <param name="url">The page's address in <c>site.json</c>, such as <c>playground/</c>: its tab is marked current.</param>
+    public string RenderHeader(string output, string url) => Fill(header, new Dictionary<string, string>
+    {
+        ["root"] = SitePaths.Root(output),
+        ["site_title"] = E(config.Title),
+        ["version"] = VersionLink(SitePaths.Root(output)),
+        ["tabs"] = Tabs(output, null, url),
+        ["repository"] = E(config.Repository),
+    });
+
+    /// <summary>The published version next to the site title, linked to the release notes; empty when the build was given no version.</summary>
+    private string VersionLink(string root) => version is null
+        ? string.Empty
+        : $"<a class=\"version\" href=\"{E(root)}RELEASE_NOTES.html\" title=\"The latest version on nuget.org: what it changes\">{E(version)}</a>";
+
+    private string Fill(Dictionary<string, string> values) => Fill(pageTemplate, values);
+
+    private static string Fill(string template, Dictionary<string, string> values)
     {
         var html = new StringBuilder(template);
         foreach (var (key, value) in values)
@@ -77,7 +104,7 @@ internal sealed class SiteLayout(SiteConfig config, SiteNavigation navigation, s
         return html.ToString();
     }
 
-    private string Tabs(SitePage? page, SiteSection? section)
+    private string Tabs(string? from, SiteSection? section, string? url = null)
     {
         var html = new StringBuilder();
         foreach (var tab in config.Tabs)
@@ -87,13 +114,14 @@ internal sealed class SiteLayout(SiteConfig config, SiteNavigation navigation, s
             if (tab.Section is not null)
             {
                 var first = navigation.FirstPageOf(tab.Section);
-                href = first is null ? "#" : page is null ? first.Url : SitePaths.Relative(page.Output, first.Url);
+                href = first is null ? "#" : from is null ? first.Url : SitePaths.Relative(from, first.Url);
                 current = section?.Id == tab.Section;
             }
             else
             {
-                var url = tab.Url ?? string.Empty;
-                href = url.Contains(':', StringComparison.Ordinal) || page is null ? url : SitePaths.Relative(page.Output, url);
+                var target = tab.Url ?? string.Empty;
+                href = target.Contains(':', StringComparison.Ordinal) || from is null ? target : SitePaths.Relative(from, target);
+                current = url is not null && target == url;
             }
 
             html.Append(CultureInvariant($"<a href=\"{E(href)}\"{(current ? " aria-current=\"true\"" : string.Empty)}>{E(tab.Title)}</a>"));
