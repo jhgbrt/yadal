@@ -2,7 +2,9 @@
 
 ## Purpose
 TBD - created by archiving change browser-playground. Update Purpose after archive.
+
 ## Requirements
+
 ### Requirement: Compile and run C# in the browser
 The site SHALL offer a playground at `/playground/` where the reader edits a C# console program that uses
 Net.Code.ADONet. The playground SHALL compile it in the browser with the library, the mapping source generator and
@@ -80,3 +82,40 @@ fail with a message naming it when it is missing.
 - **WHEN** `dotnet publish` runs on the playground on a machine without `wasm-tools`
 - **THEN** it fails with a message that says to install the `wasm-tools` workload
 
+### Requirement: Browser SQLite persistence experiment
+The playground SHALL provide an opt-in experiment using its existing Yadal and SQLite stack to save and restore a SQLite database snapshot in browser storage, separately from the fresh databases used by runnable snippets.
+
+#### Scenario: Restore after reload
+- **WHEN** a reader adds an entry and reloads the playground
+- **THEN** opening the experiment displays the saved entry count
+
+#### Scenario: Concurrent tabs
+- **WHEN** a second tab opens the experiment while the first holds its lock
+- **THEN** the second tab reports that the experiment is already open and cannot modify its snapshot
+
+#### Scenario: Export and restore
+- **WHEN** a reader exports an experiment database and imports it later
+- **THEN** the restored count matches the exported database
+
+#### Scenario: Invalid import or storage failure
+- **WHEN** an import fails validation or persisting a change fails
+- **THEN** the previous saved database is not intentionally replaced and an error is shown
+
+#### Scenario: Unsupported browser
+- **WHEN** OPFS or Web Locks is unavailable
+- **THEN** the experiment reports that it cannot open without preventing ordinary playground use
+
+### Requirement: Open a local SQLite database
+The playground SHALL let a reader select a SQLite database and copy it to `/finance.db` in the browser's transient filesystem for use by snippets, independent of the persistent storage experiment. The copy SHALL be available to snippets without transferring the file to the server.
+
+#### Scenario: Open a database
+- **WHEN** a reader selects a complete SQLite database and runs a snippet that opens `/finance.db`
+- **THEN** the snippet can query its contents
+
+#### Scenario: Invalid replacement
+- **WHEN** a reader selects an invalid or oversized database
+- **THEN** the playground reports the failure and preserves any previously opened copy
+
+#### Scenario: Reload
+- **WHEN** the reader reloads the playground
+- **THEN** the transient database copy is no longer available and must be selected again
