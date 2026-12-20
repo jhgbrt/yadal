@@ -31,7 +31,7 @@ public class DbTransactionTests
         using var db = new Db("Data Source=:memory:", SqliteFactory.Instance);
         using var tx = db.BeginTransaction();
         Assert.Equal(ConnectionState.Open, db.Connection.State);
-        Assert.Same(db.Connection, tx.Connection);
+        Assert.Same(db.Connection, tx.Transaction.Connection);
     }
 
     [Fact]
@@ -54,7 +54,7 @@ public class DbTransactionTests
         {
             var command = db.Sql("INSERT INTO TransactionItem VALUES (1, 'a')");
             command.AsNonQuery();
-            Assert.Same(tx, command.Command.Transaction);
+            Assert.Same(tx.Transaction, command.Command.Transaction);
             tx.Rollback();
         }
         Assert.Equal(0, Count(db));
@@ -131,7 +131,7 @@ public class DbTransactionTests
         // Microsoft.Data.Sqlite supports these two (ReadCommitted and RepeatableRead are promoted to Serializable)
         using var db = new Db("Data Source=:memory:;Cache=Shared", SqliteFactory.Instance);
         using var tx = db.BeginTransaction(isolationLevel);
-        Assert.Equal(isolationLevel, tx.IsolationLevel);
+        Assert.Equal(isolationLevel, tx.Transaction.IsolationLevel);
     }
 
     [Fact]
@@ -144,7 +144,7 @@ public class DbTransactionTests
         {
             var command = db.Sql("INSERT INTO TransactionItem VALUES (1, 'a')");
             command.AsNonQuery();
-            Assert.Same(tx, command.Command.Transaction);
+            Assert.Same(tx.Transaction, command.Command.Transaction);
             tx.Rollback();
         }
         Assert.Equal(0, Count(db));
@@ -164,10 +164,10 @@ public class DbTransactionTests
             await db.Sql("INSERT INTO TransactionItem VALUES (3, 'c')").AsNonQueryAsync();
             var read = db.Sql("SELECT Name FROM TransactionItem ORDER BY Id");
             Assert.Equal(["a", "b", "c"], read.AsEnumerable(r => r.GetString(0)));
-            Assert.Same(tx, read.Command.Transaction);
+            Assert.Same(tx.Transaction, read.Command.Transaction);
             var readAsync = db.Sql("SELECT COUNT(*) FROM TransactionItem");
             Assert.Equal(3, await readAsync.AsScalarAsync<long>());
-            Assert.Same(tx, readAsync.Command.Transaction);
+            Assert.Same(tx.Transaction, readAsync.Command.Transaction);
             await tx.RollbackAsync();
         }
         Assert.Equal(0, Count(db));
@@ -181,7 +181,7 @@ public class DbTransactionTests
         using (var tx = db.BeginTransaction())
         {
             command.AsNonQuery();
-            Assert.Same(tx, command.Command.Transaction);
+            Assert.Same(tx.Transaction, command.Command.Transaction);
             tx.Rollback();
         }
         Assert.Equal(0, Count(db));
@@ -232,9 +232,9 @@ public class DbTransactionTests
     {
         await using var db = Sqlite();
         await using var tx = await db.BeginTransactionAsync();
-        db.Sql("INSERT INTO TransactionItem VALUES (1, 'a')").InTransaction(tx).AsNonQuery();
-        await db.InsertAsync([new TransactionItem(2, "b")], tx);
-        Assert.Equal(2, await db.CountAsync<TransactionItem>(tx));
+        db.Sql("INSERT INTO TransactionItem VALUES (1, 'a')").InTransaction(tx.Transaction).AsNonQuery();
+        await db.InsertAsync([new TransactionItem(2, "b")], tx.Transaction);
+        Assert.Equal(2, await db.CountAsync<TransactionItem>(tx.Transaction));
     }
 
     [Fact]
@@ -273,5 +273,95 @@ public class DbTransactionTests
         using var tx = db.Connection.BeginTransaction();
         Assert.Null(db.TransactionFor(null));
         Assert.Same(tx, db.TransactionFor(tx));
+    }
+
+    // 1.2 the scope
+
+    [Fact]
+    public void The_scope_ends_once()
+    {
+        using var db = Sqlite();
+        var tx = db.BeginTransaction();
+        Assert.False(tx.IsCompleted);
+        tx.Commit();
+        Assert.True(tx.IsCompleted);
+        Assert.Throws<InvalidOperationException>(() => tx.Commit());
+        Assert.Throws<InvalidOperationException>(() => tx.Rollback());
+        tx.Dispose();
+    }
+
+    [Fact]
+    public void Disposing_the_Db_forgets_its_transaction()
+    {
+        using var connection = new SqliteConnection("Data Source=:memory:");
+        var db = new Db(connection, DbConfig.Default);
+        db.BeginTransaction();
+        db.Dispose();
+        using var again = new Db(connection, DbConfig.Default);
+        Assert.Null(again.TransactionFor(null));
+    }
+
+    // Npgsql and MySqlConnector keep a transaction's Connection after it ends, as FakeTransaction does: the Db
+    // notices the end through the scope.
+
+    [Theory]
+    [InlineData("commit")]
+    [InlineData("rollback")]
+    [InlineData("dispose")]
+    [InlineData("commitAsync")]
+    [InlineData("rollbackAsync")]
+    [InlineData("disposeAsync")]
+    public async Task A_transaction_that_keeps_its_connection_ends_with_its_scope(string completion)
+    {
+        var connection = new FakeConnection();
+        await using var db = new Db(connection, DbConfig.Default);
+        var tx = await db.BeginTransactionAsync();
+        var command = db.Sql("UPDATE x SET y = 1");
+        command.AsNonQuery();
+        Assert.Same(tx.Transaction, command.Command.Transaction);
+        switch (completion)
+        {
+            case "commit": tx.Commit(); break;
+            case "rollback": tx.Rollback(); break;
+            case "dispose": tx.Dispose(); break;
+            case "commitAsync": await tx.CommitAsync(); break;
+            case "rollbackAsync": await tx.RollbackAsync(); break;
+            default: await tx.DisposeAsync(); break;
+        }
+        Assert.NotNull(tx.Transaction.Connection);
+
+        command.AsNonQuery();
+        Assert.Null(command.Command.Transaction);
+        using var next = db.BeginTransaction();
+        command.AsNonQuery();
+        Assert.Same(next.Transaction, command.Command.Transaction);
+    }
+
+    [Fact]
+    public void An_ended_scope_does_not_end_the_next_transaction()
+    {
+        var connection = new FakeConnection();
+        using var db = new Db(connection, DbConfig.Default);
+        var first = db.BeginTransaction();
+        first.Commit();
+        using var second = db.BeginTransaction();
+        first.Dispose();
+        Assert.Same(second.Transaction, db.TransactionFor(null));
+    }
+
+    [Fact]
+    public void A_different_transaction_throws_on_the_unbatched_path()
+    {
+        // a config that prepares commands disables DbBatch
+        var config = new DbConfig(_ => { }, DbConfig.Default.MappingConvention);
+        using var db = new Db(new SqliteConnection("Data Source=:memory:"), config);
+        db.Execute("CREATE TABLE TransactionItem (Id INTEGER PRIMARY KEY, Name TEXT NOT NULL)");
+        using var other = new SqliteConnection("Data Source=:memory:");
+        other.Open();
+        using var otherTransaction = other.BeginTransaction();
+        using var tx = db.BeginTransaction();
+        Assert.Throws<InvalidOperationException>(() => db.ExecuteForEach("INSERT INTO TransactionItem VALUES (@id, @name)", [[("id", 1), ("name", "a")]], otherTransaction));
+        Assert.Equal(0, Count(db));
+        db.Connection.Dispose();
     }
 }

@@ -10,7 +10,8 @@ commit) are poor for a single connection, and a second connection escalates it t
 
 - `IDb.BeginTransaction(IsolationLevel isolationLevel = IsolationLevel.Unspecified)` and
   `IDb.BeginTransactionAsync(IsolationLevel isolationLevel = IsolationLevel.Unspecified, CancellationToken cancellationToken = default)`
-  open the connection if needed, begin a transaction on it and return the provider's `DbTransaction`.
+  open the connection if needed, begin a transaction on it and return an `IDbTransactionScope`, which commits, rolls
+  back and disposes it, and exposes the provider's transaction as `Transaction`.
 - While that transaction is active, the `Db` attaches it to every command it executes: `Sql`, `StoredProcedure`,
   `Execute`, the CRUD helpers and their batches, and `BulkCopy`/`BulkCopyAsync`. It stops when the transaction is
   committed, rolled back or disposed.

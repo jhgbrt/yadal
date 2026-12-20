@@ -23,6 +23,12 @@
 - [x] 3.2 Integration tests on SQL Server, SQLite, PostgreSQL, MySQL and Oracle: after commit, rollback and dispose the
       `Db` no longer attaches the transaction (design D1 risk)
 - [ ] 3.3 Run all integration tests (`start_databases.cmd`)
+- [x] 3.4 Npgsql and MySqlConnector keep `Connection` after completion (first CI run): return an `IDbTransactionScope`
+      that ends the transaction for the `Db` (design D1); unit tests with a provider transaction that keeps its
+      connection, a scope that ends once, an ended scope that does not end the next transaction, the Db forgetting its
+      transaction on dispose, a different transaction on the unbatched path; integration test: commit, then begin again
+- [x] 3.5 Docs: the scope in `TRANSACTIONS.md`, `MIGRATING_TO_8.md` and `RELEASE_NOTES.md`; end the transaction through
+      the scope; deferred results; `BulkCopy` through an `IDb` wrapper
 
 ## 4. Docs
 

@@ -44,7 +44,7 @@ The list is turned into a `DataTable` with a column per public property, in decl
 await db.BulkCopyAsync(products);
 ```
 
-The copy runs on the `Db`'s own connection. Inside a transaction begun through the `Db`, it runs in that transaction:
+The copy runs on the `Db`'s own connection. Inside a transaction begun through the `Db`, it runs in that transaction (when the `IDb` is a `Db`; a wrapper of your own passes `scope.Transaction`):
 
 ```csharp fragment
 await using var transaction = await db.BeginTransactionAsync();

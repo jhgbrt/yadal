@@ -95,7 +95,7 @@ Calls compile unchanged, but code compiled against 7.x must be recompiled: the o
 
 ## New IDb members: BeginTransaction and BeginTransactionAsync
 
-`IDb` has two new members, `DbTransaction BeginTransaction(IsolationLevel isolationLevel = IsolationLevel.Unspecified)` and `ValueTask<DbTransaction> BeginTransactionAsync(IsolationLevel isolationLevel = IsolationLevel.Unspecified, CancellationToken cancellationToken = default)`. A class of your own that implements `IDb` must add them; a class that wraps a `Db` forwards the calls to it. Code that only uses `IDb` needs no change.
+`IDb` has two new members, `IDbTransactionScope BeginTransaction(IsolationLevel isolationLevel = IsolationLevel.Unspecified)` and `ValueTask<IDbTransactionScope> BeginTransactionAsync(IsolationLevel isolationLevel = IsolationLevel.Unspecified, CancellationToken cancellationToken = default)`. A class of your own that implements `IDb` must add them; a class that wraps a `Db` forwards the calls to it. Code that only uses `IDb` needs no change.
 
 ## New in 8.0
 

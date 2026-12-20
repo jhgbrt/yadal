@@ -26,18 +26,18 @@ public interface IDb : IDisposable, IAsyncDisposable
     string ConnectionString { get; }
     /// <summary>
     /// Opens the connection if needed and begins a transaction on it. Until the transaction is committed, rolled
-    /// back or disposed, every command this Db executes runs in it, without <see cref="CommandBuilder.InTransaction"/>
-    /// or a transaction argument. Throws <see cref="InvalidOperationException"/> when a transaction begun through
-    /// this Db is active.
+    /// back or disposed through the returned scope, every command this Db executes runs in it, without
+    /// <see cref="CommandBuilder.InTransaction"/> or a transaction argument. Throws
+    /// <see cref="InvalidOperationException"/> when a transaction begun through this Db is active.
     /// </summary>
     /// <param name="isolationLevel">the isolation level; the provider's default when unspecified</param>
-    /// <returns>the provider's transaction; the caller commits or rolls it back, and disposes it</returns>
-    DbTransaction BeginTransaction(IsolationLevel isolationLevel = IsolationLevel.Unspecified);
+    /// <returns>the scope of the transaction; the caller commits or rolls it back, and disposes it</returns>
+    IDbTransactionScope BeginTransaction(IsolationLevel isolationLevel = IsolationLevel.Unspecified);
     /// <summary>
     /// Opens the connection if needed and begins a transaction on it, asynchronously. See
     /// <see cref="BeginTransaction(IsolationLevel)"/>.
     /// </summary>
-    ValueTask<DbTransaction> BeginTransactionAsync(IsolationLevel isolationLevel = IsolationLevel.Unspecified, CancellationToken cancellationToken = default);
+    ValueTask<IDbTransactionScope> BeginTransactionAsync(IsolationLevel isolationLevel = IsolationLevel.Unspecified, CancellationToken cancellationToken = default);
     /// <summary>
     /// Create a SQL query command builder
     /// </summary>

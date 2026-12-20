@@ -48,8 +48,8 @@ namespace IntegrationTests
             Assert.Equal(before + 2 + bulk.Length, await _testHelper.GetCountOfPeopleAsync());
         }
 
-        // design D1: after completion the Db no longer attaches the transaction, which relies on the provider
-        // setting DbTransaction.Connection to null (or, System.Data.SQLite after dispose, throwing ObjectDisposedException)
+        // design D1: once the scope ends the transaction, the Db no longer attaches it, also on providers that keep
+        // DbTransaction.Connection after completion (Npgsql, MySqlConnector)
         [SkippableTheory]
         [InlineData("commit")]
         [InlineData("rollback")]
@@ -71,8 +71,28 @@ namespace IntegrationTests
             Assert.Equal(inside, _testHelper.GetCountOfPeople());
             using var next = db.BeginTransaction();
             Assert.Equal(inside, count.AsScalar<int>());
-            Assert.Same(next, count.Command.Transaction);
+            Assert.Same(next.Transaction, count.Command.Transaction);
             next.Rollback();
+        }
+
+        // Npgsql reuses the transaction object of a connection for its next transaction
+        [SkippableFact]
+        public async Task Transaction_CommitThenBeginAgain_RunsInTheNewOne()
+        {
+            var db = _testHelper.Db;
+            var before = await _testHelper.GetCountOfPeopleAsync();
+            await using (var first = await db.BeginTransactionAsync())
+            {
+                await _testHelper.InsertAsync(FakeData.People.List(2));
+                await first.CommitAsync();
+            }
+            await using (var second = await db.BeginTransactionAsync())
+            {
+                await _testHelper.InsertAsync(FakeData.People.List(3));
+                Assert.Equal(before + 5, await _testHelper.GetCountOfPeopleAsync());
+                await second.RollbackAsync();
+            }
+            Assert.Equal(before + 2, await _testHelper.GetCountOfPeopleAsync());
         }
     }
 }

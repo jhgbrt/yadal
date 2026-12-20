@@ -24,7 +24,7 @@ using (var transaction = db.BeginTransaction())
 Console.WriteLine(db.Sql("SELECT Balance FROM Account WHERE Id = 1").AsScalar<int>()); // 100
 ```
 
-In async code, use `BeginTransactionAsync`, and `CommitAsync` or `RollbackAsync` on the transaction it returns:
+In async code, use `BeginTransactionAsync`, and `CommitAsync` or `RollbackAsync` on the scope it returns:
 
 ```csharp
 using System.ComponentModel.DataAnnotations;
@@ -46,7 +46,11 @@ Console.WriteLine(await db.CountAsync<Item>()); // 0
 record Item([property: Key] int Id, string Name);
 ```
 
-The transaction is the provider's own (`SqlTransaction`, `NpgsqlTransaction`, ...), and you dispose it. Pass an isolation level to choose one other than the provider's default: `db.BeginTransaction(IsolationLevel.Serializable)`.
+`BeginTransaction` returns an `IDbTransactionScope`. Commit or roll back through it, and dispose it: disposing a scope that was neither committed nor rolled back rolls the transaction back. Pass an isolation level to choose one other than the provider's default: `db.BeginTransaction(IsolationLevel.Serializable)`.
+
+`scope.Transaction` is the provider's own transaction (`SqlTransaction`, `NpgsqlTransaction`, ...), for code that works on `db.Connection` directly, such as Dapper or a provider-specific API. Don't commit or roll it back yourself: end the transaction through the scope. Npgsql and MySqlConnector don't show that a transaction committed directly has ended, so the `Db` would keep giving it to commands, and those fail.
+
+A query runs when it executes, not when it is built: a deferred result such as `AsEnumerable()` that is enumerated after the commit reads outside the transaction.
 
 A `Db` has one transaction at a time: `BeginTransaction` throws `InvalidOperationException` while the previous one has not been committed, rolled back or disposed. A command given a different transaction with `InTransaction` (or a CRUD helper given one) throws `InvalidOperationException` too, without running; passing the `Db`'s own transaction is allowed.
 

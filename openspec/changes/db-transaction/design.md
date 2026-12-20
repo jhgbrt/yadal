@@ -10,23 +10,40 @@ The library targets `net8.0` only.
 
 **Goals:**
 - One place decides which transaction a command runs in, for commands, batches and bulk copy.
-- The returned object is the provider's own transaction, so existing code that takes a `DbTransaction` or
-  `SqlTransaction` keeps working with it.
+- The `Db` knows exactly when its transaction ends, on every provider.
+- The provider's own transaction stays reachable, so code that takes a `DbTransaction` or `SqlTransaction` (Dapper,
+  provider APIs) keeps working with it.
 
 **Non-Goals:**
 - Thread safety: a `Db` is not thread-safe, and this adds no locking.
 
 ## Decisions
 
-**D1. Return the provider's `DbTransaction`, not a wrapper.** A wrapper type could report commit and rollback to the
-`Db` exactly, but it is a second transaction API to learn, it cannot be passed where a `SqlTransaction` is expected,
-and a `DbTransaction` subclass that delegates would break provider casts (`BulkCopy`'s `SqlTransaction`). Instead the
-`Db` keeps a reference and treats the transaction as active while `transaction.Connection` is not null. ADO.NET
-documents `DbTransaction.Connection` as null once the transaction is no longer valid. System.Data.SQLite instead
-throws `ObjectDisposedException` from `Connection` once the transaction is disposed (found by the integration tests);
-the `Db` treats that as completed too. Integration tests check commit, rollback and dispose on each provider. The
-reference is cleared on the next check after completion, so the exception is caught at most once per transaction and
-a completed transaction is not kept alive past the next command.
+**D1. Return a scope the `Db` owns, with the provider's transaction on it.** `BeginTransaction` returns an
+`IDbTransactionScope`: `Commit`, `Rollback`, their async forms, `Dispose`/`DisposeAsync`, `IsCompleted`, and
+`Transaction`, the provider's object. Ending the transaction through the scope tells the `Db`, which then stops
+attaching it. Commit and rollback also dispose the provider transaction; disposing an open scope disposes it, which
+rolls back.
+
+The first version returned the provider's `DbTransaction` and treated it as active while `transaction.Connection`
+was not null, as ADO.NET documents. The integration tests showed that Npgsql and MySqlConnector keep `Connection`
+after commit and rollback (MySqlConnector also after dispose), so the `Db` kept attaching a completed transaction and
+refused the next one. Rejected alternatives:
+- a `DbTransaction` subclass that delegates and reports completion: providers cast the transaction they are given
+  (`NpgsqlCommand`, `SqlBulkCopy`, Dapper on `db.Connection`), so the wrapper breaks every use outside the `Db`;
+- reading provider internals (Npgsql's internal `IsCompleted`) by reflection: fragile across versions, and not
+  trim/AOT-safe;
+- `db.Commit()`/`db.Rollback()` alone: `using` and a direct `Dispose` would still go unnoticed.
+
+The `Connection` check stays as a second signal: on SqlClient, Oracle and SQLite it also notices a transaction
+committed directly on `scope.Transaction` (System.Data.SQLite and Npgsql throw `ObjectDisposedException` from a
+disposed transaction's `Connection`, which counts as ended). On Npgsql and MySqlConnector a transaction committed
+directly is not noticed: the next command fails in the provider, and `BeginTransaction` throws until the scope is
+disposed. The docs say to end the transaction through the scope.
+
+The `Db` identifies its transaction by the scope, not by the provider object: Npgsql reuses one transaction object per
+connection, so an ended scope's object can be the next transaction's. Ending a scope clears the `Db`'s transaction
+only when it is still that scope. Disposing the `Db` forgets the transaction.
 
 **D2. Attach at execution, not at creation.** `CommandBuilder.BeginEntry` (and the batch and bulk copy paths) ask the
 owner for its active transaction and set `Command.Transaction` when it is null. Attaching in `CreateCommand` would miss
@@ -60,15 +77,23 @@ not tracked (D3 applies only while a `Db` transaction is active).
 - **SQL Server:** requires the transaction on every command; this is the main beneficiary. `BulkCopy` receives the
   active transaction cast to `SqlTransaction`.
 - **MySQL (MySqlConnector):** also requires the command's transaction to match the connection's; same benefit.
+  Keeps `DbTransaction.Connection` after commit, rollback and dispose (D1).
+- **PostgreSQL (Npgsql):** keeps `Connection` after commit and rollback, throws `ObjectDisposedException` after dispose,
+  refuses a completed transaction on a command, and reuses the transaction object for the connection's next
+  transaction (D1).
 - **SQLite, PostgreSQL, Oracle:** run commands in the connection's transaction regardless; attaching it changes
   nothing observable. Microsoft.Data.Sqlite also sets it on new commands itself (D2); System.Data.SQLite needs the
   disposal check (D1). Microsoft.Data.Sqlite is where the unit tests run.
 
 ## Risks / Trade-offs
 
-- [A provider keeps `Connection` non-null after completion] → the `Db` would attach a completed transaction and the
-  provider would throw. Mitigation: integration tests for commit, rollback and dispose on every provider; if one
-  fails, wrap only that path (D1 alternative) before release.
+- [A transaction committed directly on `scope.Transaction`, on Npgsql or MySqlConnector] → the `Db` keeps attaching it
+  and the next command fails in the provider; no command runs silently outside it. Documented: end it through the
+  scope.
+- [A deferred result (`AsEnumerable`) enumerated after the commit] → it runs outside the transaction, because the
+  transaction is attached at execution (D2). Documented.
+- [`BulkCopy` through an `IDb` that is not a `Db`] → it cannot see the active transaction; a wrapper passes
+  `scope.Transaction`. Documented.
 - [A user disposes the `Db` with a transaction still open] → the provider rolls back when the connection closes, as
   today. Documented.
 - [`IDb` implementers break] → acceptable in 8.0; listed in the migration page.

@@ -169,23 +169,24 @@ public class Db : IDb
 
     public string ConnectionString => _connection.ConnectionString;
 
-    // The transaction begun through this Db. ADO.NET sets DbTransaction.Connection to null once a transaction is
-    // committed, rolled back or disposed; that is when the Db stops attaching it.
-    private DbTransaction? _transaction;
+    // The transaction begun through this Db. It ends when it is committed, rolled back or disposed through its
+    // scope. A transaction committed directly on the provider's object is also noticed where ADO.NET then sets its
+    // Connection to null (SqlClient, Oracle, SQLite); Npgsql and MySqlConnector keep it.
+    private DbTransactionScope? _scope;
 
+    // Read once per decision: the getter forgets a transaction that has ended.
     private DbTransaction? ActiveTransaction
     {
         get
         {
-            if (_transaction is not null && IsCompleted(_transaction))
-                _transaction = null;
-            return _transaction;
+            if (_scope is { } scope && (scope.IsCompleted || HasNoConnection(scope.Transaction)))
+                _scope = null;
+            return _scope?.Transaction;
         }
     }
 
-    // System.Data.SQLite throws ObjectDisposedException from Connection once the transaction is disposed, instead of
-    // returning null. That happens once: the Db then forgets the transaction.
-    private static bool IsCompleted(DbTransaction transaction)
+    // System.Data.SQLite and Npgsql throw ObjectDisposedException from Connection once the transaction is disposed.
+    private static bool HasNoConnection(DbTransaction transaction)
     {
         try
         {
@@ -197,26 +198,32 @@ public class Db : IDb
         }
     }
 
-    /// <inheritdoc/>
-    public DbTransaction BeginTransaction(IsolationLevel isolationLevel = IsolationLevel.Unspecified)
+    internal void Ended(DbTransactionScope scope)
     {
-        ThrowIfTransactionActive();
-        Connect();
-        return _transaction = _connection.BeginTransaction(isolationLevel);
+        if (ReferenceEquals(_scope, scope))
+            _scope = null;
     }
 
     /// <inheritdoc/>
-    public async ValueTask<DbTransaction> BeginTransactionAsync(IsolationLevel isolationLevel = IsolationLevel.Unspecified, CancellationToken cancellationToken = default)
+    public IDbTransactionScope BeginTransaction(IsolationLevel isolationLevel = IsolationLevel.Unspecified)
+    {
+        ThrowIfTransactionActive();
+        Connect();
+        return _scope = new DbTransactionScope(this, _connection.BeginTransaction(isolationLevel));
+    }
+
+    /// <inheritdoc/>
+    public async ValueTask<IDbTransactionScope> BeginTransactionAsync(IsolationLevel isolationLevel = IsolationLevel.Unspecified, CancellationToken cancellationToken = default)
     {
         ThrowIfTransactionActive();
         await ConnectAsync(cancellationToken).ConfigureAwait(false);
-        return _transaction = await _connection.BeginTransactionAsync(isolationLevel, cancellationToken).ConfigureAwait(false);
+        return _scope = new DbTransactionScope(this, await _connection.BeginTransactionAsync(isolationLevel, cancellationToken).ConfigureAwait(false));
     }
 
     private void ThrowIfTransactionActive()
     {
         if (ActiveTransaction is not null)
-            throw new InvalidOperationException("A transaction begun through this Db is active. Commit, roll back or dispose it before beginning another one.");
+            throw new InvalidOperationException("A transaction begun through this Db is active. Commit, roll back or dispose its scope before beginning another one.");
     }
 
     /// <summary>
@@ -236,6 +243,7 @@ public class Db : IDb
 
     public void Dispose()
     {
+        _scope = null;
         if (_connection == null || _externalConnection) return;
         _connection.Dispose();
         _connection = null!;
@@ -243,6 +251,7 @@ public class Db : IDb
 
     public async ValueTask DisposeAsync()
     {
+        _scope = null;
         if (_connection == null || _externalConnection) return;
         await _connection.DisposeAsync().ConfigureAwait(false);
         _connection = null!;
@@ -269,7 +278,8 @@ public class Db : IDb
         Config.PrepareCommand(cmd);
         // Some providers (Microsoft.Data.Sqlite) give a new command the connection's open transaction. When that is
         // this Db's transaction, the builder treats it as attached by the Db, not set with InTransaction.
-        var attached = cmd.Transaction is { } transaction && ReferenceEquals(transaction, ActiveTransaction) ? transaction : null;
+        var active = ActiveTransaction;
+        var attached = cmd.Transaction is { } transaction && ReferenceEquals(transaction, active) ? transaction : null;
         return new CommandBuilder(cmd, Config, _logger) { LogParameterValues = LogParameterValues, Owner = this, AttachedTransaction = attached }.OfType(commandType).WithCommandText(command);
     }
 
