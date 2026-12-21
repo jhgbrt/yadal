@@ -2,7 +2,7 @@
 name: Dependabot merge
 
 # Dependabot's pull requests are the only pull requests in this repository (.co-creative.yml: delivery push). This
-# merges one once CI passes on it; a failing pull request stays open for a person.
+# merges a minor or patch update once CI passes on it. A major update and a failing pull request stay open for a person.
 on:
   pull_request:
 
@@ -24,7 +24,11 @@ jobs:
       contents: write
       pull-requests: write
     steps:
-      - name: Merge
+      - name: Read which update this is
+        id: update
+        uses: dependabot/fetch-metadata@25dd0e34f4fe68f24cc83900b1fe3fe149efef98 # v3.1.0
+      - name: Merge a minor or patch update
+        if: contains(fromJSON('["version-update:semver-minor", "version-update:semver-patch"]'), steps.update.outputs.update-type)
         env:
           GH_TOKEN: ${{ github.token }}
         run: gh pr merge "${{ github.event.pull_request.html_url }}" --squash --delete-branch

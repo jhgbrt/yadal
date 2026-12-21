@@ -9,17 +9,17 @@ dependencies:
 - repo_url: co-creative/agent-harness
   name: co-creative-library
   host: github.com
-  resolved_commit: 552b443111b879566d688d83575acc987937dfb0
-  resolved_ref: v0.7.1
-  version: 0.7.1
+  resolved_commit: 4bf968755de1564640d3a2d509d8119e3f7e9ab6
+  resolved_ref: v0.7.2
+  version: 0.7.2
   virtual_path: packages/co-creative-library
   is_virtual: true
   package_type: apm_package
   deployed_files:
   - .github/instructions/co-creative-library.instructions.md
   deployed_file_hashes:
-    .github/instructions/co-creative-library.instructions.md: sha256:fd312161d08b7d5880c1e27e28cf100c1afd4ebdcb3482e2c2eefed3c3a59692
-  content_hash: sha256:429af36b4744744049ba30534c911cc1c334c3816481d4aef7f6e33a7af4966a
+    .github/instructions/co-creative-library.instructions.md: sha256:a8f9846b038f3561648e5f0087cb92e7b43c428d8bf37900cd0def4fad573aea
+  content_hash: sha256:5032827f63755119e95df8fb7c8d7bbcf93abd9cb0b715f6ca825a7826e11c71
   declared_license: MIT
   carried_licenses:
   - path: LICENSE
@@ -28,8 +28,8 @@ dependencies:
 - repo_url: co-creative/agent-harness
   name: co-creative-delivery
   host: github.com
-  resolved_commit: 552b443111b879566d688d83575acc987937dfb0
-  resolved_ref: v0.7.1
+  resolved_commit: 4bf968755de1564640d3a2d509d8119e3f7e9ab6
+  resolved_ref: v0.7.2
   version: 0.4.0
   virtual_path: packages/delivery
   is_virtual: true
@@ -49,8 +49,8 @@ dependencies:
 - repo_url: co-creative/agent-harness
   name: co-creative-context
   host: github.com
-  resolved_commit: 552b443111b879566d688d83575acc987937dfb0
-  resolved_ref: v0.7.1
+  resolved_commit: 4bf968755de1564640d3a2d509d8119e3f7e9ab6
+  resolved_ref: v0.7.2
   version: 0.4.0
   virtual_path: packages/context
   is_virtual: true
@@ -70,8 +70,8 @@ dependencies:
 - repo_url: co-creative/agent-harness
   name: co-creative-coding
   host: github.com
-  resolved_commit: 552b443111b879566d688d83575acc987937dfb0
-  resolved_ref: v0.7.1
+  resolved_commit: 4bf968755de1564640d3a2d509d8119e3f7e9ab6
+  resolved_ref: v0.7.2
   version: unknown
   virtual_path: .apm/skills/co-creative-coding
   is_virtual: true
@@ -118,8 +118,8 @@ dependencies:
 - repo_url: co-creative/agent-harness
   name: co-creative-specs
   host: github.com
-  resolved_commit: 552b443111b879566d688d83575acc987937dfb0
-  resolved_ref: v0.7.1
+  resolved_commit: 4bf968755de1564640d3a2d509d8119e3f7e9ab6
+  resolved_ref: v0.7.2
   version: unknown
   virtual_path: .apm/skills/co-creative-specs
   is_virtual: true
@@ -2242,7 +2242,7 @@ deployments:
   owners:
   - co-creative/agent-harness/packages/co-creative-library
   active_owner: co-creative/agent-harness/packages/co-creative-library
-  content_hash: sha256:fd312161d08b7d5880c1e27e28cf100c1afd4ebdcb3482e2c2eefed3c3a59692
+  content_hash: sha256:a8f9846b038f3561648e5f0087cb92e7b43c428d8bf37900cd0def4fad573aea
 - kind: project-relative
   target: copilot
   value: .github/instructions/netdata.instructions.md

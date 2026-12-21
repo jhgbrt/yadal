@@ -14,8 +14,9 @@ below hold in every library; the repository's own rules add to them.
 
 - `.co-creative.yml` says `delivery: push`: no branches and no pull requests. Commit on the default branch and push
   it. Run the tests before every push; a red CI run is yours to fix first, with a new commit.
-- The one exception: **Dependabot** opens pull requests for NuGet and GitHub Actions updates, and
-  `dependabot-merge.yml` merges them once CI is green. Don't open other pull requests.
+- The one exception: **Dependabot** opens pull requests for NuGet updates, and `dependabot-merge.yml`
+  merges the minor and patch ones once CI is green. A major update waits for the user: never merge it without their
+  approval. Don't open other pull requests.
 - Every push to the default branch runs CI (`ci.yml`) and deploys the documentation site and the playground
   (`pages.yml`).
 

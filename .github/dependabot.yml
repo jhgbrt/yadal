@@ -1,5 +1,5 @@
 # Managed by co-creative/library-kit (kit sync): change the template there, not this file.
-# Dependabot's pull requests are merged by dependabot-merge.yml once CI passes. It reads the co-creative feed
+# Minor and patch updates are merged by dependabot-merge.yml once CI passes; major ones wait for a person. It reads the co-creative feed
 # (CoCreative.DocSite) with its own GITHUB_TOKEN, given the repository's read access to the package: no token and no
 # registry entry here. NuGet only: the actions in the workflows are the kit's (its own Dependabot keeps them current,
 # and kit update brings them here).
@@ -11,7 +11,7 @@ updates:
       interval: weekly
     groups:
       # Minor and patch updates together; each major version on its own, so one breaking update doesn't hold up the
-      # rest (it stays open, with a red CI run, for a person).
+      # rest. Major updates are never merged automatically.
       minor-and-patch:
         patterns: ["*"]
         update-types: [minor, patch]
