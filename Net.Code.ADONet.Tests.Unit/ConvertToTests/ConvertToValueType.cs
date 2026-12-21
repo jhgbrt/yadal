@@ -1,50 +1,49 @@
 using System;
-using Xunit;
 
 namespace Net.Code.ADONet.Tests.Unit.ConvertToTests
 {
     public class ConvertToValueType
     {
-        [Fact]
-        public void FromNull_ShouldThrow()
+        [Test]
+        public async Task FromNull_ShouldThrow()
         {
-            Assert.Throws<NullReferenceException>(() => Convert(null));
+            await Assert.That(() => Convert(null)).ThrowsExactly<NullReferenceException>();
         }
 
-        [Fact]
-        public void FromDbNull_ShouldThrow()
+        [Test]
+        public async Task FromDbNull_ShouldThrow()
         {
-            Assert.Throws<NullReferenceException>(() => Convert(DBNull.Value));
+            await Assert.That(() => Convert(DBNull.Value)).ThrowsExactly<NullReferenceException>();
         }
 
-        [Fact]
-        public void FromString_ShouldThrow()
+        [Test]
+        public async Task FromString_ShouldThrow()
         {
             object o = "";
-            Assert.Throws<FormatException>(() => Convert(o));
+            await Assert.That(() => Convert(o)).ThrowsExactly<FormatException>();
         }
 
-        [Fact]
-        public void FromIncompatibleRefType_ShouldThrow()
+        [Test]
+        public async Task FromIncompatibleRefType_ShouldThrow()
         {
             object o = new object();
-            Assert.Throws<InvalidCastException>(() => Convert(o));
+            await Assert.That(() => Convert(o)).ThrowsExactly<InvalidCastException>();
         }
 
-        [Fact]
-        public void FromCompatibleValueType_ShouldReturnValue()
+        [Test]
+        public async Task FromCompatibleValueType_ShouldReturnValue()
         {
             int o = 1;
             var result = Convert(o);
-            Assert.Equal(1, result);
+            await Assert.That(result).IsEqualTo(1);
         }
 
-        [Fact]
-        public void FromCompatibleNullableType_ShouldReturnValue()
+        [Test]
+        public async Task FromCompatibleNullableType_ShouldReturnValue()
         {
             int? o = 1;
             var result = Convert(o);
-            Assert.Equal(1, result);
+            await Assert.That(result).IsEqualTo(1);
         }
 
         private static int Convert(object? o) => ConvertTo<int>.From(o);

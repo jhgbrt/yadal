@@ -1,6 +1,7 @@
 using System.ComponentModel.DataAnnotations.Schema;
 using System.Data;
 using System.Runtime.CompilerServices;
+using System.Threading.Tasks;
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp;
 
@@ -45,10 +46,10 @@ public static class ModuleInitializer
 public class MapFromDataRecordSnapshotTests
 {
 
-    [Theory]
-    [InlineData(NamingConvention.PascalCase)]
-    [InlineData(NamingConvention.lowercase)]
-    [InlineData(NamingConvention.UPPERCASE)]
+    [Test]
+    [Arguments(NamingConvention.PascalCase)]
+    [Arguments(NamingConvention.lowercase)]
+    [Arguments(NamingConvention.UPPERCASE)]
     public async Task GeneratesMapFromDataRecordExtensionsCorrectlyForClass(NamingConvention convention)
     {
         var source = $$"""
@@ -104,10 +105,10 @@ public class MapFromDataRecordSnapshotTests
         var result = TestHelper.Verify(source, convention);
         await result;
     }
-    [Theory]
-    [InlineData(NamingConvention.PascalCase)]
-    [InlineData(NamingConvention.lowercase)]
-    [InlineData(NamingConvention.UPPERCASE)]
+    [Test]
+    [Arguments(NamingConvention.PascalCase)]
+    [Arguments(NamingConvention.lowercase)]
+    [Arguments(NamingConvention.UPPERCASE)]
     public async Task GeneratesMapFromDataRecordExtensionsCorrectlyForRecord(NamingConvention convention)
     {
         var source = $$"""
@@ -129,8 +130,8 @@ public class MapFromDataRecordSnapshotTests
 
 public class UnsupportedPropertyTypeTests
 {
-    [Fact]
-    public void ReportsDiagnostic_AndGeneratesNothing_ForUnsupportedPropertyType()
+    [Test]
+    public async Task ReportsDiagnostic_AndGeneratesNothing_ForUnsupportedPropertyType()
     {
         var source = """
             using Net.Code.ADONet;
@@ -154,12 +155,12 @@ public class UnsupportedPropertyTypeTests
 
         var result = CSharpGeneratorDriver.Create(new MappingGenerator()).RunGenerators(compilation).GetRunResult();
 
-        var diagnostic = Assert.Single(result.Diagnostics);
-        Assert.Equal("ADONET001", diagnostic.Id);
-        Assert.Equal(DiagnosticSeverity.Error, diagnostic.Severity);
-        Assert.Contains("'Numbers'", diagnostic.GetMessage());
-        Assert.Equal("Numbers", diagnostic.Location.SourceTree!.GetText().ToString(diagnostic.Location.SourceSpan));
-        Assert.Empty(result.GeneratedTrees);
+        var diagnostic = await Assert.That(result.Diagnostics).HasSingleItem();
+        await Assert.That(diagnostic.Id).IsEqualTo("ADONET001");
+        await Assert.That(diagnostic.Severity).IsEqualTo(DiagnosticSeverity.Error);
+        await Assert.That(diagnostic.GetMessage()).Contains("'Numbers'");
+        await Assert.That(diagnostic.Location.SourceTree!.GetText().ToString(diagnostic.Location.SourceSpan)).IsEqualTo("Numbers");
+        await Assert.That(result.GeneratedTrees).IsEmpty();
     }
 }
 
@@ -196,10 +197,10 @@ public static class TestHelper
                                                           out var diagnostics);
 
 
-        Assert.Empty(diagnostics.Where(d => d.Severity == DiagnosticSeverity.Error));
+        if (diagnostics.Any(d => d.Severity == DiagnosticSeverity.Error))
+            Assert.Fail(string.Join(Environment.NewLine, diagnostics));
 
         return Verifier.Verify(driver).UseParameters(args);
     }
 }
-
 

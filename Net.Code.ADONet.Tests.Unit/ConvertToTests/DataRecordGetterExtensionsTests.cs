@@ -1,7 +1,6 @@
 #nullable enable
 using System;
 using System.Data;
-using Xunit;
 
 namespace Net.Code.ADONet.Tests.Unit.ConvertToTests
 {
@@ -17,40 +16,40 @@ namespace Net.Code.ADONet.Tests.Unit.ConvertToTests
             table.Columns.Add("t", timeType);
             table.Rows.Add(date, time);
             var reader = table.CreateDataReader();
-            Assert.True(reader.Read());
+            if (!reader.Read()) Assert.Fail("Expected a row.");
             return reader;
         }
 
         static DataTableReader NpgsqlLike() => Reader(typeof(DateOnly), Date, typeof(TimeOnly), Time);
         static DataTableReader SqlServerLike() => Reader(typeof(DateTime), new DateTime(2000, 1, 2), typeof(TimeSpan), new TimeSpan(13, 14, 15));
 
-        [Fact]
-        public void GetDateOnly_FromDateOnlyColumn() => Assert.Equal(Date, NpgsqlLike().GetDateOnly(0));
+        [Test]
+        public async Task GetDateOnly_FromDateOnlyColumn() => await Assert.That(NpgsqlLike().GetDateOnly(0)).IsEqualTo(Date);
 
-        [Fact]
-        public void GetDateOnly_FromDateTimeColumn() => Assert.Equal(Date, SqlServerLike().GetDateOnly(0));
+        [Test]
+        public async Task GetDateOnly_FromDateTimeColumn() => await Assert.That(SqlServerLike().GetDateOnly(0)).IsEqualTo(Date);
 
-        [Fact]
-        public void GetTimeOnly_FromTimeOnlyColumn() => Assert.Equal(Time, NpgsqlLike().GetTimeOnly(1));
+        [Test]
+        public async Task GetTimeOnly_FromTimeOnlyColumn() => await Assert.That(NpgsqlLike().GetTimeOnly(1)).IsEqualTo(Time);
 
-        [Fact]
-        public void GetTimeOnly_FromTimeSpanColumn() => Assert.Equal(Time, SqlServerLike().GetTimeOnly(1));
+        [Test]
+        public async Task GetTimeOnly_FromTimeSpanColumn() => await Assert.That(SqlServerLike().GetTimeOnly(1)).IsEqualTo(Time);
 
         // a record that is not a DbDataReader goes through IDataRecord.GetValue
-        [Fact]
-        public void PlainDataRecord_FromDateOnlyAndTimeOnlyColumns()
+        [Test]
+        public async Task PlainDataRecord_FromDateOnlyAndTimeOnlyColumns()
         {
             IDataRecord record = new PlainRecord(NpgsqlLike());
-            Assert.Equal(Date, record.GetDateOnly(0));
-            Assert.Equal(Time, record.GetTimeOnly(1));
+            await Assert.That(record.GetDateOnly(0)).IsEqualTo(Date);
+            await Assert.That(record.GetTimeOnly(1)).IsEqualTo(Time);
         }
 
-        [Fact]
-        public void PlainDataRecord_FromDateTimeAndTimeSpanColumns()
+        [Test]
+        public async Task PlainDataRecord_FromDateTimeAndTimeSpanColumns()
         {
             IDataRecord record = new PlainRecord(SqlServerLike());
-            Assert.Equal(Date, record.GetDateOnly(0));
-            Assert.Equal(Time, record.GetTimeOnly(1));
+            await Assert.That(record.GetDateOnly(0)).IsEqualTo(Date);
+            await Assert.That(record.GetTimeOnly(1)).IsEqualTo(Time);
         }
 
         public enum Status { Active = 1, Inactive = 2 }
@@ -64,58 +63,58 @@ namespace Net.Code.ADONet.Tests.Unit.ConvertToTests
             table.Columns.Add("c", type).DateTimeMode = type == typeof(DateTime) ? DataSetDateTime.Utc : DataSetDateTime.UnspecifiedLocal;
             table.Rows.Add(value);
             var reader = table.CreateDataReader();
-            Assert.True(reader.Read());
+            if (!reader.Read()) Assert.Fail("Expected a row.");
             return reader;
         }
 
-        [Theory]
-        [InlineData(typeof(int), 2)]
-        [InlineData(typeof(long), 2L)]
-        [InlineData(typeof(short), (short)2)]
-        [InlineData(typeof(byte), (byte)2)]
-        [InlineData(typeof(decimal), 2)]
-        [InlineData(typeof(string), "Inactive")]
-        [InlineData(typeof(string), "inactive")]
-        [InlineData(typeof(string), "2")]
-        public void GetEnum_FromColumnOfType(Type columnType, object value)
-            => Assert.Equal(Status.Inactive, Single(columnType, Convert.ChangeType(value, columnType)).GetEnum<Status>(0));
+        [Test]
+        [Arguments(typeof(int), 2)]
+        [Arguments(typeof(long), 2L)]
+        [Arguments(typeof(short), (short)2)]
+        [Arguments(typeof(byte), (byte)2)]
+        [Arguments(typeof(decimal), 2)]
+        [Arguments(typeof(string), "Inactive")]
+        [Arguments(typeof(string), "inactive")]
+        [Arguments(typeof(string), "2")]
+        public async Task GetEnum_FromColumnOfType(Type columnType, object value)
+            => await Assert.That(Single(columnType, Convert.ChangeType(value, columnType)).GetEnum<Status>(0)).IsEqualTo(Status.Inactive);
 
-        [Fact]
-        public void GetEnum_ByteBacked() => Assert.Equal(Level.High, Single(typeof(int), 200).GetEnum<Level>(0));
+        [Test]
+        public async Task GetEnum_ByteBacked() => await Assert.That(Single(typeof(int), 200).GetEnum<Level>(0)).IsEqualTo(Level.High);
 
-        [Fact]
-        public void GetEnum_LongBacked() => Assert.Equal(Big.Huge, Single(typeof(long), long.MaxValue).GetEnum<Big>(0));
+        [Test]
+        public async Task GetEnum_LongBacked() => await Assert.That(Single(typeof(long), long.MaxValue).GetEnum<Big>(0)).IsEqualTo(Big.Huge);
 
-        [Fact]
-        public void GetEnum_PlainDataRecord() => Assert.Equal(Status.Inactive, ((IDataRecord)new PlainRecord(Single(typeof(long), 2L))).GetEnum<Status>(0));
+        [Test]
+        public async Task GetEnum_PlainDataRecord() => await Assert.That(((IDataRecord)new PlainRecord(Single(typeof(long), 2L))).GetEnum<Status>(0)).IsEqualTo(Status.Inactive);
 
-        [Fact]
-        public void GetTimeSpan_FromTimeSpanColumn() => Assert.Equal(TimeSpan.FromMinutes(90), Single(typeof(TimeSpan), TimeSpan.FromMinutes(90)).GetTimeSpan(0));
+        [Test]
+        public async Task GetTimeSpan_FromTimeSpanColumn() => await Assert.That(Single(typeof(TimeSpan), TimeSpan.FromMinutes(90)).GetTimeSpan(0)).IsEqualTo(TimeSpan.FromMinutes(90));
 
-        [Fact]
-        public void GetTimeSpan_FromTimeOnlyColumn() => Assert.Equal(new TimeSpan(13, 14, 15), Single(typeof(TimeOnly), Time).GetTimeSpan(0));
+        [Test]
+        public async Task GetTimeSpan_FromTimeOnlyColumn() => await Assert.That(Single(typeof(TimeOnly), Time).GetTimeSpan(0)).IsEqualTo(new TimeSpan(13, 14, 15));
 
-        [Fact]
-        public void GetDateTimeOffset_FromDateTimeOffsetColumn()
+        [Test]
+        public async Task GetDateTimeOffset_FromDateTimeOffsetColumn()
         {
             var value = new DateTimeOffset(2024, 5, 6, 7, 8, 9, TimeSpan.FromHours(2));
-            Assert.Equal(value, Single(typeof(DateTimeOffset), value).GetDateTimeOffset(0));
+            await Assert.That(Single(typeof(DateTimeOffset), value).GetDateTimeOffset(0)).IsEqualTo(value);
         }
 
-        [Fact]
-        public void GetDateTimeOffset_FromUtcDateTimeColumn()
+        [Test]
+        public async Task GetDateTimeOffset_FromUtcDateTimeColumn()
         {
             var value = Single(typeof(DateTime), new DateTime(2024, 5, 6, 7, 8, 9, DateTimeKind.Utc)).GetDateTimeOffset(0);
-            Assert.Equal(new DateTimeOffset(2024, 5, 6, 7, 8, 9, TimeSpan.Zero), value);
-            Assert.Equal(TimeSpan.Zero, value.Offset);
+            await Assert.That(value).IsEqualTo(new DateTimeOffset(2024, 5, 6, 7, 8, 9, TimeSpan.Zero));
+            await Assert.That(value.Offset).IsEqualTo(TimeSpan.Zero);
         }
 
-        [Fact]
-        public void GetByteArray() => Assert.Equal(new byte[] { 1, 2, 3 }, Single(typeof(byte[]), new byte[] { 1, 2, 3 }).GetByteArray(0));
+        [Test]
+        public async Task GetByteArray() => await Assert.That(Single(typeof(byte[]), new byte[] { 1, 2, 3 }).GetByteArray(0)).IsEquivalentTo(new byte[] { 1, 2, 3 }, CollectionOrdering.Matching);
 
-        [Fact]
-        public void ConvertTo_DateTimeOffset_FromUtcDateTime()
-            => Assert.Equal(new DateTimeOffset(2024, 5, 6, 7, 8, 9, TimeSpan.Zero), ConvertTo<DateTimeOffset?>.From(new DateTime(2024, 5, 6, 7, 8, 9, DateTimeKind.Utc)));
+        [Test]
+        public async Task ConvertTo_DateTimeOffset_FromUtcDateTime()
+            => await Assert.That(ConvertTo<DateTimeOffset?>.From(new DateTime(2024, 5, 6, 7, 8, 9, DateTimeKind.Utc))).IsEqualTo(new DateTimeOffset(2024, 5, 6, 7, 8, 9, TimeSpan.Zero));
 
         sealed class PlainRecord(IDataRecord inner) : IDataRecord
         {

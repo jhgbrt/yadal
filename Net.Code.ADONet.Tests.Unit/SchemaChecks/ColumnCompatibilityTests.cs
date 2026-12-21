@@ -2,7 +2,6 @@
 
 using System;
 using System.Collections.Generic;
-using Xunit;
 
 namespace Net.Code.ADONet.Tests.Unit.SchemaChecks;
 
@@ -41,10 +40,9 @@ public class ColumnCompatibilityTests
         foreach (var n in Numeric) { data.Add(n, typeof(bool)); data.Add(n, typeof(Color)); data.Add(typeof(bool), n); }
         // binary to Guid (Oracle RAW(16), MySQL BINARY(16))
         data.Add(typeof(byte[]), typeof(Guid));
-        // text to enum, Guid, char and date/time
+        // text to enum, Guid and date/time (text to char is within Text; xUnit ran the duplicate row once)
         data.Add(typeof(string), typeof(Color));
         data.Add(typeof(string), typeof(Guid));
-        data.Add(typeof(string), typeof(char));
         foreach (var d in DateAndTime) data.Add(typeof(string), d);
         // field types outside the categories, and property types outside them
         data.Add(typeof(Unknown), typeof(int));
@@ -74,24 +72,24 @@ public class ColumnCompatibilityTests
         { typeof(double), typeof(TimeSpan) },
     };
 
-    [Theory]
-    [MemberData(nameof(Compatible))]
-    public void Compatible_FieldAndPropertyType(Type field, Type property)
+    [Test]
+    [MethodDataSource(nameof(Compatible))]
+    public async Task Compatible_FieldAndPropertyType(Type field, Type property)
     {
-        Assert.True(MappingValidation.IsCompatible(field, property));
+        await Assert.That(MappingValidation.IsCompatible(field, property)).IsTrue();
     }
 
-    [Theory]
-    [MemberData(nameof(Incompatible))]
-    public void Incompatible_FieldAndPropertyType(Type field, Type property)
+    [Test]
+    [MethodDataSource(nameof(Incompatible))]
+    public async Task Incompatible_FieldAndPropertyType(Type field, Type property)
     {
-        Assert.False(MappingValidation.IsCompatible(field, property));
+        await Assert.That(MappingValidation.IsCompatible(field, property)).IsFalse();
     }
 
-    [Fact]
-    public void NullableProperty_IsComparedByItsUnderlyingType()
+    [Test]
+    public async Task NullableProperty_IsComparedByItsUnderlyingType()
     {
-        Assert.True(MappingValidation.IsCompatible(typeof(long), typeof(int?)));
-        Assert.False(MappingValidation.IsCompatible(typeof(string), typeof(int?)));
+        await Assert.That(MappingValidation.IsCompatible(typeof(long), typeof(int?))).IsTrue();
+        await Assert.That(MappingValidation.IsCompatible(typeof(string), typeof(int?))).IsFalse();
     }
 }

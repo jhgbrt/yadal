@@ -5,7 +5,6 @@ using System.Data;
 using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
-using Xunit;
 
 namespace Net.Code.ADONet.Tests.Unit
 {
@@ -13,38 +12,38 @@ namespace Net.Code.ADONet.Tests.Unit
     {
         private static CommandBuilder Create() => new(new FakeCommand(new FakeConnection()), DbConfig.Default);
 
-        [Fact]
-        public void WithTimeout_SubSecond_RoundsUpInsteadOfDisablingTheTimeout()
+        [Test]
+        public async Task WithTimeout_SubSecond_RoundsUpInsteadOfDisablingTheTimeout()
         {
             var b = Create().WithTimeout(TimeSpan.FromMilliseconds(500));
-            Assert.Equal(1, b.Command.CommandTimeout);
+            await Assert.That(b.Command.CommandTimeout).IsEqualTo(1);
         }
 
-        [Fact]
-        public void WithTimeout_FractionalSeconds_RoundsUp()
+        [Test]
+        public async Task WithTimeout_FractionalSeconds_RoundsUp()
         {
             var b = Create().WithTimeout(TimeSpan.FromSeconds(2.1));
-            Assert.Equal(3, b.Command.CommandTimeout);
+            await Assert.That(b.Command.CommandTimeout).IsEqualTo(3);
         }
 
-        [Fact]
-        public void WithTimeout_WholeSeconds_IsExact()
+        [Test]
+        public async Task WithTimeout_WholeSeconds_IsExact()
         {
             var b = Create().WithTimeout(TimeSpan.FromSeconds(30));
-            Assert.Equal(30, b.Command.CommandTimeout);
+            await Assert.That(b.Command.CommandTimeout).IsEqualTo(30);
         }
 
-        [Fact]
-        public void WithTimeout_Zero_MeansNoTimeout()
+        [Test]
+        public async Task WithTimeout_Zero_MeansNoTimeout()
         {
             var b = Create().WithTimeout(TimeSpan.Zero);
-            Assert.Equal(0, b.Command.CommandTimeout);
+            await Assert.That(b.Command.CommandTimeout).IsEqualTo(0);
         }
 
-        [Fact]
-        public void WithTimeout_Negative_Throws()
+        [Test]
+        public async Task WithTimeout_Negative_Throws()
         {
-            Assert.Throws<ArgumentOutOfRangeException>(() => Create().WithTimeout(TimeSpan.FromSeconds(-1)));
+            await Assert.That(() => Create().WithTimeout(TimeSpan.FromSeconds(-1))).ThrowsExactly<ArgumentOutOfRangeException>();
         }
     }
 
@@ -62,83 +61,83 @@ namespace Net.Code.ADONet.Tests.Unit
 
         private static CommandBuilder Create() => new(new FakeCommand(new FakeConnection()), DbConfig.Default);
 
-        [Fact]
-        public void WithParameters_TypeWithIndexerAndNonReadableProperties_OnlyAddsReadableProperties()
+        [Test]
+        public async Task WithParameters_TypeWithIndexerAndNonReadableProperties_OnlyAddsReadableProperties()
         {
             var b = Create().WithParameters(new WithIndexerAndWriteOnlyProperty { Id = 5 });
             var p = b.Command.Parameters.Cast<IDbDataParameter>().Select(x => (x.ParameterName, x.Value)).ToArray();
-            Assert.Equal(new (string, object?)[] { ("Id", 5) }, p);
+            await Assert.That(p).IsEquivalentTo(new (string, object?)[] { ("Id", 5) }, CollectionOrdering.Matching);
         }
 
-        [Fact]
-        public void WithParameter_WithDbTypeAndSize_SetsTypeAndSize()
+        [Test]
+        public async Task WithParameter_WithDbTypeAndSize_SetsTypeAndSize()
         {
             var b = Create().WithParameter("name", "abc", DbType.AnsiString, 50);
             var p = (IDbDataParameter)b.Command.Parameters["name"];
-            Assert.Equal(DbType.AnsiString, p.DbType);
-            Assert.Equal(50, p.Size);
-            Assert.Equal("abc", p.Value);
+            await Assert.That(p.DbType).IsEqualTo(DbType.AnsiString);
+            await Assert.That(p.Size).IsEqualTo(50);
+            await Assert.That(p.Value).IsEqualTo("abc");
         }
 
-        [Fact]
-        public void WithParameter_WithDbTypeAndNull_SetsDbNull()
+        [Test]
+        public async Task WithParameter_WithDbTypeAndNull_SetsDbNull()
         {
             var b = Create().WithParameter("name", null, DbType.String);
             var p = (IDbDataParameter)b.Command.Parameters["name"];
-            Assert.Equal(DbType.String, p.DbType);
-            Assert.Equal(DBNull.Value, p.Value);
+            await Assert.That(p.DbType).IsEqualTo(DbType.String);
+            await Assert.That(p.Value).IsEqualTo(DBNull.Value);
         }
 
-        [Fact]
-        public void WithParameter_WithDbType_UpdatesExistingParameter()
+        [Test]
+        public async Task WithParameter_WithDbType_UpdatesExistingParameter()
         {
             var b = Create().WithParameter("id", 1).WithParameter("id", 2L, DbType.Int64);
-            Assert.Single(b.Command.Parameters);
+            await Assert.That(b.Command.Parameters.Cast<IDbDataParameter>()).HasSingleItem();
             var p = (IDbDataParameter)b.Command.Parameters["id"];
-            Assert.Equal(DbType.Int64, p.DbType);
-            Assert.Equal(2L, p.Value);
+            await Assert.That(p.DbType).IsEqualTo(DbType.Int64);
+            await Assert.That(p.Value).IsEqualTo(2L);
         }
     }
 
     public class CommandBuilderCancellationTests
     {
-        [Fact]
+        [Test]
         public async Task AsNonQueryAsync_CancelledToken_Throws()
         {
             var b = new CommandBuilder(new FakeCommand(new FakeConnection()), DbConfig.Default);
-            await Assert.ThrowsAnyAsync<OperationCanceledException>(() => b.AsNonQueryAsync(new CancellationToken(true)));
+            await Assert.That(() => b.AsNonQueryAsync(new CancellationToken(true))).Throws<OperationCanceledException>();
         }
 
-        [Fact]
+        [Test]
         public async Task AsScalarAsync_CancelledToken_Throws()
         {
             var b = new CommandBuilder(new FakeCommand(new FakeConnection()), DbConfig.Default);
-            await Assert.ThrowsAnyAsync<OperationCanceledException>(() => b.AsScalarAsync<int>(new CancellationToken(true)));
+            await Assert.That(() => b.AsScalarAsync<int>(new CancellationToken(true))).Throws<OperationCanceledException>();
         }
 
-        [Fact]
+        [Test]
         public async Task AsEnumerableAsync_CancelledViaWithCancellation_Throws()
         {
             var command = new FakeCommand(new FakeConnection());
             command.SetResultSet(new[] { new Person { Id = 1 } });
             var b = new CommandBuilder(command, DbConfig.Default);
-            await Assert.ThrowsAnyAsync<OperationCanceledException>(async () =>
+            await Assert.That(async () =>
             {
                 await foreach (var _ in b.AsEnumerableAsync<Person>().WithCancellation(new CancellationToken(true))) { }
-            });
+            }).Throws<OperationCanceledException>();
         }
 
-        [Fact]
+        [Test]
         public async Task AsReaderAsync_ReturnsDbDataReader()
         {
             var command = new FakeCommand(new FakeConnection());
             command.SetResultSet(new[] { new Person { Id = 1 } });
             var b = new CommandBuilder(command, DbConfig.Default);
             await using var reader = await b.AsReaderAsync();
-            Assert.True(await reader.ReadAsync());
+            await Assert.That(await reader.ReadAsync()).IsTrue();
         }
 
-        [Fact]
+        [Test]
         public async Task AsEnumerableAsync_WithDataRecordSelector_MapsRows()
         {
             var command = new FakeCommand(new FakeConnection());
@@ -146,7 +145,7 @@ namespace Net.Code.ADONet.Tests.Unit
             var b = new CommandBuilder(command, DbConfig.Default);
             var ids = new System.Collections.Generic.List<int>();
             await foreach (var id in b.AsEnumerableAsync((IDataRecord r) => r.GetInt32(r.GetOrdinal("Id")))) ids.Add(id);
-            Assert.Equal(new[] { 7 }, ids);
+            await Assert.That(ids).IsEquivalentTo(new[] { 7 }, CollectionOrdering.Matching);
         }
     }
 
@@ -168,45 +167,45 @@ namespace Net.Code.ADONet.Tests.Unit
             public string? NAME { get; set; }
         }
 
-        [Fact]
-        public void AsEnumerable_ColumnNamesDifferInCase_AreMapped()
+        [Test]
+        public async Task AsEnumerable_ColumnNamesDifferInCase_AreMapped()
         {
             var command = new FakeCommand(new FakeConnection());
             command.SetResultSet(new[] { new Source { id = 3, NAME = "x" } });
             var result = new CommandBuilder(command, DbConfig.Default).AsEnumerableByReflection<Target>().Single();
-            Assert.Equal(3, result.Id);
-            Assert.Equal("x", result.Name);
+            await Assert.That(result.Id).IsEqualTo(3);
+            await Assert.That(result.Name).IsEqualTo("x");
         }
 
-        [Fact]
-        public void AsEnumerable_ExactMatchIsPreferred()
+        [Test]
+        public async Task AsEnumerable_ExactMatchIsPreferred()
         {
             var command = new FakeCommand(new FakeConnection());
             command.SetResultSet(new[] { new Source { id = 3, NAME = "x" } });
             var result = new CommandBuilder(command, DbConfig.Default).AsEnumerableByReflection<TargetWithCaseVariants>().Single();
-            Assert.Equal("x", result.NAME);
-            Assert.Null(result.Name);
+            await Assert.That(result.NAME).IsEqualTo("x");
+            await Assert.That(result.Name).IsNull();
         }
     }
 
     public class DbLazyConnectionTests
     {
-        [Fact]
-        public void Sql_DoesNotOpenTheConnection()
+        [Test]
+        public async Task Sql_DoesNotOpenTheConnection()
         {
             var connection = new FakeConnection();
             var db = new Db(connection, DbConfig.Default);
             db.Sql("SELECT 1");
-            Assert.Equal(ConnectionState.Closed, connection.State);
+            await Assert.That(connection.State).IsEqualTo(ConnectionState.Closed);
         }
 
-        [Fact]
-        public void Execute_OpensTheConnection()
+        [Test]
+        public async Task Execute_OpensTheConnection()
         {
             var connection = new FakeConnection();
             var db = new Db(connection, DbConfig.Default);
             db.Execute("UPDATE x SET y = 1");
-            Assert.Equal(ConnectionState.Open, connection.State);
+            await Assert.That(connection.State).IsEqualTo(ConnectionState.Open);
         }
     }
 
@@ -230,44 +229,44 @@ namespace Net.Code.ADONet.Tests.Unit
         private static (string, object?)[][] Executed(FakeConnection connection)
             => connection.Commands.SelectMany(c => c.ExecutedNonQueries).Select(p => p.OrderBy(x => x.name).ToArray()).ToArray();
 
-        [Fact]
-        public void Insert_DoesNotBindDatabaseGeneratedKey()
+        [Test]
+        public async Task Insert_DoesNotBindDatabaseGeneratedKey()
         {
             var (db, connection) = CreateDb();
             db.Insert(new[] { new Item { Id = 1, Name = "a" }, new Item { Id = 2, Name = "b" } });
-            Assert.Equal(new[] { new (string, object?)[] { ("Name", "a") }, new (string, object?)[] { ("Name", "b") } }, Executed(connection));
+            await Assert.That(Executed(connection)).IsEquivalentTo(new[] { new (string, object?)[] { ("Name", "a") }, new (string, object?)[] { ("Name", "b") } }, CollectionOrdering.Matching);
         }
 
-        [Fact]
-        public void Update_BindsAllColumns()
+        [Test]
+        public async Task Update_BindsAllColumns()
         {
             var (db, connection) = CreateDb();
             db.Update(new[] { new Item { Id = 1, Name = "a" } });
-            Assert.Equal(new[] { new (string, object?)[] { ("Id", 1), ("Name", "a") } }, Executed(connection));
+            await Assert.That(Executed(connection)).IsEquivalentTo(new[] { new (string, object?)[] { ("Id", 1), ("Name", "a") } }, CollectionOrdering.Matching);
         }
 
-        [Fact]
-        public void Delete_OnlyBindsKey()
+        [Test]
+        public async Task Delete_OnlyBindsKey()
         {
             var (db, connection) = CreateDb();
             db.Delete(new[] { new Item { Id = 1, Name = "a" } });
-            Assert.Equal(new[] { new (string, object?)[] { ("Id", 1) } }, Executed(connection));
+            await Assert.That(Executed(connection)).IsEquivalentTo(new[] { new (string, object?)[] { ("Id", 1) } }, CollectionOrdering.Matching);
         }
 
-        [Fact]
+        [Test]
         public async Task InsertAsync_DoesNotBindDatabaseGeneratedKey()
         {
             var (db, connection) = CreateDb();
             await db.InsertAsync(new[] { new Item { Id = 1, Name = "a" } }, CancellationToken.None);
-            Assert.Equal(new[] { new (string, object?)[] { ("Name", "a") } }, Executed(connection));
+            await Assert.That(Executed(connection)).IsEquivalentTo(new[] { new (string, object?)[] { ("Name", "a") } }, CollectionOrdering.Matching);
         }
 
-        [Fact]
-        public void Query_IgnoresIndexer()
+        [Test]
+        public async Task Query_IgnoresIndexer()
         {
             var query = QueryFactory<Item>.Get(MappingConvention.Default);
-            Assert.Equal("INSERT INTO Item (Name) VALUES (@Name)", query.Insert);
-            Assert.Equal("SELECT Id, Name FROM Item", query.SelectAll);
+            await Assert.That(query.Insert).IsEqualTo("INSERT INTO Item (Name) VALUES (@Name)");
+            await Assert.That(query.SelectAll).IsEqualTo("SELECT Id, Name FROM Item");
         }
     }
 }

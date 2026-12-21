@@ -9,22 +9,40 @@ using Net.Code.ADONet;
 using Net.Code.ADONet.Tests.Integration;
 using Net.Code.ADONet.Tests.Integration.Databases;
 
-using Xunit.Abstractions;
 
 // ReSharper disable UnusedMember.Local
 // ReSharper disable InconsistentNaming
 namespace IntegrationTests
 {
+    public static class DatabaseFixture
+    {
+        /// <summary>The tests that use a database run one at a time: they create and drop the same tables.</summary>
+        public const string NotInParallelKey = "Database";
+    }
+
+    /// <summary>One per test class (TUnit's ClassDataSource, shared per class): creates the database of the target.</summary>
+    /// <remarks>
+    /// TUnit can create the fixtures of all classes up front and at the same time, and several classes share a
+    /// database (SQLite): the database is created by the first test of the class (<see cref="EnsureCreated"/>), which
+    /// runs one at a time with the other database tests.
+    /// </remarks>
     public class DatabaseFixture<T> : IDisposable where T : IDatabaseImpl, new()
     {
-        public DatabaseFixture(IMessageSink sink)
-        {
+        private bool _created;
 
+        public DatabaseFixture()
+        {
             Target = new T();
+        }
+
+        public void EnsureCreated()
+        {
+            if (_created) return;
+            _created = true;
 
             var master = $"{Target.Name}Master";
 #if DEBUG
-            var logger = XUnitLogger.CreateLogger(sink);
+            var logger = TestLogger.CreateLogger(Console.Out);
 #else
             var logger = NullLogger.Instance;
 #endif

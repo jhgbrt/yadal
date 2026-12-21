@@ -1,5 +1,6 @@
 using System.Data;
 using System.Reflection;
+using System.Threading.Tasks;
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp;
 using Generated = Net.Code.ADONet.SourceGenerators.Tests.MapFromDataRecordInterfaceTests.Generated;
@@ -33,29 +34,30 @@ public class MapFromDataRecordColumnsTests
             {{Helpers}}
             """;
         var (assembly, diagnostics) = Generated.Compile(source);
-        Assert.Empty(diagnostics);
+        if (!diagnostics.IsEmpty)
+            Assert.Fail(string.Join(Environment.NewLine, diagnostics));
         var type = assembly.GetType(typeName, throwOnError: true)!;
         var columns = (IReadOnlyList<MappedColumn>)assembly.GetType("My.Namespace.Reader", throwOnError: true)!
             .GetMethod("Columns")!.MakeGenericMethod(type).Invoke(null, null)!;
         return (assembly, type, columns);
     }
 
-    [Fact]
-    public void Record_WithRenamedNullableColumn_UpperCase()
+    [Test]
+    public async Task Record_WithRenamedNullableColumn_UpperCase()
     {
         var (_, _, columns) = Compile("""
             [MapFromDataRecord(ColumnNamingConvention = NamingConvention.UPPERCASE)]
             public partial record Order(int OrderId, [property: Column("CUST")] string? Customer);
             """);
 
-        Assert.Equal([new MappedColumn("ORDER_ID", typeof(int), false), new MappedColumn("CUST", typeof(string), true)], columns);
+        await Assert.That(columns).IsEquivalentTo([new MappedColumn("ORDER_ID", typeof(int), false), new MappedColumn("CUST", typeof(string), true)], CollectionOrdering.Matching);
     }
 
-    [Theory]
-    [InlineData(NamingConvention.PascalCase, "OrderId", "OrderDate", "TheAmount")]
-    [InlineData(NamingConvention.lowercase, "order_id", "order_date", "the_amount")]
-    [InlineData(NamingConvention.UPPERCASE, "ORDER_ID", "ORDER_DATE", "THE_AMOUNT")]
-    public void Class_FollowsTheNamingConvention_AlsoForColumnAttributes(NamingConvention convention, string id, string date, string amount)
+    [Test]
+    [Arguments(NamingConvention.PascalCase, "OrderId", "OrderDate", "TheAmount")]
+    [Arguments(NamingConvention.lowercase, "order_id", "order_date", "the_amount")]
+    [Arguments(NamingConvention.UPPERCASE, "ORDER_ID", "ORDER_DATE", "THE_AMOUNT")]
+    public async Task Class_FollowsTheNamingConvention_AlsoForColumnAttributes(NamingConvention convention, string id, string date, string amount)
     {
         var (_, _, columns) = Compile($$"""
             [MapFromDataRecord(ColumnNamingConvention = NamingConvention.{{convention}})]
@@ -68,13 +70,11 @@ public class MapFromDataRecordColumnsTests
             }
             """);
 
-        Assert.Equal(
-            [new MappedColumn(id, typeof(int), false), new MappedColumn(date, typeof(DateTime), true), new MappedColumn(amount, typeof(decimal), false)],
-            columns);
+        await Assert.That(columns).IsEquivalentTo([new MappedColumn(id, typeof(int), false), new MappedColumn(date, typeof(DateTime), true), new MappedColumn(amount, typeof(decimal), false)], CollectionOrdering.Matching);
     }
 
-    [Fact]
-    public void NullableValueAndReferenceTypes_EnumsAndBinary()
+    [Test]
+    public async Task NullableValueAndReferenceTypes_EnumsAndBinary()
     {
         var (assembly, type, columns) = Compile("""
             public enum Status { Active = 1, Inactive = 2 }
@@ -86,8 +86,7 @@ public class MapFromDataRecordColumnsTests
             """);
 
         var status = assembly.GetType("My.Namespace.Status", throwOnError: true)!;
-        Assert.Equal(
-            [
+        await Assert.That(columns).IsEquivalentTo([
                 new MappedColumn("Id", typeof(long), false),
                 new MappedColumn("Quantity", typeof(int), true),
                 new MappedColumn("Name", typeof(string), false),
@@ -100,15 +99,14 @@ public class MapFromDataRecordColumnsTests
                 new MappedColumn("OtherKey", typeof(Guid), true),
                 new MappedColumn("Done", typeof(bool), false),
                 new MappedColumn("Duration", typeof(TimeSpan), false),
-            ],
-            columns);
+            ], CollectionOrdering.Matching);
     }
 
-    [Theory]
-    [InlineData("PascalCase")]
-    [InlineData("lowercase")]
-    [InlineData("UPPERCASE")]
-    public void TheMapperReadsExactlyTheColumnsItDescribes(string convention)
+    [Test]
+    [Arguments("PascalCase")]
+    [Arguments("lowercase")]
+    [Arguments("UPPERCASE")]
+    public async Task TheMapperReadsExactlyTheColumnsItDescribes(string convention)
     {
         var (assembly, type, columns) = Compile($$"""
             [MapFromDataRecord(ColumnNamingConvention = NamingConvention.{{convention}})]
@@ -126,16 +124,16 @@ public class MapFromDataRecordColumnsTests
         foreach (var c in columns) table.Columns.Add(c.Name, c.Type);
         table.Rows.Add(7, "x");
         var reader = new RecordingReader(table.CreateDataReader());
-        Assert.True(reader.Read());
+        await Assert.That(reader.Read()).IsTrue();
         var order = assembly.GetType("My.Namespace.Reader")!.GetMethod("Read")!.MakeGenericMethod(type).Invoke(null, [reader])!;
 
-        Assert.Equal(columns.Select(c => c.Name), reader.Requested);
-        Assert.Equal(7, type.GetProperty("OrderId")!.GetValue(order));
-        Assert.Equal("x", type.GetProperty("Customer")!.GetValue(order));
+        await Assert.That(reader.Requested).IsEquivalentTo(columns.Select(c => c.Name), CollectionOrdering.Matching);
+        await Assert.That(type.GetProperty("OrderId")!.GetValue(order)).IsEqualTo(7);
+        await Assert.That(type.GetProperty("Customer")!.GetValue(order)).IsEqualTo("x");
     }
 
-    [Fact]
-    public void ColumnsAreExplicit_AndDoNotClashWithAMemberOfTheType()
+    [Test]
+    public async Task ColumnsAreExplicit_AndDoNotClashWithAMemberOfTheType()
     {
         var (_, type, columns) = Compile("""
             [MapFromDataRecord]
@@ -145,22 +143,22 @@ public class MapFromDataRecordColumnsTests
             }
             """);
 
-        Assert.Equal([new MappedColumn("Id", typeof(int), false), new MappedColumn("Name", typeof(string), false)], columns);
-        Assert.Equal("own", type.GetProperty("Columns", BindingFlags.Public | BindingFlags.Static)!.GetValue(null));
+        await Assert.That(columns).IsEquivalentTo([new MappedColumn("Id", typeof(int), false), new MappedColumn("Name", typeof(string), false)], CollectionOrdering.Matching);
+        await Assert.That(type.GetProperty("Columns", BindingFlags.Public | BindingFlags.Static)!.GetValue(null)).IsEqualTo("own");
     }
 
-    [Theory]
-    [InlineData(NamingConvention.PascalCase, "OrderID")]
-    [InlineData(NamingConvention.UPPERCASE, "ORDER_ID")]
-    [InlineData(NamingConvention.lowercase, "order_id")]
-    public void ColumnNames_GetColumnName_IsThePureNamingFunction(NamingConvention convention, string expected)
+    [Test]
+    [Arguments(NamingConvention.PascalCase, "OrderID")]
+    [Arguments(NamingConvention.UPPERCASE, "ORDER_ID")]
+    [Arguments(NamingConvention.lowercase, "order_id")]
+    public async Task ColumnNames_GetColumnName_IsThePureNamingFunction(NamingConvention convention, string expected)
     {
         var compilation = CSharpCompilation.Create("Names",
             [CSharpSyntaxTree.ParseText("public class Order { public int OrderID { get; set; } }")],
             [MetadataReference.CreateFromFile(typeof(object).Assembly.Location)]);
         var property = (IPropertySymbol)compilation.GetTypeByMetadataName("Order")!.GetMembers("OrderID").Single();
 
-        Assert.Equal(expected, SourceGenerators.ColumnNames.GetColumnName(property, (global::NamingConvention)(int)convention));
+        await Assert.That(SourceGenerators.ColumnNames.GetColumnName(property, (global::NamingConvention)(int)convention)).IsEqualTo(expected);
     }
 
     /// <summary>Records the names passed to GetOrdinal.</summary>

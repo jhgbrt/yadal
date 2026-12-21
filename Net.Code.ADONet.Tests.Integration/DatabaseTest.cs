@@ -1,5 +1,7 @@
 using System;
+using System.Collections.Generic;
 using System.Data;
+using System.IO;
 using System.Linq;
 using System.Threading.Tasks;
 using System.Windows.Markup;
@@ -7,43 +9,37 @@ using Net.Code.ADONet;
 using Net.Code.ADONet.Tests.Integration.Data;
 using Net.Code.ADONet.Tests.Integration.Databases;
 using Net.Code.ADONet.Tests.Integration.TestSupport;
-using Xunit;
-using Xunit.Abstractions;
 
 // ReSharper disable UnusedMember.Local
 // ReSharper disable InconsistentNaming
 namespace IntegrationTests
 {
-    [CollectionDefinition("Database collection")]
-    public class DatabaseCollection
+    // Every test sets up and cleans up the same tables of its database: the database tests run one at a time.
+    [NotInParallel(DatabaseFixture.NotInParallelKey)]
+    public abstract partial class DatabaseTest<T>(DatabaseFixture<T> fixture) : IDisposable where T : IDatabaseImpl, new()
     {
-    }
+        protected DbTestHelper<T> _testHelper = null!;
+        private Person[] _people = null!;
+        private Address[] _addresses = null!;
+        private Product[] _products = null!;
+        private readonly TextWriter _output = Console.Out;
 
-    [Collection("Database collection")]
-    public abstract partial class DatabaseTest<T> : IDisposable where T : IDatabaseImpl, new()
-    {
-        protected readonly DbTestHelper<T> _testHelper;
-        private readonly Person[] _people;
-        private readonly Address[] _addresses;
-        private readonly Product[] _products;
-        private readonly ITestOutputHelper _output;
-
-
-        protected DatabaseTest(ITestOutputHelper output, DatabaseFixture<T> fixture)
+        [Before(Test)]
+        public async Task Initialize()
         {
+            fixture.EnsureCreated();
             // In CI, YADAL_REQUIRE_DATABASES lists the targets that must be reachable (e.g. "SqlServer,Oracle"):
             // for those, an unreachable database fails the test instead of skipping it.
             var required = (Environment.GetEnvironmentVariable("YADAL_REQUIRE_DATABASES") ?? "")
                 .Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
             if (!fixture.IsAvailable && required.Contains(fixture.Target.Name, StringComparer.OrdinalIgnoreCase))
                 throw new InvalidOperationException($"{fixture.Target.Name} is required but not reachable", fixture.ConnectionFailureException);
-            Skip.IfNot(fixture.IsAvailable, fixture.ConnectionFailureException?.Message);
-            _output = output;
+            Skip.Unless(fixture.IsAvailable, fixture.ConnectionFailureException?.Message ?? "");
             _output.WriteLine($"{GetType()} - initialize");
             _people = FakeData.People.List(10).ToArray();
             _addresses = FakeData.Addresses.List(10);
             _products = FakeData.Products.List(10);
-            _testHelper = new DbTestHelper<T>(fixture.Target, fixture.CreateDb(XUnitLogger.CreateLogger(output)));
+            _testHelper = new DbTestHelper<T>(fixture.Target, fixture.CreateDb(TestLogger.CreateLogger(_output)));
             try
             {
                 _testHelper.Initialize();
@@ -51,9 +47,9 @@ namespace IntegrationTests
                     people: _people.Take(5),
                     addresses: _addresses,
                     products: _products);
-                _testHelper.InsertAsync(
+                await _testHelper.InsertAsync(
                     people: _people.Skip(5)
-                    ).Wait();
+                    );
             }
             catch (Exception e)
             {
@@ -64,11 +60,12 @@ namespace IntegrationTests
 
         public void Dispose()
         {
-            _testHelper.Cleanup();
+            // null when the test was skipped before the setup
+            _testHelper?.Cleanup();
         }
 
-        [SkippableFact]
-        public void UpdateAll()
+        [Test]
+        public async Task UpdateAll()
         {
             var people = _testHelper.GetAllPeopleGeneric();
             foreach (var p in people)
@@ -77,266 +74,264 @@ namespace IntegrationTests
             }
             _testHelper.Update(people);
             people = _testHelper.GetAllPeopleGeneric();
-            Assert.True(people.All(p => p.RequiredNumber == 9999));
+            await Assert.That(people.All(p => p.RequiredNumber == 9999)).IsTrue();
         }
 
-        [SkippableFact]
-        public void Delete()
+        [Test]
+        public async Task Delete()
         {
             var people = _testHelper.GetAllPeopleGeneric();
             var first = people.Take(1);
             _testHelper.Delete(first);
             var people2 = _testHelper.GetAllPeopleGeneric();
-            Assert.DoesNotContain(first.Single(), people2);
+            await Assert.That(people2).DoesNotContain(first.Single());
         }
 
-        [SkippableFact]
+        [Test]
         public async Task DeleteAsync()
         {
             var people = _testHelper.GetAllPeopleGeneric();
             var first = people.Take(1);
             await _testHelper.DeleteAsync(people);
             var people2 = _testHelper.GetAllPeopleGeneric();
-            Assert.DoesNotContain(first.Single(), people2);
+            await Assert.That(people2).DoesNotContain(first.Single());
         }
 
-        [SkippableFact]
-        public void SelectOne()
+        [Test]
+        public async Task SelectOne()
         {
             var key = _people.First().Id;
             var person = _testHelper.SelectOne(key);
-            Assert.Equal(person, _people.First());
+            await Assert.That(_people.First()).IsEqualTo(person);
         }
 
 
-        [SkippableFact]
-        public void CountIsExpected()
+        [Test]
+        public async Task CountIsExpected()
         {
             var count = _testHelper.GetCountOfPeople();
-            Assert.Equal(10, count);
+            await Assert.That(count).IsEqualTo(10);
         }
 
-        [SkippableFact]
+        [Test]
         public async Task CountIsExpectedAsync()
         {
             var count = await _testHelper.GetCountOfPeopleAsync();
-            Assert.Equal(10, count);
+            await Assert.That(count).IsEqualTo(10);
         }
 
-        [SkippableFact]
-        public void GetAllPeopleGeneric()
+        [Test]
+        public async Task GetAllPeopleGeneric()
         {
             var result = _testHelper.GetAllPeopleGeneric();
-            Assert.Equal(_people, result);
+            await Assert.That(result).IsEquivalentTo(_people, EqualityComparer<Person>.Default, CollectionOrdering.Matching);
         }
 
-        [SkippableFact]
-        public void GetAllPeopleWithMappingFunction()
+        [Test]
+        public async Task GetAllPeopleWithMappingFunction()
         {
             var result = _testHelper.GetAllPeopleWithMappingFunction();
-            Assert.Equal(_people, result);
+            await Assert.That(result).IsEquivalentTo(_people, EqualityComparer<Person>.Default, CollectionOrdering.Matching);
         }
 
-        [SkippableFact]
+        [Test]
         public async Task GetAllPeopleWithMappingFunctionAsync()
         {
             var result = await _testHelper.GetAllPeopleWithMappingFunctionAsync();
-            Assert.Equal(_people, result);
+            await Assert.That(result).IsEquivalentTo(_people, EqualityComparer<Person>.Default, CollectionOrdering.Matching);
         }
 
-        [SkippableFact]
-        public void GetAllProducts()
+        [Test]
+        public async Task GetAllProducts()
         {
             var result = _testHelper.GetAllProducts();
-            Assert.Equal(_products, result);
+            await Assert.That(result).IsEquivalentTo(_products, EqualityComparer<Product>.Default, CollectionOrdering.Matching);
         }
 
-        [SkippableFact]
-        public void GetAllAddresses()
+        [Test]
+        public async Task GetAllAddresses()
         {
             var result = _testHelper.GetAllAddresses();
-            Assert.Equal(_addresses, result);
+            await Assert.That(result).IsEquivalentTo(_addresses, EqualityComparer<Address>.Default, CollectionOrdering.Matching);
         }
 
-        [SkippableFact]
-        public void AsDataTable()
+        [Test]
+        public async Task AsDataTable()
         {
             var result = _testHelper.PeopleAsDataTable();
-            Assert.Equal(_people.Select(p => p.Id).ToArray(), result.Rows.OfType<DataRow>().Select(dr => (int)dr["Id"]).ToArray());
+            await Assert.That(result.Rows.OfType<DataRow>().Select(dr => (int)dr["Id"]).ToArray()).IsEquivalentTo(_people.Select(p => p.Id).ToArray(), CollectionOrdering.Matching);
             var columnName = _testHelper.GetColumnName<Person>(nameof(Person.OptionalNumber));
-            Assert.Equal(_people.Select(p => p.OptionalNumber).ToArray(), result.Rows.OfType<DataRow>().Select(dr => dr.Field<int?>(columnName)).ToArray());
+            await Assert.That(result.Rows.OfType<DataRow>().Select(dr => dr.Field<int?>(columnName)).ToArray()).IsEquivalentTo(_people.Select(p => p.OptionalNumber).ToArray(), CollectionOrdering.Matching);
         }
 
-        [SkippableFact]
-        public void MultiResultSet()
+        [Test]
+        public async Task MultiResultSet()
         {
             var result = _testHelper.AsMultiResultSet();
-            Assert.Equal(_people, result.Item1.ToArray());
-            Assert.Equal(_addresses, result.Item2.ToArray());
+            await Assert.That(result.Item1.ToArray()).IsEquivalentTo(_people, EqualityComparer<Person>.Default, CollectionOrdering.Matching);
+            await Assert.That(result.Item2.ToArray()).IsEquivalentTo(_addresses, EqualityComparer<Address>.Default, CollectionOrdering.Matching);
         }
 
-        [SkippableFact]
+        [Test]
         public async Task MultiResultSetAsync()
         {
             var result = await _testHelper.AsMultiResultSetAsync();
-            Assert.Equal(_people, result.Item1.ToArray());
-            Assert.Equal(_addresses, result.Item2.ToArray());
+            await Assert.That(result.Item1.ToArray()).IsEquivalentTo(_people, EqualityComparer<Person>.Default, CollectionOrdering.Matching);
+            await Assert.That(result.Item2.ToArray()).IsEquivalentTo(_addresses, EqualityComparer<Address>.Default, CollectionOrdering.Matching);
         }
 
-        [SkippableFact]
-        public void MultiResultSet_GeneratedTypes()
+        [Test]
+        public async Task MultiResultSet_GeneratedTypes()
         {
             var (first, second) = _testHelper.ProductsAsMultiResultSet();
-            Assert.Equal(_products, first.ToArray());
-            Assert.Equal(_products, second.ToArray());
+            await Assert.That(first.ToArray()).IsEquivalentTo(_products, EqualityComparer<Product>.Default, CollectionOrdering.Matching);
+            await Assert.That(second.ToArray()).IsEquivalentTo(_products, EqualityComparer<Product>.Default, CollectionOrdering.Matching);
         }
 
-        [SkippableFact]
+        [Test]
         public async Task MultiResultSetAsync_GeneratedTypes()
         {
             var (first, second) = await _testHelper.ProductsAsMultiResultSetAsync();
-            Assert.Equal(_products, first.ToArray());
-            Assert.Equal(_products, second.ToArray());
+            await Assert.That(first.ToArray()).IsEquivalentTo(_products, EqualityComparer<Product>.Default, CollectionOrdering.Matching);
+            await Assert.That(second.ToArray()).IsEquivalentTo(_products, EqualityComparer<Product>.Default, CollectionOrdering.Matching);
         }
 
-        [SkippableFact]
-        public void GetSchemaTable()
+        [Test]
+        public async Task GetSchemaTable()
         {
             var dt = _testHelper.GetSchemaTable();
-            Assert.NotNull(dt);
+            await Assert.That(dt).IsNotNull();
             foreach (DataColumn dc in dt.Columns)
             {
                 _output.WriteLine($"{dc.ColumnName} ({dc.DataType})");
             }
         }
 
-        [SkippableFact]
-        public void InsertAndGet()
+        [Test]
+        public async Task InsertAndGet()
         {
             var person = FakeData.People.One();
             _testHelper.Insert(people: new[] { person });
             var result = _testHelper.Get(person.Id);
-            Assert.Equal(person, result);
+            await Assert.That(result).IsEqualTo(person);
         }
 
-        [SkippableFact]
+        [Test]
         public async Task InsertAndGetAsync()
         {
             var person = FakeData.People.One();
             await _testHelper.InsertAsync(people: new[] { person });
             var result = await _testHelper.GetAsync(person.Id);
-            Assert.Equal(person, result);
+            await Assert.That(result).IsEqualTo(person);
         }
 
-        [SkippableFact]
-        public void GetByIdList()
+        [Test]
+        public async Task GetByIdList()
         {
             var (ids, result) = _testHelper.GetByIdList();
-            Assert.Equal(ids, result.Select(p => p.Id).ToList());
+            await Assert.That(result.Select(p => p.Id).ToList()).IsEquivalentTo(ids, CollectionOrdering.Matching);
         }
 
-        [SkippableFact]
+        [Test]
         public void BulkCopy()
         {
             _testHelper.BulkInsert(FakeData.People.List(100));
         }
-        [SkippableFact]
+        [Test]
         public async Task BulkCopyAsync()
         {
             await _testHelper.BulkInsertAsync(FakeData.People.List(100));
         }
 
         // more items than fit in one DbBatch (Db.DefaultBatchSize), for providers that support batching
-        [SkippableFact]
-        public void InsertUpdateDelete_ManyItems()
+        [Test]
+        public async Task InsertUpdateDelete_ManyItems()
         {
             var people = FakeData.People.List(250).ToArray();
             var before = _testHelper.GetCountOfPeople();
 
             _testHelper.Insert(people: people);
-            Assert.Equal(before + people.Length, _testHelper.GetCountOfPeople());
+            await Assert.That(_testHelper.GetCountOfPeople()).IsEqualTo(before + people.Length);
 
             foreach (var p in people) p.Email = $"updated{p.Id}@example.com";
             _testHelper.Update(people);
-            Assert.Equal(people.Last().Email, _testHelper.SelectOne(people.Last().Id)!.Email);
+            await Assert.That(_testHelper.SelectOne(people.Last().Id)!.Email).IsEqualTo(people.Last().Email);
 
             _testHelper.Delete(people);
-            Assert.Equal(before, _testHelper.GetCountOfPeople());
+            await Assert.That(_testHelper.GetCountOfPeople()).IsEqualTo(before);
         }
 
-        [SkippableFact]
+        [Test]
         public async Task InsertDeleteAsync_ManyItems()
         {
             var people = FakeData.People.List(250).ToArray();
             var before = await _testHelper.GetCountOfPeopleAsync();
 
             await _testHelper.InsertAsync(people: people);
-            Assert.Equal(before + people.Length, await _testHelper.GetCountOfPeopleAsync());
+            await Assert.That(await _testHelper.GetCountOfPeopleAsync()).IsEqualTo(before + people.Length);
 
             await _testHelper.DeleteAsync(people);
-            Assert.Equal(before, await _testHelper.GetCountOfPeopleAsync());
+            await Assert.That(await _testHelper.GetCountOfPeopleAsync()).IsEqualTo(before);
         }
     }
 
     namespace Database
     {
-        [Trait("Database", "SQLSERVER")]
-        public class SqlServer : DatabaseTest<SqlServerDb>, IClassFixture<DatabaseFixture<SqlServerDb>>
+        [Property("Database", "SQLSERVER")]
+        [InheritsTests]
+        [ClassDataSource<DatabaseFixture<SqlServerDb>>(Shared = SharedType.PerClass)]
+        public class SqlServer(DatabaseFixture<SqlServerDb> fixture) : DatabaseTest<SqlServerDb>(fixture)
         {
-            public SqlServer(DatabaseFixture<SqlServerDb> fixture, ITestOutputHelper output)
-            : base(output, fixture) { }
 
         }
-        [Trait("Database", "ORACLE")]
-        public class Oracle : DatabaseTest<OracleDb>, IClassFixture<DatabaseFixture<OracleDb>>
+        [Property("Database", "ORACLE")]
+        [InheritsTests]
+        [ClassDataSource<DatabaseFixture<OracleDb>>(Shared = SharedType.PerClass)]
+        public class Oracle(DatabaseFixture<OracleDb> fixture) : DatabaseTest<OracleDb>(fixture)
         {
-            public Oracle(DatabaseFixture<OracleDb> fixture, ITestOutputHelper output)
-            : base(output, fixture) { }
         }
-        [Trait("Database", "SQLITE")]
-        public class SqLite : DatabaseTest<SqLiteDb>, IClassFixture<DatabaseFixture<SqLiteDb>>
+        [Property("Database", "SQLITE")]
+        [InheritsTests]
+        [ClassDataSource<DatabaseFixture<SqLiteDb>>(Shared = SharedType.PerClass)]
+        public class SqLite(DatabaseFixture<SqLiteDb> fixture) : DatabaseTest<SqLiteDb>(fixture)
         {
-            public SqLite(DatabaseFixture<SqLiteDb> fixture, ITestOutputHelper output)
-            : base(output, fixture) { }
         }
-        [Trait("Database", "MSSQLITE")]
-        public class MSSqLite : DatabaseTest<SqLiteDb>, IClassFixture<DatabaseFixture<SqLiteDb>>
+        [Property("Database", "MSSQLITE")]
+        [InheritsTests]
+        [ClassDataSource<DatabaseFixture<SqLiteDb>>(Shared = SharedType.PerClass)]
+        public class MSSqLite(DatabaseFixture<SqLiteDb> fixture) : DatabaseTest<SqLiteDb>(fixture)
         {
-            public MSSqLite(DatabaseFixture<SqLiteDb> fixture, ITestOutputHelper output)
-            : base(output, fixture) { }
         }
-        [Trait("Database", "MYSQL")]
-        public class MySql : DatabaseTest<MySqlDb>, IClassFixture<DatabaseFixture<MySqlDb>>
+        [Property("Database", "MYSQL")]
+        [InheritsTests]
+        [ClassDataSource<DatabaseFixture<MySqlDb>>(Shared = SharedType.PerClass)]
+        public class MySql(DatabaseFixture<MySqlDb> fixture) : DatabaseTest<MySqlDb>(fixture)
         {
-            public MySql(DatabaseFixture<MySqlDb> fixture, ITestOutputHelper output)
-            : base(output, fixture) { }
         }
-        [Trait("Database", "POSTGRES")]
-        public class Postgres : DatabaseTest<PostgreSqlDb>, IClassFixture<DatabaseFixture<PostgreSqlDb>>
+        [Property("Database", "POSTGRES")]
+        [InheritsTests]
+        [ClassDataSource<DatabaseFixture<PostgreSqlDb>>(Shared = SharedType.PerClass)]
+        public class Postgres(DatabaseFixture<PostgreSqlDb> fixture) : DatabaseTest<PostgreSqlDb>(fixture)
         {
-            private readonly DatabaseFixture<PostgreSqlDb> _fixture;
-            public Postgres(DatabaseFixture<PostgreSqlDb> fixture, ITestOutputHelper output)
-            : base(output, fixture) { _fixture = fixture; }
+            private readonly DatabaseFixture<PostgreSqlDb> _fixture = fixture;
 
-            [SkippableFact]
+            [Test]
             public async Task Db_FromNpgsqlDataSource_UsesPostgresConventionAndExecutesQueries()
             {
                 await using var dataSource = Npgsql.NpgsqlDataSource.Create(Net.Code.ADONet.Tests.Integration.Configuration.ConnectionStrings[_fixture.Target.Name]);
                 await using var db = new Db(dataSource);
 
-                Assert.Equal(DbConfig.PostGreSQL.MappingConvention, db.MappingConvention);
+                await Assert.That(db.MappingConvention).IsEqualTo(DbConfig.PostGreSQL.MappingConvention);
 
                 await db.ConnectAsync(System.Threading.CancellationToken.None);
                 var result = await db.Sql("SELECT @a + @b").WithParameters(new { a = 1, b = 2 }).AsScalarAsync<int>(System.Threading.CancellationToken.None);
-                Assert.Equal(3, result);
+                await Assert.That(result).IsEqualTo(3);
             }
         }
-        //[Trait("Database", "DB2")]
-        //public class DB2 : DatabaseTest<DB2Db>, IClassFixture<DatabaseFixture<DB2Db>>
-        //{
-        //    public DB2(DatabaseFixture<DB2Db> fixture, ITestOutputHelper output)
-        //    : base(output, fixture) { }
-        //}
+        //[Property("Database", "DB2")]
+        //[InheritsTests]
+        //[ClassDataSource<DatabaseFixture<DB2Db>>(Shared = SharedType.PerClass)]
+        //public class DB2(DatabaseFixture<DB2Db> fixture) : DatabaseTest<DB2Db>(fixture);
     }
 }
 

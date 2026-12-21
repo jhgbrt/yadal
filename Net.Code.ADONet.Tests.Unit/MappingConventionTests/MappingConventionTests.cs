@@ -1,11 +1,10 @@
-using Xunit;
 
 namespace Net.Code.ADONet.Tests.Unit.MappingConventionTests
 {
     public class MappingConventionTest
     {
-        [Fact]
-        public void ToDbTest()
+        [Test]
+        public async Task ToDbTest()
         {
             var mappingConvention = new MappingConvention(
                 s => s.ToUpper(),
@@ -15,10 +14,10 @@ namespace Net.Code.ADONet.Tests.Unit.MappingConventionTests
 
             var result = mappingConvention.ToDb("a");
 
-            Assert.Equal("A", result);
+            await Assert.That(result).IsEqualTo("A");
         }
-        [Fact]
-        public void FromDbTest()
+        [Test]
+        public async Task FromDbTest()
         {
             var mappingConvention = new MappingConvention(
                 s => s,
@@ -28,7 +27,7 @@ namespace Net.Code.ADONet.Tests.Unit.MappingConventionTests
 
             var result = mappingConvention.FromDb("a");
 
-            Assert.Equal("A", result);
+            await Assert.That(result).IsEqualTo("A");
         }
     }
 }

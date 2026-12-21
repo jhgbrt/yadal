@@ -2,6 +2,7 @@ using System.Collections.Immutable;
 using System.Data;
 using System.Reflection;
 using System.Runtime.Loader;
+using System.Threading.Tasks;
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp;
 
@@ -21,10 +22,10 @@ public class MapFromDataRecordInterfaceTests
         }
         """;
 
-    [Theory]
-    [InlineData("public partial record Person(int Id, string Name);")]
-    [InlineData("public partial class Person { public int Id { get; set; } public string Name { get; set; } = \"\"; }")]
-    public void PartialType_ImplementsInterface_ExplicitlyAndLikeTheMapper(string declaration)
+    [Test]
+    [Arguments("public partial record Person(int Id, string Name);")]
+    [Arguments("public partial class Person { public int Id { get; set; } public string Name { get; set; } = \"\"; }")]
+    public async Task PartialType_ImplementsInterface_ExplicitlyAndLikeTheMapper(string declaration)
     {
         var source = $$"""
             using Net.Code.ADONet;
@@ -37,23 +38,23 @@ public class MapFromDataRecordInterfaceTests
             """;
 
         var (assembly, diagnostics) = Generated.Compile(source);
-        Assert.Empty(diagnostics);
+        await Assert.That(diagnostics).IsEmpty();
 
         var person = assembly.GetType("My.Namespace.Person", throwOnError: true)!;
-        Assert.Contains(person.GetInterfaces(), i => i.IsGenericType && i.GetGenericTypeDefinition() == typeof(IMapFromDataRecord<>) && i.GetGenericArguments()[0] == person);
+        await Assert.That(person.GetInterfaces()).Contains(i => i.IsGenericType && i.GetGenericTypeDefinition() == typeof(IMapFromDataRecord<>) && i.GetGenericArguments()[0] == person);
         // explicit: the type's own public surface has no Map
-        Assert.Null(person.GetMethod("Map", BindingFlags.Public | BindingFlags.Static));
+        await Assert.That(person.GetMethod("Map", BindingFlags.Public | BindingFlags.Static)).IsNull();
 
         var viaInterface = Generated.Read(assembly, person, Row(1, "Alice"));
         var viaMapper = assembly.GetType("My.Namespace.PersonMapper", throwOnError: true)!.GetMethod("ToPerson")!.Invoke(null, [Row(1, "Alice")]);
-        Assert.Equal(1, person.GetProperty("Id")!.GetValue(viaInterface));
-        Assert.Equal("Alice", person.GetProperty("Name")!.GetValue(viaInterface));
-        Assert.Equal(person.GetProperty("Id")!.GetValue(viaMapper), person.GetProperty("Id")!.GetValue(viaInterface));
-        Assert.Equal(person.GetProperty("Name")!.GetValue(viaMapper), person.GetProperty("Name")!.GetValue(viaInterface));
+        await Assert.That(person.GetProperty("Id")!.GetValue(viaInterface)).IsEqualTo(1);
+        await Assert.That(person.GetProperty("Name")!.GetValue(viaInterface)).IsEqualTo("Alice");
+        await Assert.That(person.GetProperty("Id")!.GetValue(viaInterface)).IsEqualTo(person.GetProperty("Id")!.GetValue(viaMapper));
+        await Assert.That(person.GetProperty("Name")!.GetValue(viaInterface)).IsEqualTo(person.GetProperty("Name")!.GetValue(viaMapper));
     }
 
-    [Fact]
-    public void PositionalRecord_WithOneProperty_GetsAMapper()
+    [Test]
+    public async Task PositionalRecord_WithOneProperty_GetsAMapper()
     {
         // its copy constructor also has one parameter
         var source = $$"""
@@ -67,20 +68,20 @@ public class MapFromDataRecordInterfaceTests
             """;
 
         var (assembly, diagnostics) = Generated.Compile(source);
-        Assert.Empty(diagnostics);
+        await Assert.That(diagnostics).IsEmpty();
 
         var person = assembly.GetType("My.Namespace.Person", throwOnError: true)!;
-        Assert.Contains(person.GetInterfaces(), i => i.IsGenericType && i.GetGenericTypeDefinition() == typeof(IMapFromDataRecord<>) && i.GetGenericArguments()[0] == person);
-        Assert.NotNull(assembly.GetType("My.Namespace.PersonMapper")?.GetMethod("ToPerson"));
-        Assert.Equal(7, person.GetProperty("Id")!.GetValue(Generated.Read(assembly, person, Row(7, "ignored"))));
+        await Assert.That(person.GetInterfaces()).Contains(i => i.IsGenericType && i.GetGenericTypeDefinition() == typeof(IMapFromDataRecord<>) && i.GetGenericArguments()[0] == person);
+        await Assert.That(assembly.GetType("My.Namespace.PersonMapper")?.GetMethod("ToPerson")).IsNotNull();
+        await Assert.That(person.GetProperty("Id")!.GetValue(Generated.Read(assembly, person, Row(7, "ignored")))).IsEqualTo(7);
     }
 
-    [Theory]
-    [InlineData("public partial class Outer")]
-    [InlineData("public static partial class Outer")]
-    [InlineData("public partial record Outer")]
-    [InlineData("public partial struct Outer")]
-    public void NestedPartialType_InPartialContainer_ImplementsInterface(string container)
+    [Test]
+    [Arguments("public partial class Outer")]
+    [Arguments("public static partial class Outer")]
+    [Arguments("public partial record Outer")]
+    [Arguments("public partial struct Outer")]
+    public async Task NestedPartialType_InPartialContainer_ImplementsInterface(string container)
     {
         var source = $$"""
             using Net.Code.ADONet;
@@ -96,16 +97,16 @@ public class MapFromDataRecordInterfaceTests
             """;
 
         var (assembly, diagnostics) = Generated.Compile(source);
-        Assert.Empty(diagnostics);
+        await Assert.That(diagnostics).IsEmpty();
 
         var person = assembly.GetType("My.Namespace.Outer+Person", throwOnError: true)!;
         var p = Generated.Read(assembly, person, Row(2, "Bob"));
-        Assert.Equal(2, person.GetProperty("Id")!.GetValue(p));
-        Assert.Equal("Bob", person.GetProperty("Name")!.GetValue(p));
+        await Assert.That(person.GetProperty("Id")!.GetValue(p)).IsEqualTo(2);
+        await Assert.That(person.GetProperty("Name")!.GetValue(p)).IsEqualTo("Bob");
     }
 
-    [Fact]
-    public void TypeThatDeclaresItsOwnMap_Compiles_AndTheInterfaceUsesTheGeneratedMapping()
+    [Test]
+    public async Task TypeThatDeclaresItsOwnMap_Compiles_AndTheInterfaceUsesTheGeneratedMapping()
     {
         var source = $$"""
             using System.Data;
@@ -122,16 +123,16 @@ public class MapFromDataRecordInterfaceTests
             """;
 
         var (assembly, diagnostics) = Generated.Compile(source);
-        Assert.Empty(diagnostics);
+        await Assert.That(diagnostics).IsEmpty();
 
         var person = assembly.GetType("My.Namespace.Person", throwOnError: true)!;
         var p = Generated.Read(assembly, person, Row(3, "Carol"));
-        Assert.Equal(3, person.GetProperty("Id")!.GetValue(p));
-        Assert.Equal("Carol", person.GetProperty("Name")!.GetValue(p));
+        await Assert.That(person.GetProperty("Id")!.GetValue(p)).IsEqualTo(3);
+        await Assert.That(person.GetProperty("Name")!.GetValue(p)).IsEqualTo("Carol");
     }
 
-    [Fact]
-    public void NoImplementation_WithoutVirtualStaticsInInterfaces()
+    [Test]
+    public async Task NoImplementation_WithoutVirtualStaticsInInterfaces()
     {
         // A core library without RuntimeFeature.VirtualStaticsInInterfaces, like netstandard2.0 or .NET 6.
         var corlib = CSharpCompilation.Create("corlib",
@@ -166,18 +167,18 @@ public class MapFromDataRecordInterfaceTests
             """;
         var compilation = CSharpCompilation.Create("NoVirtualStatics", [CSharpSyntaxTree.ParseText(source)], [corlib],
             new CSharpCompilationOptions(OutputKind.DynamicallyLinkedLibrary));
-        Assert.False(compilation.SupportsRuntimeCapability(RuntimeCapability.VirtualStaticsInInterfaces));
+        await Assert.That(compilation.SupportsRuntimeCapability(RuntimeCapability.VirtualStaticsInInterfaces)).IsFalse();
 
         var result = CSharpGeneratorDriver.Create(new MappingGenerator()).RunGenerators(compilation).GetRunResult();
 
-        var generated = Assert.Single(result.GeneratedTrees).ToString();
-        Assert.Contains("class PersonMapper", generated);
-        Assert.DoesNotContain("IMapFromDataRecord", generated);
-        Assert.Empty(result.Diagnostics);
+        var generated = (await Assert.That(result.GeneratedTrees).HasSingleItem()).ToString();
+        await Assert.That(generated).Contains("class PersonMapper");
+        await Assert.That(generated).DoesNotContain("IMapFromDataRecord");
+        await Assert.That(result.Diagnostics).IsEmpty();
     }
 
-    [Fact]
-    public void NonPartialType_Warns_ADONET002_AndStillGeneratesTheMapper()
+    [Test]
+    public async Task NonPartialType_Warns_ADONET002_AndStillGeneratesTheMapper()
     {
         var source = """
             using Net.Code.ADONet;
@@ -189,19 +190,19 @@ public class MapFromDataRecordInterfaceTests
 
         var (result, compilation) = Generated.Run(source);
 
-        var diagnostic = Assert.Single(result.Diagnostics);
-        Assert.Equal("ADONET002", diagnostic.Id);
-        Assert.Equal(DiagnosticSeverity.Warning, diagnostic.Severity);
-        Assert.Contains("'Person'", diagnostic.GetMessage());
-        Assert.Contains("partial", diagnostic.GetMessage());
-        Assert.Equal("Person", diagnostic.Location.SourceTree!.GetText().ToString(diagnostic.Location.SourceSpan));
-        Assert.Empty(compilation.GetDiagnostics().Where(d => d.Severity == DiagnosticSeverity.Error));
-        Assert.NotNull(compilation.GetTypeByMetadataName("My.Namespace.PersonMapper"));
-        Assert.DoesNotContain("IMapFromDataRecord", Assert.Single(result.GeneratedTrees).ToString());
+        var diagnostic = await Assert.That(result.Diagnostics).HasSingleItem();
+        await Assert.That(diagnostic.Id).IsEqualTo("ADONET002");
+        await Assert.That(diagnostic.Severity).IsEqualTo(DiagnosticSeverity.Warning);
+        await Assert.That(diagnostic.GetMessage()).Contains("'Person'");
+        await Assert.That(diagnostic.GetMessage()).Contains("partial");
+        await Assert.That(diagnostic.Location.SourceTree!.GetText().ToString(diagnostic.Location.SourceSpan)).IsEqualTo("Person");
+        await Assert.That(compilation.GetDiagnostics().Where(d => d.Severity == DiagnosticSeverity.Error)).IsEmpty();
+        await Assert.That(compilation.GetTypeByMetadataName("My.Namespace.PersonMapper")).IsNotNull();
+        await Assert.That((await Assert.That(result.GeneratedTrees).HasSingleItem()).ToString()).DoesNotContain("IMapFromDataRecord");
     }
 
-    [Fact]
-    public void NonPartialContainingType_Warns_ADONET002_NamingTheContainer()
+    [Test]
+    public async Task NonPartialContainingType_Warns_ADONET002_NamingTheContainer()
     {
         var source = """
             using Net.Code.ADONet;
@@ -216,17 +217,17 @@ public class MapFromDataRecordInterfaceTests
 
         var (result, compilation) = Generated.Run(source);
 
-        var diagnostic = Assert.Single(result.Diagnostics);
-        Assert.Equal("ADONET002", diagnostic.Id);
-        Assert.Contains("'Outer'", diagnostic.GetMessage());
-        Assert.Empty(compilation.GetDiagnostics().Where(d => d.Severity == DiagnosticSeverity.Error));
+        var diagnostic = await Assert.That(result.Diagnostics).HasSingleItem();
+        await Assert.That(diagnostic.Id).IsEqualTo("ADONET002");
+        await Assert.That(diagnostic.GetMessage()).Contains("'Outer'");
+        await Assert.That(compilation.GetDiagnostics().Where(d => d.Severity == DiagnosticSeverity.Error)).IsEmpty();
     }
 
-    [Theory]
-    [InlineData("public record Person(int Id, string Name);", "CS0311")]
-    [InlineData("public class Person { public int Id { get; set; } }", "CS0311")]
-    [InlineData("public struct Person { public int Id { get; set; } }", "CS0315")]
-    public void GenericRead_WithTypeWithoutGeneratedMapper_DoesNotCompile(string declaration, string expectedError)
+    [Test]
+    [Arguments("public record Person(int Id, string Name);", "CS0311")]
+    [Arguments("public class Person { public int Id { get; set; } }", "CS0311")]
+    [Arguments("public struct Person { public int Id { get; set; } }", "CS0315")]
+    public async Task GenericRead_WithTypeWithoutGeneratedMapper_DoesNotCompile(string declaration, string expectedError)
     {
         var source = $$"""
             using Net.Code.ADONet;
@@ -242,8 +243,8 @@ public class MapFromDataRecordInterfaceTests
 
         var (_, compilation) = Generated.Run(source);
 
-        var error = Assert.Single(compilation.GetDiagnostics().Where(d => d.Severity == DiagnosticSeverity.Error));
-        Assert.Equal(expectedError, error.Id);
+        var error = await Assert.That(compilation.GetDiagnostics().Where(d => d.Severity == DiagnosticSeverity.Error)).HasSingleItem();
+        await Assert.That(error.Id).IsEqualTo(expectedError);
     }
 
     static DataTableReader Row(int id, string name)
@@ -253,7 +254,8 @@ public class MapFromDataRecordInterfaceTests
         table.Columns.Add("Name", typeof(string));
         table.Rows.Add(id, name);
         var reader = table.CreateDataReader();
-        Assert.True(reader.Read());
+        if (!reader.Read())
+            Assert.Fail("The table has no row.");
         return reader;
     }
 
@@ -285,7 +287,8 @@ public class MapFromDataRecordInterfaceTests
             var (result, compilation) = Run(source);
             using var stream = new MemoryStream();
             var emitted = compilation.Emit(stream);
-            Assert.True(emitted.Success, string.Join(Environment.NewLine, emitted.Diagnostics.Where(d => d.Severity == DiagnosticSeverity.Error)));
+            if (!emitted.Success)
+                Assert.Fail(string.Join(Environment.NewLine, emitted.Diagnostics.Where(d => d.Severity == DiagnosticSeverity.Error)));
             stream.Position = 0;
             var context = new AssemblyLoadContext(compilation.AssemblyName, isCollectible: true);
             return (context.LoadFromStream(stream), result.Diagnostics);

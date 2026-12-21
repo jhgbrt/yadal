@@ -4,7 +4,6 @@ using System.Threading.Tasks;
 using Net.Code.ADONet;
 using Net.Code.ADONet.Tests.Integration.Data;
 
-using Xunit;
 
 namespace IntegrationTests
 {
@@ -12,8 +11,8 @@ namespace IntegrationTests
     // bulk copy run in it without being given it; SQL Server and MySQL refuse a command that lacks it.
     public abstract partial class DatabaseTest<T>
     {
-        [SkippableFact]
-        public void Transaction_UnitOfWork_Rollback()
+        [Test]
+        public async Task Transaction_UnitOfWork_Rollback()
         {
             var db = _testHelper.Db;
             var before = _testHelper.GetCountOfPeople();
@@ -23,13 +22,13 @@ namespace IntegrationTests
                 _testHelper.Insert(people: FakeData.People.List(3));
                 db.Sql("DELETE FROM " + _testHelper.GetTableName<Person>()).AsNonQuery();
                 _testHelper.BulkInsert(bulk);
-                Assert.Equal(bulk.Length, _testHelper.GetCountOfPeople());
+                await Assert.That(_testHelper.GetCountOfPeople()).IsEqualTo(bulk.Length);
                 tx.Rollback();
             }
-            Assert.Equal(before, _testHelper.GetCountOfPeople());
+            await Assert.That(_testHelper.GetCountOfPeople()).IsEqualTo(before);
         }
 
-        [SkippableFact]
+        [Test]
         public async Task Transaction_UnitOfWork_CommitAsync()
         {
             var db = _testHelper.Db;
@@ -41,20 +40,20 @@ namespace IntegrationTests
                 await _testHelper.InsertAsync(people);
                 var delete = "DELETE FROM " + _testHelper.GetTableName<Person>()
                     + " WHERE " + _testHelper.GetColumnName<Person>(nameof(Person.Id)) + " = " + people[0].Id;
-                Assert.Equal(1, await db.Sql(delete).AsNonQueryAsync());
+                await Assert.That(await db.Sql(delete).AsNonQueryAsync()).IsEqualTo(1);
                 await _testHelper.BulkInsertAsync(bulk);
                 await tx.CommitAsync();
             }
-            Assert.Equal(before + 2 + bulk.Length, await _testHelper.GetCountOfPeopleAsync());
+            await Assert.That(await _testHelper.GetCountOfPeopleAsync()).IsEqualTo(before + 2 + bulk.Length);
         }
 
         // design D1: once the scope ends the transaction, the Db no longer attaches it, also on providers that keep
         // DbTransaction.Connection after completion (Npgsql, MySqlConnector)
-        [SkippableTheory]
-        [InlineData("commit")]
-        [InlineData("rollback")]
-        [InlineData("dispose")]
-        public void Transaction_AfterCompletion_IsNoLongerAttached(string completion)
+        [Test]
+        [Arguments("commit")]
+        [Arguments("rollback")]
+        [Arguments("dispose")]
+        public async Task Transaction_AfterCompletion_IsNoLongerAttached(string completion)
         {
             var db = _testHelper.Db;
             var tx = db.BeginTransaction();
@@ -67,16 +66,16 @@ namespace IntegrationTests
                 default: tx.Dispose(); break;
             }
 
-            Assert.Equal(inside, count.AsScalar<int>());
-            Assert.Equal(inside, _testHelper.GetCountOfPeople());
+            await Assert.That(count.AsScalar<int>()).IsEqualTo(inside);
+            await Assert.That(_testHelper.GetCountOfPeople()).IsEqualTo(inside);
             using var next = db.BeginTransaction();
-            Assert.Equal(inside, count.AsScalar<int>());
-            Assert.Same(next.Transaction, count.Command.Transaction);
+            await Assert.That(count.AsScalar<int>()).IsEqualTo(inside);
+            await Assert.That(count.Command.Transaction).IsSameReferenceAs(next.Transaction);
             next.Rollback();
         }
 
         // Npgsql reuses the transaction object of a connection for its next transaction
-        [SkippableFact]
+        [Test]
         public async Task Transaction_CommitThenBeginAgain_RunsInTheNewOne()
         {
             var db = _testHelper.Db;
@@ -89,10 +88,10 @@ namespace IntegrationTests
             await using (var second = await db.BeginTransactionAsync())
             {
                 await _testHelper.InsertAsync(FakeData.People.List(3));
-                Assert.Equal(before + 5, await _testHelper.GetCountOfPeopleAsync());
+                await Assert.That(await _testHelper.GetCountOfPeopleAsync()).IsEqualTo(before + 5);
                 await second.RollbackAsync();
             }
-            Assert.Equal(before + 2, await _testHelper.GetCountOfPeopleAsync());
+            await Assert.That(await _testHelper.GetCountOfPeopleAsync()).IsEqualTo(before + 2);
         }
     }
 }

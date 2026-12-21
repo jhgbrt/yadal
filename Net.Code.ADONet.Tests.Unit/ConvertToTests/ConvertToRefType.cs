@@ -1,52 +1,51 @@
 using System;
-using Xunit;
 
 namespace Net.Code.ADONet.Tests.Unit.ConvertToTests
 {
     public class ConvertToRefType
     {
-        [Fact]
-        public void FromNull_ShouldReturnNull()
+        [Test]
+        public async Task FromNull_ShouldReturnNull()
         {
             string? result = Convert(null);
-            Assert.Null(result);
+            await Assert.That(result).IsNull();
         }
 
-        [Fact]
-        public void FromString_ShouldReturnString()
+        [Test]
+        public async Task FromString_ShouldReturnString()
         {
             object o = "";
             var result = Convert(o);
-            Assert.Equal("", result);
+            await Assert.That(result).IsEqualTo("");
         }
 
-        [Fact]
-        public void FromIncompatibleType_ShouldThrow()
+        [Test]
+        public async Task FromIncompatibleType_ShouldThrow()
         {
             object o = new object();
-            Assert.Throws<InvalidCastException>(() => Convert(o));
+            await Assert.That(() => Convert(o)).ThrowsExactly<InvalidCastException>();
         }
 
-        [Fact]
-        public void FromValueType_ShouldConvertToString()
+        [Test]
+        public async Task FromValueType_ShouldConvertToString()
         {
             int o = 1;
             var result = Convert(o);
-            Assert.Equal("1", result);
+            await Assert.That(result).IsEqualTo("1");
         }
 
-        [Fact]
-        public void FromNullableType_DoesNotThrow()
+        [Test]
+        public async Task FromNullableType_DoesNotThrow()
         {
             int? o = 1;
-            Assert.Equal("1", Convert(o));
+            await Assert.That(Convert(o)).IsEqualTo("1");
         }
 
-        [Fact]
-        public void FromDbNull_ShouldReturnNull()
+        [Test]
+        public async Task FromDbNull_ShouldReturnNull()
         {
             var result = Convert(DBNull.Value);
-            Assert.Null(result);
+            await Assert.That(result).IsNull();
         }
 
         private static string? Convert(object? o) => ConvertTo<string>.From(o);

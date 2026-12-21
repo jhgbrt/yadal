@@ -18,16 +18,13 @@
     <PackageVersion Include="Microsoft.AspNetCore.Components.WebAssembly" Version="11.0.1" />
     <PackageVersion Include="Markdig" Version="1.6.0" />
     <!-- The tests. -->
-    <PackageVersion Include="coverlet.collector" Version="10.1.0" />
-    <PackageVersion Include="Microsoft.NET.Test.Sdk" Version="18.11.0" />
     <PackageVersion Include="Newtonsoft.Json" Version="13.0.4" />
     <PackageVersion Include="NSubstitute" Version="6.2.0" />
     <PackageVersion Include="Verify.SourceGenerators" Version="2.5.0" />
-    <PackageVersion Include="Verify.Xunit" Version="31.12.5" />
-    <PackageVersion Include="xunit" Version="2.9.3" />
-    <PackageVersion Include="xunit.core" Version="2.9.3" />
-    <PackageVersion Include="xunit.runner.visualstudio" Version="4.0.1" />
-    <PackageVersion Include="Xunit.SkippableFact" Version="1.5.85" />
+    <PackageVersion Include="Verify.TUnit" Version="31.12.5" />
+    <PackageVersion Include="TUnit" Version="1.95.9" />
+    <!-- the TRX report of the integration workflow -->
+    <PackageVersion Include="Microsoft.Testing.Extensions.TrxReport" Version="2.5.3" />
     <!-- The providers: the integration tests, the playground, the samples and the profiler. -->
     <PackageVersion Include="Faker.Net" Version="2.0.163" />
     <PackageVersion Include="IBM.Data.DB2.Core" Version="3.1.0.600" />

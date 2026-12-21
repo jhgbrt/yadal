@@ -7,7 +7,6 @@ using System.Linq;
 using System.Threading.Tasks;
 using Microsoft.Data.SqlClient;
 using Microsoft.Data.Sqlite;
-using Xunit;
 
 namespace Net.Code.ADONet.Tests.Unit.Recording;
 
@@ -36,8 +35,8 @@ public class RecordingTests
 
     // 2.1 start, stop, order
 
-    [Fact]
-    public void Recording_a_unit_of_work()
+    [Test]
+    public async Task Recording_a_unit_of_work()
     {
         using var db = Sqlite();
         using (var recording = db.StartRecording())
@@ -46,45 +45,43 @@ public class RecordingTests
                 .WithParameter("id", 4).WithParameter("name", "D").WithParameter("price", 4.5)
                 .AsNonQuery();
             var products = db.Sql("SELECT Id, Name, Price FROM Product").AsEnumerable<RecordedProduct>().ToList();
-            Assert.Equal(4, products.Count);
+            await Assert.That(products.Count).IsEqualTo(4);
 
-            Assert.Equal(
-                [(1, RecordedCommandKind.NonQuery), (2, RecordedCommandKind.Reader)],
-                recording.Commands.Select(c => (c.Sequence, c.Kind)));
+            await Assert.That(recording.Commands.Select(c => (c.Sequence, c.Kind))).IsEquivalentTo([(1, RecordedCommandKind.NonQuery), (2, RecordedCommandKind.Reader)], CollectionOrdering.Matching);
         }
     }
 
-    [Fact]
-    public void Commands_before_the_recording_are_not_recorded()
+    [Test]
+    public async Task Commands_before_the_recording_are_not_recorded()
     {
         using var db = Sqlite();
         using var recording = db.StartRecording();
-        Assert.Empty(recording.Commands);
+        await Assert.That(recording.Commands).IsEmpty();
     }
 
-    [Fact]
-    public void Second_recording_throws_while_one_is_active()
+    [Test]
+    public async Task Second_recording_throws_while_one_is_active()
     {
         using var db = Sqlite();
         using var first = db.StartRecording();
-        Assert.Throws<InvalidOperationException>(() => db.StartRecording());
-        Assert.True(first.IsRecording);
+        await Assert.That(() => db.StartRecording()).ThrowsExactly<InvalidOperationException>();
+        await Assert.That(first.IsRecording).IsTrue();
     }
 
-    [Fact]
-    public void New_recording_after_dispose()
+    [Test]
+    public async Task New_recording_after_dispose()
     {
         using var db = Sqlite();
         var first = db.StartRecording();
         first.Dispose();
         using var second = db.StartRecording();
         db.Execute("DELETE FROM Product WHERE Id = 3");
-        Assert.Empty(first.Commands);
-        Assert.Single(second.Commands);
+        await Assert.That(first.Commands).IsEmpty();
+        await Assert.That(second.Commands).HasSingleItem();
     }
 
-    [Fact]
-    public void Commands_after_dispose_are_not_recorded_and_entries_stay_readable()
+    [Test]
+    public async Task Commands_after_dispose_are_not_recorded_and_entries_stay_readable()
     {
         using var db = Sqlite();
         var recording = db.StartRecording();
@@ -92,23 +89,23 @@ public class RecordingTests
         recording.Dispose();
         db.Execute("DELETE FROM Product WHERE Id = 2");
 
-        var entry = Assert.Single(recording.Commands);
-        Assert.Equal("DELETE FROM Product WHERE Id = 3", entry.CommandText);
-        Assert.Equal("#1 non-query Text: rows affected 1\nDELETE FROM Product WHERE Id = 3\n", recording.ToText());
+        var entry = await Assert.That(recording.Commands).HasSingleItem();
+        await Assert.That(entry.CommandText).IsEqualTo("DELETE FROM Product WHERE Id = 3");
+        await Assert.That(recording.ToText()).IsEqualTo("#1 non-query Text: rows affected 1\nDELETE FROM Product WHERE Id = 3\n");
     }
 
-    [Fact]
-    public void A_command_built_before_the_recording_is_recorded_when_it_runs()
+    [Test]
+    public async Task A_command_built_before_the_recording_is_recorded_when_it_runs()
     {
         using var db = Sqlite();
         var command = db.Sql("DELETE FROM Product WHERE Id = 3");
         using var recording = db.StartRecording();
         command.AsNonQuery();
-        Assert.Single(recording.Commands);
+        await Assert.That(recording.Commands).HasSingleItem();
     }
 
-    [Fact]
-    public void Each_Db_has_its_own_recording()
+    [Test]
+    public async Task Each_Db_has_its_own_recording()
     {
         using var db1 = Sqlite();
         using var db2 = Sqlite();
@@ -117,27 +114,27 @@ public class RecordingTests
         db1.Execute("DELETE FROM Product WHERE Id = 1");
         db2.Execute("DELETE FROM Product WHERE Id = 2");
         db2.Execute("DELETE FROM Product WHERE Id = 3");
-        Assert.Single(recording1.Commands);
-        Assert.Equal(2, recording2.Commands.Count);
+        await Assert.That(recording1.Commands).HasSingleItem();
+        await Assert.That(recording2.Commands.Count).IsEqualTo(2);
     }
 
-    [Fact]
-    public void Recording_through_the_IDb_interface()
+    [Test]
+    public async Task Recording_through_the_IDb_interface()
     {
         using var db = Sqlite();
         IDb idb = db;
         using var recording = idb.StartRecording(new RecordingOptions { IncludeValues = false });
         idb.Execute("DELETE FROM Product WHERE Id = 1");
-        Assert.Single(recording.Commands);
-        Assert.False(recording.Options.IncludeValues);
+        await Assert.That(recording.Commands).HasSingleItem();
+        await Assert.That(recording.Options.IncludeValues).IsFalse();
     }
 
-    [Fact]
-    public void A_builder_without_a_Db_is_not_recorded()
+    [Test]
+    public async Task A_builder_without_a_Db_is_not_recorded()
     {
         using var connection = new SqliteConnection("Data Source=:memory:");
         using var command = new CommandBuilder(connection.CreateCommand(), DbConfig.SQLite).WithCommandText("SELECT 1");
-        Assert.Equal(1L, command.AsScalar());
+        await Assert.That(command.AsScalar()).IsEqualTo(1L);
     }
 
     static void Work(Db db)
@@ -170,7 +167,7 @@ public class RecordingTests
         try { await db.Sql("DELETE FROM Missing").AsNonQueryAsync(); } catch (SqliteException) { }
     }
 
-    [Fact]
+    [Test]
     public async Task Sync_and_async_are_recorded_the_same()
     {
         string sync, async;
@@ -187,9 +184,8 @@ public class RecordingTests
             async = recording.ToText();
         }
 
-        Assert.Equal(sync, async);
-        Assert.Equal(
-            "#1 non-query Text: rows affected 1\n" +
+        await Assert.That(async).IsEqualTo(sync);
+        await Assert.That(sync).IsEqualTo("#1 non-query Text: rows affected 1\n" +
             "UPDATE Product SET Name = @name WHERE Id = @id\n" +
             "  name (String, Input) = 'X'\n" +
             "  id (String, Input) = 1\n" +
@@ -219,82 +215,87 @@ public class RecordingTests
             "SELECT Name FROM Product\n" +
             "\n" +
             "#9 non-query Text: failed Microsoft.Data.Sqlite.SqliteException\n" +
-            "DELETE FROM Missing\n",
-            sync);
+            "DELETE FROM Missing\n");
     }
 
     // 2.3 non-query, scalar, failure
 
-    [Fact]
+    [Test]
     public async Task NonQuery_records_parameters_and_rows_affected()
     {
         using var db = Sqlite();
         using var recording = db.StartRecording();
         await db.Sql("UPDATE Product SET Name = @name WHERE Id = @id").WithParameter("name", "Jane").WithParameter("id", 2).AsNonQueryAsync();
 
-        var entry = Assert.Single(recording.Commands);
-        Assert.Equal(RecordedCommandKind.NonQuery, entry.Kind);
-        Assert.Equal(CommandType.Text, entry.CommandType);
-        Assert.Equal(1, entry.RowsAffected);
-        Assert.Equal([("name", (object?)"Jane"), ("id", 2)], entry.Parameters.Select(p => (p.Name, p.Value)));
-        Assert.True(entry.IsCompleted);
-        Assert.Null(entry.ExceptionType);
+        var entry = await Assert.That(recording.Commands).HasSingleItem();
+        await Assert.That(entry.Kind).IsEqualTo(RecordedCommandKind.NonQuery);
+        await Assert.That(entry.CommandType).IsEqualTo(CommandType.Text);
+        await Assert.That(entry.RowsAffected).IsEqualTo(1);
+        await Assert.That(entry.Parameters.Select(p => (p.Name, p.Value))).IsEquivalentTo([("name", (object?)"Jane"), ("id", 2)], CollectionOrdering.Matching);
+        await Assert.That(entry.IsCompleted).IsTrue();
+        await Assert.That(entry.ExceptionType).IsNull();
     }
 
-    [Fact]
-    public void Parameter_names_are_recorded_as_given_to_the_command()
+    [Test]
+    public async Task Parameter_names_are_recorded_as_given_to_the_command()
     {
         using var db = Sqlite();
         using var recording = db.StartRecording();
         db.Sql("UPDATE Product SET Name = @name WHERE Id = @id").WithParameter("@name", "Jane").WithParameter("id", 2).AsNonQuery();
-        Assert.Equal(["@name", "id"], recording.Commands[0].Parameters.Select(p => p.Name));
+        await Assert.That(recording.Commands[0].Parameters.Select(p => p.Name)).IsEquivalentTo(["@name", "id"], CollectionOrdering.Matching);
     }
 
-    [Fact]
+    [Test]
     public async Task Scalar_records_the_value_as_the_provider_returned_it()
     {
         using var db = Sqlite();
         using var recording = db.StartRecording();
-        Assert.Equal(3, db.Sql("SELECT COUNT(*) FROM Product").AsScalar<int>());
-        Assert.Equal(3, await db.Sql("SELECT COUNT(*) FROM Product").AsScalarAsync<int>());
-        Assert.Null(db.Sql("SELECT Price FROM Product WHERE Id = 99").AsScalar<double?>());
+        await Assert.That(db.Sql("SELECT COUNT(*) FROM Product").AsScalar<int>()).IsEqualTo(3);
+        await Assert.That(await db.Sql("SELECT COUNT(*) FROM Product").AsScalarAsync<int>()).IsEqualTo(3);
+        await Assert.That(db.Sql("SELECT Price FROM Product WHERE Id = 99").AsScalar<double?>()).IsNull();
 
-        Assert.Equal([3L, 3L, null], recording.Commands.Select(c => c.ScalarValue));
-        Assert.All(recording.Commands, c => Assert.Equal(RecordedCommandKind.Scalar, c.Kind));
+        await Assert.That(recording.Commands.Select(c => c.ScalarValue)).IsEquivalentTo(new object?[] { 3L, 3L, null }, CollectionOrdering.Matching);
+        foreach (var c in recording.Commands)
+        {
+            await Assert.That(c.Kind).IsEqualTo(RecordedCommandKind.Scalar);
+        }
     }
 
-    [Fact]
-    public void Failure_records_the_exception_type_and_the_exception_reaches_the_caller()
+    [Test]
+    public async Task Failure_records_the_exception_type_and_the_exception_reaches_the_caller()
     {
         using var db = Sqlite();
         using var recording = db.StartRecording();
-        var e = Assert.Throws<SqliteException>(() => db.Sql("SELECT Id FROM Missing").AsScalar());
-        Assert.Throws<SqliteException>(() => db.Sql("SELECT Id FROM Missing").AsEnumerable(r => r.GetInt32(0)).ToList());
+        var e = (await Assert.That(() => db.Sql("SELECT Id FROM Missing").AsScalar()).ThrowsExactly<SqliteException>())!;
+        await Assert.That(() => db.Sql("SELECT Id FROM Missing").AsEnumerable(r => r.GetInt32(0)).ToList()).ThrowsExactly<SqliteException>();
 
-        Assert.All(recording.Commands, c =>
+        foreach (var c in recording.Commands)
         {
-            Assert.Equal(typeof(SqliteException), c.ExceptionType);
-            Assert.True(c.IsCompleted);
-            Assert.Null(c.ScalarValue);
-            Assert.Null(c.RowsRead);
-        });
-        Assert.Contains("no such table", e.Message);
+            await Assert.That(c.ExceptionType).IsEqualTo(typeof(SqliteException));
+            await Assert.That(c.IsCompleted).IsTrue();
+            await Assert.That(c.ScalarValue).IsNull();
+            await Assert.That(c.RowsRead).IsNull();
+        }
+        await Assert.That(e.Message).Contains("no such table");
     }
 
-    [Fact]
+    [Test]
     public async Task Async_failure_is_recorded()
     {
         using var db = Sqlite();
         using var recording = db.StartRecording();
-        await Assert.ThrowsAsync<SqliteException>(() => db.Sql("DELETE FROM Missing").AsNonQueryAsync());
-        await Assert.ThrowsAsync<SqliteException>(() => db.Sql("SELECT Id FROM Missing").AsScalarAsync());
-        await Assert.ThrowsAsync<SqliteException>(async () => await db.Sql("SELECT Name FROM Missing").AsEnumerableAsync<RecordedName>().ToListAsync());
-        Assert.Equal(3, recording.Commands.Count);
-        Assert.All(recording.Commands, c => Assert.Equal(typeof(SqliteException), c.ExceptionType));
+        await Assert.That(() => db.Sql("DELETE FROM Missing").AsNonQueryAsync()).ThrowsExactly<SqliteException>();
+        await Assert.That(() => db.Sql("SELECT Id FROM Missing").AsScalarAsync()).ThrowsExactly<SqliteException>();
+        await Assert.That(async () => await db.Sql("SELECT Name FROM Missing").AsEnumerableAsync<RecordedName>().ToListAsync()).ThrowsExactly<SqliteException>();
+        await Assert.That(recording.Commands.Count).IsEqualTo(3);
+        foreach (var c in recording.Commands)
+        {
+            await Assert.That(c.ExceptionType).IsEqualTo(typeof(SqliteException));
+        }
     }
 
-    [Fact]
-    public void Output_parameters_are_recorded_with_their_value_after_execution()
+    [Test]
+    public async Task Output_parameters_are_recorded_with_their_value_after_execution()
     {
         using var connection = new FakeConnection();
         using var db = new Db(connection, DbConfig.Default);
@@ -313,17 +314,15 @@ public class RecordingTests
         };
         builder.AsNonQuery();
 
-        Assert.Equal(
-            "#1 non-query StoredProcedure: rows affected 1\n" +
+        await Assert.That(recording.ToText()).IsEqualTo("#1 non-query StoredProcedure: rows affected 1\n" +
             "GetNext\n" +
             "  in (Int32, Input) = 1\n" +
             "  out (Int32, Output) = 42\n" +
-            "  ret (Int32, ReturnValue) = 0\n",
-            recording.ToText());
+            "  ret (Int32, ReturnValue) = 0\n");
     }
 
-    [Fact]
-    public void Output_parameters_keep_their_start_value_when_the_command_fails()
+    [Test]
+    public async Task Output_parameters_keep_their_start_value_when_the_command_fails()
     {
         using var connection = new FakeConnection();
         using var db = new Db(connection, DbConfig.Default);
@@ -335,169 +334,170 @@ public class RecordingTests
             c.Parameters["out"].Value = 42;
             throw new InvalidOperationException("boom");
         };
-        Assert.Throws<InvalidOperationException>(() => builder.AsScalar());
+        await Assert.That(() => builder.AsScalar()).ThrowsExactly<InvalidOperationException>();
 
-        Assert.Equal(
-            "#1 scalar StoredProcedure: failed System.InvalidOperationException\n" +
+        await Assert.That(recording.ToText()).IsEqualTo("#1 scalar StoredProcedure: failed System.InvalidOperationException\n" +
             "GetNext\n" +
-            "  out (Int32, Output) = NULL\n",
-            recording.ToText());
+            "  out (Int32, Output) = NULL\n");
     }
 
     // 2.4 rows read
 
-    [Fact]
-    public void Rows_read_by_AsEnumerable_to_the_end()
+    [Test]
+    public async Task Rows_read_by_AsEnumerable_to_the_end()
     {
         using var db = Sqlite();
         using var recording = db.StartRecording();
-        Assert.Equal(3, db.Sql("SELECT Id, Name, Price FROM Product").AsEnumerable<RecordedProduct>().Count());
-        var entry = Assert.Single(recording.Commands);
-        Assert.Equal(RecordedCommandKind.Reader, entry.Kind);
-        Assert.Equal([3], entry.RowsRead!);
+        await Assert.That(db.Sql("SELECT Id, Name, Price FROM Product").AsEnumerable<RecordedProduct>().Count()).IsEqualTo(3);
+        var entry = await Assert.That(recording.Commands).HasSingleItem();
+        await Assert.That(entry.Kind).IsEqualTo(RecordedCommandKind.Reader);
+        await Assert.That(entry.RowsRead!).IsEquivalentTo([3], CollectionOrdering.Matching);
     }
 
-    [Fact]
-    public void Rows_read_when_the_enumeration_stops_early()
+    [Test]
+    public async Task Rows_read_when_the_enumeration_stops_early()
     {
         using var db = Sqlite();
         using var recording = db.StartRecording();
         var first = db.Sql("SELECT Id, Name, Price FROM Product").AsEnumerable<RecordedProduct>().First();
-        Assert.Equal(1, first.Id);
-        Assert.Equal([1], recording.Commands[0].RowsRead!);
+        await Assert.That(first.Id).IsEqualTo(1);
+        await Assert.That(recording.Commands[0].RowsRead!).IsEquivalentTo([1], CollectionOrdering.Matching);
     }
 
-    [Fact]
-    public void Entry_is_not_completed_while_the_enumeration_runs()
+    [Test]
+    public async Task Entry_is_not_completed_while_the_enumeration_runs()
     {
         using var db = Sqlite();
         using var recording = db.StartRecording();
         using (var enumerator = db.Sql("SELECT Name FROM Product").AsEnumerable(r => r.GetString(0)).GetEnumerator())
         {
-            Assert.True(enumerator.MoveNext());
-            Assert.True(enumerator.MoveNext());
-            Assert.False(recording.Commands[0].IsCompleted);
+            await Assert.That(enumerator.MoveNext()).IsTrue();
+            await Assert.That(enumerator.MoveNext()).IsTrue();
+            await Assert.That(recording.Commands[0].IsCompleted).IsFalse();
         }
-        Assert.Equal([2], recording.Commands[0].RowsRead!);
+        await Assert.That(recording.Commands[0].RowsRead!).IsEquivalentTo([2], CollectionOrdering.Matching);
     }
 
-    [Fact]
+    [Test]
     public async Task Rows_read_async_when_the_enumeration_stops_early()
     {
         using var db = Sqlite();
         using var recording = db.StartRecording();
         await foreach (var _ in db.Sql("SELECT Id, Name, Price FROM Product").AsEnumerableAsync<RecordedProduct>())
             break;
-        Assert.Equal([1], recording.Commands[0].RowsRead!);
+        await Assert.That(recording.Commands[0].RowsRead!).IsEquivalentTo([1], CollectionOrdering.Matching);
     }
 
-    [Fact]
-    public void Single_with_more_than_one_row_records_the_rows_it_read()
+    [Test]
+    public async Task Single_with_more_than_one_row_records_the_rows_it_read()
     {
         using var db = Sqlite();
         using var recording = db.StartRecording();
-        Assert.Throws<InvalidOperationException>(() => db.Sql("SELECT Id, Name, Price FROM Product").Single<RecordedProduct>());
+        await Assert.That(() => db.Sql("SELECT Id, Name, Price FROM Product").Single<RecordedProduct>()).ThrowsExactly<InvalidOperationException>();
         var entry = recording.Commands[0];
-        Assert.Equal([2], entry.RowsRead!);
-        Assert.Null(entry.ExceptionType);
+        await Assert.That(entry.RowsRead!).IsEquivalentTo([2], CollectionOrdering.Matching);
+        await Assert.That(entry.ExceptionType).IsNull();
     }
 
-    [Fact]
-    public void Rows_read_per_result_set()
+    [Test]
+    public async Task Rows_read_per_result_set()
     {
         using var db = Sqlite();
         using var recording = db.StartRecording();
         db.Sql("SELECT Id, Name, Price FROM Product; SELECT Name FROM Product WHERE Id = 99; SELECT Name FROM Product")
             .AsMultiResultSet<RecordedProduct, RecordedName, RecordedName>();
-        Assert.Equal([3, 0, 3], recording.Commands[0].RowsRead!);
+        await Assert.That(recording.Commands[0].RowsRead!).IsEquivalentTo([3, 0, 3], CollectionOrdering.Matching);
     }
 
-    [Fact]
-    public void AsReader_outcome_is_unknown()
+    [Test]
+    public async Task AsReader_outcome_is_unknown()
     {
         using var db = Sqlite();
         using var recording = db.StartRecording();
         using (var reader = db.Sql("SELECT Name FROM Product").AsReader())
             while (reader.Read()) { }
         var entry = recording.Commands[0];
-        Assert.True(entry.IsCompleted);
-        Assert.Null(entry.RowsRead);
-        Assert.Equal("#1 reader Text: rows read unknown\nSELECT Name FROM Product\n", recording.ToText());
+        await Assert.That(entry.IsCompleted).IsTrue();
+        await Assert.That(entry.RowsRead).IsNull();
+        await Assert.That(recording.ToText()).IsEqualTo("#1 reader Text: rows read unknown\nSELECT Name FROM Product\n");
     }
 
-    [Fact]
+    [Test]
     public async Task AsReaderAsync_outcome_is_unknown()
     {
         using var db = Sqlite();
         using var recording = db.StartRecording();
         await using (var reader = await db.Sql("SELECT Name FROM Product").AsReaderAsync()) { }
-        Assert.True(recording.Commands[0].IsCompleted);
-        Assert.Null(recording.Commands[0].RowsRead);
+        await Assert.That(recording.Commands[0].IsCompleted).IsTrue();
+        await Assert.That(recording.Commands[0].RowsRead).IsNull();
     }
 
-    [Fact]
-    public void Schema_check_failure_completes_the_entry_as_failed()
+    [Test]
+    public async Task Schema_check_failure_completes_the_entry_as_failed()
     {
         using var db = Sqlite();
         using var recording = db.StartRecording();
         // the missing column is the point of the test
 #pragma warning disable ADONET005
-        Assert.Throws<MappingException>(() => db.Sql("SELECT Id, Name FROM Product").AsEnumerable<RecordedProduct>().ToList());
-        Assert.Throws<MappingException>(() => db.Sql("SELECT Id, Name FROM Product").Single<RecordedProduct>());
-        Assert.Throws<MappingException>(() => db.Sql("SELECT Name FROM Product; SELECT Id, Name FROM Product").AsMultiResultSet<RecordedName, RecordedProduct>());
+        await Assert.That(() => db.Sql("SELECT Id, Name FROM Product").AsEnumerable<RecordedProduct>().ToList()).ThrowsExactly<MappingException>();
+        await Assert.That(() => db.Sql("SELECT Id, Name FROM Product").Single<RecordedProduct>()).ThrowsExactly<MappingException>();
+        await Assert.That(() => db.Sql("SELECT Name FROM Product; SELECT Id, Name FROM Product").AsMultiResultSet<RecordedName, RecordedProduct>()).ThrowsExactly<MappingException>();
 #pragma warning restore ADONET005
 
-        Assert.Equal(3, recording.Commands.Count);
-        Assert.All(recording.Commands, c =>
+        await Assert.That(recording.Commands.Count).IsEqualTo(3);
+        foreach (var c in recording.Commands)
         {
-            Assert.Equal(typeof(MappingException), c.ExceptionType);
-            Assert.Null(c.RowsRead);
-        });
-        Assert.StartsWith("#1 reader Text: failed Net.Code.ADONet.MappingException\n", recording.ToText());
+            await Assert.That(c.ExceptionType).IsEqualTo(typeof(MappingException));
+            await Assert.That(c.RowsRead).IsNull();
+        }
+        await Assert.That(recording.ToText()).StartsWith("#1 reader Text: failed Net.Code.ADONet.MappingException\n");
     }
 
-    [Fact]
+    [Test]
     public async Task Schema_check_failure_completes_the_entry_as_failed_async()
     {
         using var db = Sqlite();
         using var recording = db.StartRecording();
 #pragma warning disable ADONET005
-        await Assert.ThrowsAsync<MappingException>(async () => await db.Sql("SELECT Id, Name FROM Product").AsEnumerableAsync<RecordedProduct>().ToListAsync());
-        await Assert.ThrowsAsync<MappingException>(() => db.Sql("SELECT Name FROM Product; SELECT Id, Name FROM Product").AsMultiResultSetAsync<RecordedName, RecordedProduct>());
+        await Assert.That(async () => await db.Sql("SELECT Id, Name FROM Product").AsEnumerableAsync<RecordedProduct>().ToListAsync()).ThrowsExactly<MappingException>();
+        await Assert.That(() => db.Sql("SELECT Name FROM Product; SELECT Id, Name FROM Product").AsMultiResultSetAsync<RecordedName, RecordedProduct>()).ThrowsExactly<MappingException>();
 #pragma warning restore ADONET005
-        Assert.All(recording.Commands, c => Assert.Equal(typeof(MappingException), c.ExceptionType));
+        foreach (var c in recording.Commands)
+        {
+            await Assert.That(c.ExceptionType).IsEqualTo(typeof(MappingException));
+        }
     }
 
-    [Fact]
-    public void Mapping_function_failure_completes_the_entry_as_failed()
+    [Test]
+    public async Task Mapping_function_failure_completes_the_entry_as_failed()
     {
         using var db = Sqlite();
         using var recording = db.StartRecording();
-        Assert.Throws<FormatException>(() => db.Sql("SELECT Name FROM Product").AsEnumerable<int>(r => throw new FormatException()).ToList());
-        Assert.Equal(typeof(FormatException), recording.Commands[0].ExceptionType);
+        await Assert.That(() => db.Sql("SELECT Name FROM Product").AsEnumerable<int>(r => throw new FormatException()).ToList()).ThrowsExactly<FormatException>();
+        await Assert.That(recording.Commands[0].ExceptionType).IsEqualTo(typeof(FormatException));
     }
 
-    [Fact]
-    public void CRUD_helper_reads_are_recorded()
+    [Test]
+    public async Task CRUD_helper_reads_are_recorded()
     {
         using var db = Sqlite();
         db.Execute("CREATE TABLE RecordedItem (Id INTEGER PRIMARY KEY, Name TEXT)");
         db.Execute("INSERT INTO RecordedItem (Id, Name) VALUES (1, 'A'), (2, 'B')");
         using var recording = db.StartRecording();
-        Assert.Equal(2, db.SelectAll<RecordedItem>().Count);
-        Assert.Equal("B", db.SelectOne<RecordedItem>(2)!.Name);
-        Assert.Equal(2, db.Count<RecordedItem>());
+        await Assert.That(db.SelectAll<RecordedItem>().Count).IsEqualTo(2);
+        await Assert.That(db.SelectOne<RecordedItem>(2)!.Name).IsEqualTo("B");
+        await Assert.That(db.Count<RecordedItem>()).IsEqualTo(2);
 
-        Assert.Equal([RecordedCommandKind.Reader, RecordedCommandKind.Reader, RecordedCommandKind.Scalar], recording.Commands.Select(c => c.Kind));
-        Assert.Equal([2], recording.Commands[0].RowsRead!);
-        Assert.Equal([1], recording.Commands[1].RowsRead!);
-        Assert.Equal(2L, recording.Commands[2].ScalarValue);
+        await Assert.That(recording.Commands.Select(c => c.Kind)).IsEquivalentTo([RecordedCommandKind.Reader, RecordedCommandKind.Reader, RecordedCommandKind.Scalar], CollectionOrdering.Matching);
+        await Assert.That(recording.Commands[0].RowsRead!).IsEquivalentTo([2], CollectionOrdering.Matching);
+        await Assert.That(recording.Commands[1].RowsRead!).IsEquivalentTo([1], CollectionOrdering.Matching);
+        await Assert.That(recording.Commands[2].ScalarValue).IsEqualTo(2L);
     }
 
     // 2.5 CRUD batches
 
-    [Fact]
-    public void Single_command_fallback_records_one_entry_per_command()
+    [Test]
+    public async Task Single_command_fallback_records_one_entry_per_command()
     {
         // Microsoft.Data.Sqlite has no DbBatch: one command per item. It reports DbType String for a parameter
         // without an explicit type, whatever its value.
@@ -506,8 +506,7 @@ public class RecordingTests
         using var recording = db.StartRecording();
         db.Insert([new RecordedItem { Id = 1, Name = "A" }, new RecordedItem { Id = 2, Name = "B" }]);
 
-        Assert.Equal(
-            "#1 non-query Text: rows affected 1\n" +
+        await Assert.That(recording.ToText()).IsEqualTo("#1 non-query Text: rows affected 1\n" +
             "INSERT INTO RecordedItem (Id, Name) VALUES (@Id, @Name)\n" +
             "  Id (String, Input) = 1\n" +
             "  Name (String, Input) = 'A'\n" +
@@ -515,13 +514,12 @@ public class RecordingTests
             "#2 non-query Text: rows affected 1\n" +
             "INSERT INTO RecordedItem (Id, Name) VALUES (@Id, @Name)\n" +
             "  Id (String, Input) = 2\n" +
-            "  Name (String, Input) = 'B'\n",
-            recording.ToText());
+            "  Name (String, Input) = 'B'\n");
     }
 
     static RecordedItem[] Items(int count) => [.. Enumerable.Range(1, count).Select(i => new RecordedItem { Id = i, Name = "N" + i })];
 
-    [Fact]
+    [Test]
     public async Task Batch_insert_is_one_entry_with_every_parameter_set()
     {
         // the fake parameters report DbType AnsiString
@@ -530,12 +528,11 @@ public class RecordingTests
         using var recording = db.StartRecording();
         await db.InsertAsync(Items(3));
 
-        var entry = Assert.Single(recording.Commands);
-        Assert.Equal(RecordedCommandKind.Batch, entry.Kind);
-        Assert.Equal(3, entry.CommandCount);
-        Assert.Equal(3, entry.RowsAffected);
-        Assert.Equal(
-            "#1 batch Text (3 commands): rows affected 3\n" +
+        var entry = await Assert.That(recording.Commands).HasSingleItem();
+        await Assert.That(entry.Kind).IsEqualTo(RecordedCommandKind.Batch);
+        await Assert.That(entry.CommandCount).IsEqualTo(3);
+        await Assert.That(entry.RowsAffected).IsEqualTo(3);
+        await Assert.That(recording.ToText()).IsEqualTo("#1 batch Text (3 commands): rows affected 3\n" +
             "INSERT INTO RecordedItem (Id, Name) VALUES (@Id, @Name)\n" +
             "  [1]\n" +
             "    Id (AnsiString, Input) = 1\n" +
@@ -545,54 +542,56 @@ public class RecordingTests
             "    Name (AnsiString, Input) = 'N2'\n" +
             "  [3]\n" +
             "    Id (AnsiString, Input) = 3\n" +
-            "    Name (AnsiString, Input) = 'N3'\n",
-            recording.ToText());
+            "    Name (AnsiString, Input) = 'N3'\n");
     }
 
-    [Fact]
-    public void One_entry_per_batch_sent()
+    [Test]
+    public async Task One_entry_per_batch_sent()
     {
         using var connection = new FakeBatchConnection();
         using var db = new Db(connection, DbConfig.Default);
         using var recording = db.StartRecording();
         db.Update(Items(Db.DefaultBatchSize + 1));
 
-        Assert.Equal(2, connection.Batches.Count);
-        Assert.Equal([Db.DefaultBatchSize, 1], recording.Commands.Select(c => c.CommandCount));
-        Assert.All(recording.Commands, c => Assert.Equal(RecordedCommandKind.Batch, c.Kind));
+        await Assert.That(connection.Batches.Count).IsEqualTo(2);
+        await Assert.That(recording.Commands.Select(c => c.CommandCount)).IsEquivalentTo([Db.DefaultBatchSize, 1], CollectionOrdering.Matching);
+        foreach (var c in recording.Commands)
+        {
+            await Assert.That(c.Kind).IsEqualTo(RecordedCommandKind.Batch);
+        }
     }
 
-    [Fact]
+    [Test]
     public async Task Failed_batch_is_recorded()
     {
         using var connection = new FakeBatchConnection { BatchException = new InvalidOperationException("boom") };
         using var db = new Db(connection, DbConfig.Default);
         using var recording = db.StartRecording();
-        Assert.Throws<InvalidOperationException>(() => db.Delete(Items(2)));
-        await Assert.ThrowsAsync<InvalidOperationException>(() => db.DeleteAsync(Items(2)));
+        await Assert.That(() => db.Delete(Items(2))).ThrowsExactly<InvalidOperationException>();
+        await Assert.That(() => db.DeleteAsync(Items(2))).ThrowsExactly<InvalidOperationException>();
 
-        Assert.Equal(2, recording.Commands.Count);
-        Assert.All(recording.Commands, c =>
+        await Assert.That(recording.Commands.Count).IsEqualTo(2);
+        foreach (var c in recording.Commands)
         {
-            Assert.Equal(RecordedCommandKind.Batch, c.Kind);
-            Assert.Equal(typeof(InvalidOperationException), c.ExceptionType);
-            Assert.Equal(2, c.CommandCount);
-        });
+            await Assert.That(c.Kind).IsEqualTo(RecordedCommandKind.Batch);
+            await Assert.That(c.ExceptionType).IsEqualTo(typeof(InvalidOperationException));
+            await Assert.That(c.CommandCount).IsEqualTo(2);
+        }
     }
 
-    [Fact]
-    public void Batches_are_not_recorded_without_a_recording()
+    [Test]
+    public async Task Batches_are_not_recorded_without_a_recording()
     {
         using var connection = new FakeBatchConnection();
         using var db = new Db(connection, DbConfig.Default);
         db.Insert(Items(2));
-        Assert.Single(connection.Batches);
+        await Assert.That(connection.Batches).HasSingleItem();
     }
 
     // 2.6 bulk copy (the copy itself needs SQL Server: see the integration tests)
 
-    [Fact]
-    public void Bulk_copy_entry_names_the_table_and_the_columns()
+    [Test]
+    public async Task Bulk_copy_entry_names_the_table_and_the_columns()
     {
         using var connection = new SqlConnection();
         using var db = new Db(connection, DbConfig.Default);
@@ -600,19 +599,17 @@ public class RecordingTests
         bcp.ColumnMappings.Add("Id", "Id");
         bcp.ColumnMappings.Add("Name", "FULL_NAME");
 
-        Assert.Null(Net.Code.ADONet.Extensions.SqlClient.DbExtensions.BeginBulkCopy(db, bcp));
+        await Assert.That(Net.Code.ADONet.Extensions.SqlClient.DbExtensions.BeginBulkCopy(db, bcp)).IsNull();
 
         using var recording = db.StartRecording();
         var entry = Net.Code.ADONet.Extensions.SqlClient.DbExtensions.BeginBulkCopy(db, bcp)!;
         entry.CompleteNonQuery(1000);
 
-        Assert.Equal(RecordedCommandKind.BulkCopy, entry.Kind);
-        Assert.Equal("Person", entry.CommandText);
-        Assert.Equal(["Id", "FULL_NAME"], entry.Columns);
-        Assert.Equal(
-            "#1 bulk-copy TableDirect: rows copied 1000\n" +
+        await Assert.That(entry.Kind).IsEqualTo(RecordedCommandKind.BulkCopy);
+        await Assert.That(entry.CommandText).IsEqualTo("Person");
+        await Assert.That(entry.Columns).IsEquivalentTo(["Id", "FULL_NAME"], CollectionOrdering.Matching);
+        await Assert.That(recording.ToText()).IsEqualTo("#1 bulk-copy TableDirect: rows copied 1000\n" +
             "Person\n" +
-            "  columns: Id, FULL_NAME\n",
-            recording.ToText());
+            "  columns: Id, FULL_NAME\n");
     }
 }

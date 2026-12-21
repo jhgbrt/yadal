@@ -3,7 +3,6 @@ using System.Collections.Generic;
 using System.Data;
 using System.Diagnostics;
 using System.Linq;
-using Xunit;
 
 namespace Net.Code.ADONet.Tests.Unit.DataTableExtensions
 {
@@ -33,7 +32,7 @@ namespace Net.Code.ADONet.Tests.Unit.DataTableExtensions
             }
         }
 
-        [Fact]
+        [Test]
         public void ToDataTable()
         {
             var sw = Stopwatch.StartNew();

@@ -1,10 +1,11 @@
 using System;
 using System.Linq;
 
+using System.Threading.Tasks;
+
 using Net.Code.ADONet;
 using Net.Code.ADONet.Tests.Integration.Databases;
 
-using Xunit;
 
 namespace Net.Code.ADONet.Tests.Integration.Data
 {
@@ -41,7 +42,7 @@ namespace IntegrationTests
             _ => "CREATE TABLE MappingCheck (Id INTEGER NOT NULL, Quantity INTEGER, Small INTEGER, Price TEXT, Ratio REAL, Flag INTEGER, Name TEXT, Created TEXT, Code BLOB, Data BLOB, Status INTEGER, Tiny INTEGER, Single REAL, Letter TEXT, Stamp TEXT, Day TEXT, Clock TEXT, Duration TEXT)",
         };
 
-        void WithMappingCheckTable(Action<IDb, bool> test)
+        async Task WithMappingCheckTable(Func<IDb, bool, Task> test)
         {
             var db = _testHelper.Db;
             var isSqlite = _testHelper.Target.Config == DbConfig.SQLite;
@@ -49,7 +50,7 @@ namespace IntegrationTests
             try
             {
                 db.Execute("INSERT INTO MappingCheck (Id) VALUES (1)");
-                test(db, isSqlite);
+                await test(db, isSqlite);
             }
             finally
             {
@@ -57,57 +58,57 @@ namespace IntegrationTests
             }
         }
 
-        [SkippableFact]
-        public void MappingCheck_CorrectQuery_PassesForEverySupportedPropertyType()
+        [Test]
+        public async Task MappingCheck_CorrectQuery_PassesForEverySupportedPropertyType()
         {
-            WithMappingCheckTable((db, _) =>
+            await WithMappingCheckTable(async (db, _) =>
             {
                 var row = db.Sql("SELECT * FROM MappingCheck").Single<MappingCheck>();
-                Assert.Equal(1, row.Id);
-                Assert.Null(row.Price);
+                await Assert.That(row.Id).IsEqualTo(1);
+                await Assert.That(row.Price).IsNull();
             });
         }
 
-        [SkippableFact]
-        public void MappingCheck_MissingColumn_EmptyResult_Throws()
+        [Test]
+        public async Task MappingCheck_MissingColumn_EmptyResult_Throws()
         {
-            WithMappingCheckTable((db, _) =>
+            await WithMappingCheckTable(async (db, _) =>
             {
                 // the missing column is the point of the test
 #pragma warning disable ADONET005
-                var e = Assert.Throws<MappingException>(() => db.Sql("SELECT Id FROM MappingCheck WHERE 1 = 0").AsEnumerable<MappingCheckPrice>().ToList());
+                var e = await Assert.That(() => db.Sql("SELECT Id FROM MappingCheck WHERE 1 = 0").AsEnumerable<MappingCheckPrice>().ToList()).ThrowsExactly<MappingException>();
 #pragma warning restore ADONET005
-                Assert.Equal(["Price"], e.MissingColumns);
+                await Assert.That(e!.MissingColumns).IsEquivalentTo(["Price"], CollectionOrdering.Matching);
             });
         }
 
-        [SkippableFact]
-        public void MappingCheck_TextIntoDecimal_FailsBeforeTheFirstRow_ExceptOnSqlite()
+        [Test]
+        public async Task MappingCheck_TextIntoDecimal_FailsBeforeTheFirstRow_ExceptOnSqlite()
         {
-            WithMappingCheckTable((db, isSqlite) =>
+            await WithMappingCheckTable(async (db, isSqlite) =>
             {
                 // WHERE 1 = 0: the field types must be available before the first row (D2)
                 const string sql = "SELECT Id, Name AS Price FROM MappingCheck WHERE 1 = 0";
                 if (isSqlite)
                 {
-                    Assert.Empty(db.Sql(sql).AsEnumerable<MappingCheckPrice>());
+                    await Assert.That(db.Sql(sql).AsEnumerable<MappingCheckPrice>()).IsEmpty();
                 }
                 else
                 {
-                    var e = Assert.Throws<MappingException>(() => db.Sql(sql).AsEnumerable<MappingCheckPrice>().ToList());
-                    var mismatch = Assert.Single(e.TypeMismatches);
-                    Assert.Equal(typeof(string), mismatch.FieldType);
-                    Assert.Equal(typeof(decimal), mismatch.PropertyType);
+                    var e = await Assert.That(() => db.Sql(sql).AsEnumerable<MappingCheckPrice>().ToList()).ThrowsExactly<MappingException>();
+                    var mismatch = await Assert.That(e!.TypeMismatches).HasSingleItem();
+                    await Assert.That(mismatch.FieldType).IsEqualTo(typeof(string));
+                    await Assert.That(mismatch.PropertyType).IsEqualTo(typeof(decimal));
                 }
             });
         }
 
-        [SkippableFact]
-        public void MappingCheck_EmptyResult_CorrectQuery_Passes()
+        [Test]
+        public async Task MappingCheck_EmptyResult_CorrectQuery_Passes()
         {
-            WithMappingCheckTable((db, _) =>
+            await WithMappingCheckTable(async (db, _) =>
             {
-                Assert.Empty(db.Sql("SELECT * FROM MappingCheck WHERE 1 = 0").AsEnumerable<MappingCheck>());
+                await Assert.That(db.Sql("SELECT * FROM MappingCheck WHERE 1 = 0").AsEnumerable<MappingCheck>()).IsEmpty();
             });
         }
     }

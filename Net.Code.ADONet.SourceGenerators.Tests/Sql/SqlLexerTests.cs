@@ -1,3 +1,4 @@
+using System.Threading.Tasks;
 using Net.Code.ADONet.SourceGenerators.Sql;
 
 namespace Net.Code.ADONet.SourceGenerators.Tests.Sql;
@@ -10,283 +11,281 @@ public class SqlLexerTests
 
     // ---- tokens ----
 
-    [Fact]
-    public void Tokens_SimpleSelect()
+    [Test]
+    public async Task Tokens_SimpleSelect()
     {
         var tokens = Tokens("SELECT a, 1 FROM t");
-        Assert.Equal(
-            new[] { SqlTokenKind.Identifier, SqlTokenKind.Identifier, SqlTokenKind.Operator, SqlTokenKind.Number, SqlTokenKind.Identifier, SqlTokenKind.Identifier },
-            tokens.Select(t => t.Kind));
-        Assert.Equal(new[] { "SELECT", "a", ",", "1", "FROM", "t" }, tokens.Select(t => t.Text));
+        await Assert.That(tokens.Select(t => t.Kind)).IsEquivalentTo(new[] { SqlTokenKind.Identifier, SqlTokenKind.Identifier, SqlTokenKind.Operator, SqlTokenKind.Number, SqlTokenKind.Identifier, SqlTokenKind.Identifier }, CollectionOrdering.Matching);
+        await Assert.That(tokens.Select(t => t.Text)).IsEquivalentTo(new[] { "SELECT", "a", ",", "1", "FROM", "t" }, CollectionOrdering.Matching);
     }
 
-    [Fact]
-    public void Tokens_PositionsIndexTheSqlString()
+    [Test]
+    public async Task Tokens_PositionsIndexTheSqlString()
     {
         var sql = "SELECT  x";
         var token = Tokens(sql)[1];
-        Assert.Equal(8, token.Start);
-        Assert.Equal(1, token.Length);
-        Assert.Equal("x", sql.Substring(token.Start, token.Length));
+        await Assert.That(token.Start).IsEqualTo(8);
+        await Assert.That(token.Length).IsEqualTo(1);
+        await Assert.That(sql.Substring(token.Start, token.Length)).IsEqualTo("x");
     }
 
-    [Theory]
-    [InlineData("'it''s @x'", "it's @x")]
-    [InlineData("N'@x'", "@x")]
-    [InlineData("E'it\\'s @x'", "it\\'s @x")]
-    [InlineData("e'a\\\\'", "a\\\\")]
-    [InlineData("$$ @x ' $$", " @x ' ")]
-    [InlineData("$body$ $$ @x $body$", " $$ @x ")]
-    [InlineData("q'[it's @x]'", "it's @x")]
-    [InlineData("NQ'<a'b>'", "a'b")]
-    [InlineData("q'!it's!'", "it's")]
-    public void Tokens_StringLiteral(string sql, string value)
+    [Test]
+    [Arguments("'it''s @x'", "it's @x")]
+    [Arguments("N'@x'", "@x")]
+    [Arguments("E'it\\'s @x'", "it\\'s @x")]
+    [Arguments("e'a\\\\'", "a\\\\")]
+    [Arguments("$$ @x ' $$", " @x ' ")]
+    [Arguments("$body$ $$ @x $body$", " $$ @x ")]
+    [Arguments("q'[it's @x]'", "it's @x")]
+    [Arguments("NQ'<a'b>'", "a'b")]
+    [Arguments("q'!it's!'", "it's")]
+    public async Task Tokens_StringLiteral(string sql, string value)
     {
-        var token = Assert.Single(Tokens(sql));
-        Assert.Equal(SqlTokenKind.String, token.Kind);
-        Assert.Equal(sql, token.Text);
-        Assert.Equal(value, token.Value);
+        var token = await Assert.That(Tokens(sql)).HasSingleItem();
+        await Assert.That(token.Kind).IsEqualTo(SqlTokenKind.String);
+        await Assert.That(token.Text).IsEqualTo(sql);
+        await Assert.That(token.Value).IsEqualTo(value);
     }
 
-    [Theory]
-    [InlineData("\"my \"\"col\"\" @x\"", "my \"col\" @x")]
-    [InlineData("[my ]]col @x]", "my ]col @x")]
-    [InlineData("`my ``col @x`", "my `col @x")]
-    public void Tokens_QuotedIdentifier(string sql, string value)
+    [Test]
+    [Arguments("\"my \"\"col\"\" @x\"", "my \"col\" @x")]
+    [Arguments("[my ]]col @x]", "my ]col @x")]
+    [Arguments("`my ``col @x`", "my `col @x")]
+    public async Task Tokens_QuotedIdentifier(string sql, string value)
     {
-        var token = Assert.Single(Tokens(sql));
-        Assert.Equal(SqlTokenKind.QuotedIdentifier, token.Kind);
-        Assert.Equal(value, token.Value);
+        var token = await Assert.That(Tokens(sql)).HasSingleItem();
+        await Assert.That(token.Kind).IsEqualTo(SqlTokenKind.QuotedIdentifier);
+        await Assert.That(token.Value).IsEqualTo(value);
     }
 
-    [Theory]
-    [InlineData("-- @x\nSELECT 1")]
-    [InlineData("/* @x */ SELECT 1")]
-    [InlineData("/* /* @x */ @y */ SELECT 1")]
-    public void Tokens_CommentsAreSkipped(string sql)
+    [Test]
+    [Arguments("-- @x\nSELECT 1")]
+    [Arguments("/* @x */ SELECT 1")]
+    [Arguments("/* /* @x */ @y */ SELECT 1")]
+    public async Task Tokens_CommentsAreSkipped(string sql)
     {
-        Assert.Equal(new[] { "SELECT", "1" }, Tokens(sql).Select(t => t.Text));
+        await Assert.That(Tokens(sql).Select(t => t.Text)).IsEquivalentTo(new[] { "SELECT", "1" }, CollectionOrdering.Matching);
     }
 
-    [Theory]
-    [InlineData("v$session")]
-    [InlineData("#temp")]
-    [InlineData("a_b1")]
-    public void Tokens_IdentifierCharacters(string sql)
+    [Test]
+    [Arguments("v$session")]
+    [Arguments("#temp")]
+    [Arguments("a_b1")]
+    public async Task Tokens_IdentifierCharacters(string sql)
     {
-        var token = Assert.Single(Tokens(sql));
-        Assert.Equal(SqlTokenKind.Identifier, token.Kind);
-        Assert.Equal(sql, token.Text);
+        var token = await Assert.That(Tokens(sql)).HasSingleItem();
+        await Assert.That(token.Kind).IsEqualTo(SqlTokenKind.Identifier);
+        await Assert.That(token.Text).IsEqualTo(sql);
     }
 
-    [Fact]
-    public void Tokens_EAtTheEndOfAnIdentifierIsNotAnEscapeString()
+    [Test]
+    public async Task Tokens_EAtTheEndOfAnIdentifierIsNotAnEscapeString()
     {
         // 'name' is a plain identifier followed by a normal string, where a backslash is no escape.
         var tokens = Tokens("name'a\\' @x");
-        Assert.Equal(SqlTokenKind.Identifier, tokens[0].Kind);
-        Assert.Equal(SqlTokenKind.String, tokens[1].Kind);
-        Assert.Equal("a\\", tokens[1].Value);
+        await Assert.That(tokens[0].Kind).IsEqualTo(SqlTokenKind.Identifier);
+        await Assert.That(tokens[1].Kind).IsEqualTo(SqlTokenKind.String);
+        await Assert.That(tokens[1].Value).IsEqualTo("a\\");
     }
 
-    [Fact]
-    public void Tokens_DoubleColonAndColonEqualsAreSingleOperators()
+    [Test]
+    public async Task Tokens_DoubleColonAndColonEqualsAreSingleOperators()
     {
-        Assert.Equal(new[] { "a", "::", "int", ":=", "b" }, Tokens("a::int := b").Select(t => t.Text));
+        await Assert.That(Tokens("a::int := b").Select(t => t.Text)).IsEquivalentTo(new[] { "a", "::", "int", ":=", "b" }, CollectionOrdering.Matching);
     }
 
-    [Theory]
-    [InlineData("'abc")]
-    [InlineData("E'abc\\'")]
-    [InlineData("\"abc")]
-    [InlineData("[abc")]
-    [InlineData("`abc")]
-    [InlineData("/* abc")]
-    [InlineData("$$ abc")]
-    public void Unterminated_IsNotWellFormed(string sql)
+    [Test]
+    [Arguments("'abc")]
+    [Arguments("E'abc\\'")]
+    [Arguments("\"abc")]
+    [Arguments("[abc")]
+    [Arguments("`abc")]
+    [Arguments("/* abc")]
+    [Arguments("$$ abc")]
+    public async Task Unterminated_IsNotWellFormed(string sql)
     {
-        Assert.False(SqlText.Parse(sql).IsWellFormed);
+        await Assert.That(SqlText.Parse(sql).IsWellFormed).IsFalse();
     }
 
-    [Fact]
-    public void WellFormed()
+    [Test]
+    public async Task WellFormed()
     {
-        Assert.True(SqlText.Parse("SELECT 'a' FROM [t] -- end").IsWellFormed);
+        await Assert.That(SqlText.Parse("SELECT 'a' FROM [t] -- end").IsWellFormed).IsTrue();
     }
 
     // ---- parameters ----
 
-    [Fact]
-    public void Parameters_AtAndColon()
+    [Test]
+    public async Task Parameters_AtAndColon()
     {
-        Assert.Equal(new[] { "id", "name" }, Parameters("SELECT * FROM t WHERE Id = @id AND Name = :name"));
+        await Assert.That(Parameters("SELECT * FROM t WHERE Id = @id AND Name = :name")).IsEquivalentTo(new[] { "id", "name" }, CollectionOrdering.Matching);
     }
 
-    [Fact]
-    public void Parameters_PositionAndPrefix()
+    [Test]
+    public async Task Parameters_PositionAndPrefix()
     {
         var sql = "WHERE Id = @id OR Id = :id2";
         var p = SqlText.Parse(sql).Parameters;
-        Assert.Equal('@', p[0].Prefix);
-        Assert.Equal("@id", sql.Substring(p[0].Start, p[0].Length));
-        Assert.Equal(':', p[1].Prefix);
-        Assert.Equal(":id2", sql.Substring(p[1].Start, p[1].Length));
+        await Assert.That(p[0].Prefix).IsEqualTo('@');
+        await Assert.That(sql.Substring(p[0].Start, p[0].Length)).IsEqualTo("@id");
+        await Assert.That(p[1].Prefix).IsEqualTo(':');
+        await Assert.That(sql.Substring(p[1].Start, p[1].Length)).IsEqualTo(":id2");
     }
 
-    [Fact]
-    public void Parameters_EveryOccurrenceIsListed_NamesAreDistinct()
+    [Test]
+    public async Task Parameters_EveryOccurrenceIsListed_NamesAreDistinct()
     {
         var sql = SqlText.Parse("WHERE a = @x OR b = @X OR c = @y");
-        Assert.Equal(new[] { "x", "X", "y" }, sql.Parameters.Select(p => p.Name));
-        Assert.Equal(new[] { "x", "y" }, sql.ParameterNames);
+        await Assert.That(sql.Parameters.Select(p => p.Name)).IsEquivalentTo(new[] { "x", "X", "y" }, CollectionOrdering.Matching);
+        await Assert.That(sql.ParameterNames).IsEquivalentTo(new[] { "x", "y" }, CollectionOrdering.Matching);
     }
 
-    [Theory]
-    [InlineData("SELECT '@x', ':y'")]
-    [InlineData("SELECT 'it''s @x'")]
-    [InlineData("SELECT E'it\\'s @x'")]
-    [InlineData("SELECT $$ @x $$")]
-    [InlineData("SELECT $tag$ :x $tag$")]
-    [InlineData("SELECT \"@x\"")]
-    [InlineData("SELECT [@x]")]
-    [InlineData("SELECT `@x`")]
-    [InlineData("SELECT 1 -- @x")]
-    [InlineData("SELECT 1 /* :x */")]
-    [InlineData("SELECT @@ROWCOUNT, @@identity")]
-    [InlineData("SELECT a::int")]
-    [InlineData("SELECT a := 1")]
-    [InlineData("SELECT arr[1:n] FROM t")]
-    [InlineData("SELECT arr[lo:hi] FROM t")]
-    [InlineData("SELECT f(a):x")]
-    [InlineData("SELECT '10' || 10:30")]
-    [InlineData("SELECT @ 5, a @> b")]
-    [InlineData("SELECT :1")]
-    [InlineData("SELECT $1")]
-    public void Parameters_NoneIn(string sql)
+    [Test]
+    [Arguments("SELECT '@x', ':y'")]
+    [Arguments("SELECT 'it''s @x'")]
+    [Arguments("SELECT E'it\\'s @x'")]
+    [Arguments("SELECT $$ @x $$")]
+    [Arguments("SELECT $tag$ :x $tag$")]
+    [Arguments("SELECT \"@x\"")]
+    [Arguments("SELECT [@x]")]
+    [Arguments("SELECT `@x`")]
+    [Arguments("SELECT 1 -- @x")]
+    [Arguments("SELECT 1 /* :x */")]
+    [Arguments("SELECT @@ROWCOUNT, @@identity")]
+    [Arguments("SELECT a::int")]
+    [Arguments("SELECT a := 1")]
+    [Arguments("SELECT arr[1:n] FROM t")]
+    [Arguments("SELECT arr[lo:hi] FROM t")]
+    [Arguments("SELECT f(a):x")]
+    [Arguments("SELECT '10' || 10:30")]
+    [Arguments("SELECT @ 5, a @> b")]
+    [Arguments("SELECT :1")]
+    [Arguments("SELECT $1")]
+    public async Task Parameters_NoneIn(string sql)
     {
-        Assert.Empty(Parameters(sql));
+        await Assert.That(Parameters(sql)).IsEmpty();
     }
 
-    [Theory]
-    [InlineData("SELECT @v::int", "v")]
-    [InlineData("SELECT :v::int", "v")]
-    [InlineData("SELECT arr[@i] FROM t", "i")]
-    [InlineData("SELECT arr[@lo:@hi] FROM t", "lo|hi")]
-    [InlineData("SELECT [col] FROM t WHERE x = @x", "x")]
-    [InlineData("SELECT t.[col] FROM [dbo].[t] WHERE x = @x", "x")]
-    [InlineData("WHERE (a = :a)", "a")]
-    [InlineData("WHERE a=:a", "a")]
-    [InlineData("VALUES (@a,@b)", "a|b")]
-    public void Parameters_Found(string sql, string expected)
+    [Test]
+    [Arguments("SELECT @v::int", "v")]
+    [Arguments("SELECT :v::int", "v")]
+    [Arguments("SELECT arr[@i] FROM t", "i")]
+    [Arguments("SELECT arr[@lo:@hi] FROM t", "lo|hi")]
+    [Arguments("SELECT [col] FROM t WHERE x = @x", "x")]
+    [Arguments("SELECT t.[col] FROM [dbo].[t] WHERE x = @x", "x")]
+    [Arguments("WHERE (a = :a)", "a")]
+    [Arguments("WHERE a=:a", "a")]
+    [Arguments("VALUES (@a,@b)", "a|b")]
+    public async Task Parameters_Found(string sql, string expected)
     {
-        Assert.Equal(expected.Split('|'), Parameters(sql));
+        await Assert.That(Parameters(sql)).IsEquivalentTo(expected.Split('|'), CollectionOrdering.Matching);
     }
 
-    [Fact]
-    public void Parameters_DeclaredVariablesAreExcludedEverywhere()
+    [Test]
+    public async Task Parameters_DeclaredVariablesAreExcludedEverywhere()
     {
         var sql = SqlText.Parse("DECLARE @n int = 5; SELECT TOP (@n) * FROM T WHERE Id > @id");
-        Assert.Equal(new[] { "id" }, sql.ParameterNames);
-        Assert.Contains("n", sql.DeclaredVariables);
-        Assert.Contains("N", sql.DeclaredVariables); // case-insensitive
+        await Assert.That(sql.ParameterNames).IsEquivalentTo(new[] { "id" }, CollectionOrdering.Matching);
+        await Assert.That(sql.DeclaredVariables).Contains("n");
+        await Assert.That(sql.DeclaredVariables).Contains("N"); // case-insensitive
     }
 
-    [Fact]
-    public void Parameters_DeclareList()
+    [Test]
+    public async Task Parameters_DeclareList()
     {
         var sql = SqlText.Parse("DECLARE @a int = @p, @b int = 2, @t TABLE (x int, y int); SELECT @a, @b, @q");
-        Assert.Equal(new[] { "p", "q" }, sql.ParameterNames);
-        Assert.Equal(new[] { "a", "b", "t" }, sql.DeclaredVariables.OrderBy(x => x, StringComparer.Ordinal));
+        await Assert.That(sql.ParameterNames).IsEquivalentTo(new[] { "p", "q" }, CollectionOrdering.Matching);
+        await Assert.That(sql.DeclaredVariables.OrderBy(x => x, StringComparer.Ordinal)).IsEquivalentTo(new[] { "a", "b", "t" }, CollectionOrdering.Matching);
     }
 
-    [Fact]
-    public void Parameters_DeclareEndsAtNextStatementWithoutSemicolon()
+    [Test]
+    public async Task Parameters_DeclareEndsAtNextStatementWithoutSemicolon()
     {
         var sql = SqlText.Parse("DECLARE @n int = 5 SELECT a, @x FROM t");
-        Assert.Equal(new[] { "x" }, sql.ParameterNames);
+        await Assert.That(sql.ParameterNames).IsEquivalentTo(new[] { "x" }, CollectionOrdering.Matching);
     }
 
-    [Theory]
-    [InlineData("SET @x = 1; SELECT @x, @p", "x")]
-    [InlineData("SET @x = 1, @y = 2; SELECT @x + @y + @p", "x|y")]
-    [InlineData("SELECT @x := 1, @p", "x")]
-    [InlineData("SELECT a INTO @x FROM t WHERE b = @p; SELECT @x", "x")]
-    [InlineData("SELECT a, b INTO @x, @y FROM t WHERE c = @p", "x|y")]
-    [InlineData("FETCH NEXT FROM c INTO @x, @y; SELECT @p", "x|y")]
-    public void Parameters_AssignedVariablesAreExcluded(string sql, string declared)
+    [Test]
+    [Arguments("SET @x = 1; SELECT @x, @p", "x")]
+    [Arguments("SET @x = 1, @y = 2; SELECT @x + @y + @p", "x|y")]
+    [Arguments("SELECT @x := 1, @p", "x")]
+    [Arguments("SELECT a INTO @x FROM t WHERE b = @p; SELECT @x", "x")]
+    [Arguments("SELECT a, b INTO @x, @y FROM t WHERE c = @p", "x|y")]
+    [Arguments("FETCH NEXT FROM c INTO @x, @y; SELECT @p", "x|y")]
+    public async Task Parameters_AssignedVariablesAreExcluded(string sql, string declared)
     {
         var text = SqlText.Parse(sql);
-        Assert.Equal(new[] { "p" }, text.ParameterNames);
-        Assert.Equal(declared.Split('|'), text.DeclaredVariables.OrderBy(x => x, StringComparer.Ordinal));
+        await Assert.That(text.ParameterNames).IsEquivalentTo(new[] { "p" }, CollectionOrdering.Matching);
+        await Assert.That(text.DeclaredVariables.OrderBy(x => x, StringComparer.Ordinal)).IsEquivalentTo(declared.Split('|'), CollectionOrdering.Matching);
     }
 
-    [Fact]
-    public void Parameters_UpdateSetColumnIsNotAVariable()
+    [Test]
+    public async Task Parameters_UpdateSetColumnIsNotAVariable()
     {
         var sql = SqlText.Parse("UPDATE t SET a = @a, b = @b WHERE id = @id");
-        Assert.Equal(new[] { "a", "b", "id" }, sql.ParameterNames);
-        Assert.Empty(sql.DeclaredVariables);
+        await Assert.That(sql.ParameterNames).IsEquivalentTo(new[] { "a", "b", "id" }, CollectionOrdering.Matching);
+        await Assert.That(sql.DeclaredVariables).IsEmpty();
     }
 
-    [Fact]
-    public void Parameters_InsertIntoTableIsNotAVariable()
+    [Test]
+    public async Task Parameters_InsertIntoTableIsNotAVariable()
     {
-        Assert.Equal(new[] { "a" }, Parameters("INSERT INTO t (a) VALUES (@a)"));
+        await Assert.That(Parameters("INSERT INTO t (a) VALUES (@a)")).IsEquivalentTo(new[] { "a" }, CollectionOrdering.Matching);
     }
 
-    [Theory]
-    [InlineData("EXEC dbo.Archive @before = @cutoff", "cutoff")]
-    [InlineData("EXECUTE dbo.Archive @before=@cutoff, @other = 1", "cutoff")]
-    [InlineData("exec p @a = @b; SELECT @a", "b|a")]
-    [InlineData("DECLARE @r int EXEC @r = p @a = @b", "b")]
-    [InlineData("INSERT INTO t EXEC p @a = @b", "b")]
-    [InlineData("EXEC p @a", "a")]
-    public void Parameters_NamedProcedureArgumentsAreExcluded(string sql, string expected)
+    [Test]
+    [Arguments("EXEC dbo.Archive @before = @cutoff", "cutoff")]
+    [Arguments("EXECUTE dbo.Archive @before=@cutoff, @other = 1", "cutoff")]
+    [Arguments("exec p @a = @b; SELECT @a", "b|a")]
+    [Arguments("DECLARE @r int EXEC @r = p @a = @b", "b")]
+    [Arguments("INSERT INTO t EXEC p @a = @b", "b")]
+    [Arguments("EXEC p @a", "a")]
+    public async Task Parameters_NamedProcedureArgumentsAreExcluded(string sql, string expected)
     {
-        Assert.Equal(expected.Split('|'), SqlText.Parse(sql).ParameterNames);
+        await Assert.That(SqlText.Parse(sql).ParameterNames).IsEquivalentTo(expected.Split('|'), CollectionOrdering.Matching);
     }
 
-    [Fact]
-    public void Parameters_EqualsOutsideExecIsAParameter()
+    [Test]
+    public async Task Parameters_EqualsOutsideExecIsAParameter()
     {
-        Assert.Equal(new[] { "x" }, Parameters("SELECT 1 WHERE @x = 1"));
+        await Assert.That(Parameters("SELECT 1 WHERE @x = 1")).IsEquivalentTo(new[] { "x" }, CollectionOrdering.Matching);
     }
 
     // ---- positional markers ----
 
-    [Theory]
-    [InlineData("SELECT * FROM t WHERE a = ?")]
-    [InlineData("SELECT * FROM t WHERE a = :1")]
-    [InlineData("SELECT * FROM t WHERE a = $1")]
-    public void PositionalMarker_Found(string sql)
+    [Test]
+    [Arguments("SELECT * FROM t WHERE a = ?")]
+    [Arguments("SELECT * FROM t WHERE a = :1")]
+    [Arguments("SELECT * FROM t WHERE a = $1")]
+    public async Task PositionalMarker_Found(string sql)
     {
-        Assert.True(SqlText.Parse(sql).HasPositionalParameters);
+        await Assert.That(SqlText.Parse(sql).HasPositionalParameters).IsTrue();
     }
 
-    [Theory]
-    [InlineData("SELECT '?' FROM t")]
-    [InlineData("SELECT \"?\" FROM t")]
-    [InlineData("SELECT [?] FROM t")]
-    [InlineData("SELECT 1 -- ?")]
-    [InlineData("SELECT 1 /* ? */")]
-    [InlineData("SELECT @a")]
-    public void PositionalMarker_NotFound(string sql)
+    [Test]
+    [Arguments("SELECT '?' FROM t")]
+    [Arguments("SELECT \"?\" FROM t")]
+    [Arguments("SELECT [?] FROM t")]
+    [Arguments("SELECT 1 -- ?")]
+    [Arguments("SELECT 1 /* ? */")]
+    [Arguments("SELECT @a")]
+    public async Task PositionalMarker_NotFound(string sql)
     {
-        Assert.False(SqlText.Parse(sql).HasPositionalParameters);
+        await Assert.That(SqlText.Parse(sql).HasPositionalParameters).IsFalse();
     }
 
     // ---- statements ----
 
-    [Theory]
-    [InlineData("SELECT 1", 1)]
-    [InlineData("SELECT 1;", 1)]
-    [InlineData("SELECT 1; -- done\n ;", 1)]
-    [InlineData("SELECT ';'", 1)]
-    [InlineData("DELETE FROM t; SELECT 1", 2)]
-    [InlineData("", 0)]
-    [InlineData("-- nothing", 0)]
-    public void StatementCount(string sql, int expected)
+    [Test]
+    [Arguments("SELECT 1", 1)]
+    [Arguments("SELECT 1;", 1)]
+    [Arguments("SELECT 1; -- done\n ;", 1)]
+    [Arguments("SELECT ';'", 1)]
+    [Arguments("DELETE FROM t; SELECT 1", 2)]
+    [Arguments("", 0)]
+    [Arguments("-- nothing", 0)]
+    public async Task StatementCount(string sql, int expected)
     {
-        Assert.Equal(expected, SqlText.Parse(sql).StatementCount);
+        await Assert.That(SqlText.Parse(sql).StatementCount).IsEqualTo(expected);
     }
 }

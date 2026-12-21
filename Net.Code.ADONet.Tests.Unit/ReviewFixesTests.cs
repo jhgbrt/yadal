@@ -5,7 +5,6 @@ using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
 using Microsoft.Data.Sqlite;
-using Xunit;
 
 namespace Net.Code.ADONet.Tests.Unit;
 
@@ -28,35 +27,35 @@ public class NullInNonNullableValueTypeTests
         return db;
     }
 
-    [Fact]
-    public void Class_Throws_NamingTheColumn()
+    [Test]
+    public async Task Class_Throws_NamingTheColumn()
     {
         using var db = CreateDb();
-        var e = Assert.Throws<NullReferenceException>(() => db.Sql("SELECT Id, Age FROM Person").AsEnumerableByReflection<PersonClass>().ToList());
-        Assert.Contains("'Age'", e.Message);
+        var e = (await Assert.That(() => db.Sql("SELECT Id, Age FROM Person").AsEnumerableByReflection<PersonClass>().ToList()).ThrowsExactly<NullReferenceException>())!;
+        await Assert.That(e.Message).Contains("'Age'");
     }
 
-    [Fact]
-    public void Record_Throws_NamingTheColumn_LikeTheClass()
+    [Test]
+    public async Task Record_Throws_NamingTheColumn_LikeTheClass()
     {
         using var db = CreateDb();
-        var e = Assert.Throws<NullReferenceException>(() => db.Sql("SELECT Id, Age FROM Person").AsEnumerableByReflection<PersonRecord>().ToList());
-        Assert.Contains("'Age'", e.Message);
+        var e = (await Assert.That(() => db.Sql("SELECT Id, Age FROM Person").AsEnumerableByReflection<PersonRecord>().ToList()).ThrowsExactly<NullReferenceException>())!;
+        await Assert.That(e.Message).Contains("'Age'");
     }
 
-    [Fact]
-    public void Record_WithNullableParameter_GetsNull()
+    [Test]
+    public async Task Record_WithNullableParameter_GetsNull()
     {
         using var db = CreateDb();
-        Assert.Null(db.Sql("SELECT Id, Age FROM Person").AsEnumerableByReflection<PersonRecordNullable>().Single().Age);
+        await Assert.That(db.Sql("SELECT Id, Age FROM Person").AsEnumerableByReflection<PersonRecordNullable>().Single().Age).IsNull();
     }
 
-    [Fact]
-    public void Record_MissingColumn_ThrowsWithTheColumnName()
+    [Test]
+    public async Task Record_MissingColumn_ThrowsWithTheColumnName()
     {
         using var db = CreateDb();
-        var e = Assert.Throws<MappingException>(() => db.Sql("SELECT Id FROM Person").AsEnumerableByReflection<PersonRecord>().ToList());
-        Assert.Contains("'Age'", e.Message);
+        var e = (await Assert.That(() => db.Sql("SELECT Id FROM Person").AsEnumerableByReflection<PersonRecord>().ToList()).ThrowsExactly<MappingException>())!;
+        await Assert.That(e.Message).Contains("'Age'");
     }
 }
 
@@ -82,30 +81,30 @@ public class AcronymNamingTests
         return (connection, db);
     }
 
-    [Fact]
-    public void RunOfCapitals_IsOneWord()
+    [Test]
+    public async Task RunOfCapitals_IsOneWord()
     {
         var (connection, db) = Create("ORDER_ID INTEGER, XML_DATA TEXT");
         using (connection)
         {
             var order = db.Sql("SELECT * FROM ORDERS").AsEnumerableByReflection<Order>().Single();
-            Assert.Equal((7, "<x/>"), (order.OrderID, order.XMLData));
+            await Assert.That((order.OrderID, order.XMLData)).IsEqualTo((7, "<x/>"));
             var record = db.Sql("SELECT * FROM ORDERS").AsEnumerableByReflection<OrderRecord>().Single();
-            Assert.Equal(new OrderRecord(7, "<x/>"), record);
+            await Assert.That(record).IsEqualTo(new OrderRecord(7, "<x/>"));
         }
     }
 
-    [Fact]
-    public void ColumnsNamedTheOldWay_AreFoundThroughFromDb()
+    [Test]
+    public async Task ColumnsNamedTheOldWay_AreFoundThroughFromDb()
     {
         // before 7.2, OrderID mapped to ORDER_I_D; FromDb (ToPascalCase) still matches such columns
         var (connection, db) = Create("ORDER_I_D INTEGER, X_M_L_DATA TEXT");
         using (connection)
         {
             var order = db.Sql("SELECT * FROM ORDERS").AsEnumerableByReflection<Order>().Single();
-            Assert.Equal((7, "<x/>"), (order.OrderID, order.XMLData));
+            await Assert.That((order.OrderID, order.XMLData)).IsEqualTo((7, "<x/>"));
             var record = db.Sql("SELECT * FROM ORDERS").AsEnumerableByReflection<OrderRecord>().Single();
-            Assert.Equal(new OrderRecord(7, "<x/>"), record);
+            await Assert.That(record).IsEqualTo(new OrderRecord(7, "<x/>"));
         }
     }
 }
@@ -118,8 +117,8 @@ public class CrudInTransactionTests
         public string? Name { get; set; }
     }
 
-    [Fact]
-    public void InsertUpdateDelete_AttachTheTransaction()
+    [Test]
+    public async Task InsertUpdateDelete_AttachTheTransaction()
     {
         var connection = new FakeConnection();
         var db = new Db(connection, DbConfig.Default);
@@ -131,11 +130,14 @@ public class CrudInTransactionTests
         db.Update(items, transaction);
         db.Delete(items, transaction);
 
-        Assert.Equal(3, connection.Commands.Count);
-        Assert.All(connection.Commands, c => Assert.Same(transaction, c.Transaction));
+        await Assert.That(connection.Commands.Count).IsEqualTo(3);
+        foreach (var c in connection.Commands)
+        {
+            await Assert.That(c.Transaction).IsSameReferenceAs(transaction);
+        }
     }
 
-    [Fact]
+    [Test]
     public async Task InsertUpdateDeleteAsync_AttachTheTransaction()
     {
         var connection = new FakeConnection();
@@ -148,21 +150,24 @@ public class CrudInTransactionTests
         await db.UpdateAsync(items, transaction, CancellationToken.None);
         await db.DeleteAsync(items, transaction, CancellationToken.None);
 
-        Assert.Equal(3, connection.Commands.Count);
-        Assert.All(connection.Commands, c => Assert.Same(transaction, c.Transaction));
+        await Assert.That(connection.Commands.Count).IsEqualTo(3);
+        foreach (var c in connection.Commands)
+        {
+            await Assert.That(c.Transaction).IsSameReferenceAs(transaction);
+        }
     }
 
-    [Fact]
-    public void WithoutTransaction_NoneIsAttached()
+    [Test]
+    public async Task WithoutTransaction_NoneIsAttached()
     {
         var connection = new FakeConnection();
         var db = new Db(connection, DbConfig.Default);
         db.Insert([new Item { Id = 1 }]);
-        Assert.Null(Assert.Single(connection.Commands).Transaction);
+        await Assert.That((await Assert.That(connection.Commands).HasSingleItem()).Transaction).IsNull();
     }
 
-    [Fact]
-    public void Reads_RunInTheTransaction()
+    [Test]
+    public async Task Reads_RunInTheTransaction()
     {
         using var db = new Db("Data Source=:memory:", SqliteFactory.Instance);
         db.Execute("CREATE TABLE Item (Id INTEGER PRIMARY KEY, Name TEXT)");
@@ -170,15 +175,15 @@ public class CrudInTransactionTests
         using var transaction = db.Connection.BeginTransaction();
         db.Insert([new Item { Id = 1, Name = "a" }], transaction);
 
-        Assert.Equal(1, db.Count<Item>(transaction));
-        Assert.Equal("a", db.SelectOne<Item>(1, transaction)?.Name);
-        Assert.Single(db.SelectAll<Item>(transaction));
+        await Assert.That(db.Count<Item>(transaction)).IsEqualTo(1);
+        await Assert.That(db.SelectOne<Item>(1, transaction)?.Name).IsEqualTo("a");
+        await Assert.That(db.SelectAll<Item>(transaction)).HasSingleItem();
 
         transaction.Rollback();
-        Assert.Equal(0, db.Count<Item>());
+        await Assert.That(db.Count<Item>()).IsEqualTo(0);
     }
 
-    [Fact]
+    [Test]
     public async Task AsyncReads_RunInTheTransaction()
     {
         await using var db = new Db("Data Source=:memory:", SqliteFactory.Instance);
@@ -187,9 +192,9 @@ public class CrudInTransactionTests
         await using var transaction = await db.Connection.BeginTransactionAsync();
         await db.InsertAsync([new Item { Id = 1, Name = "a" }], transaction, CancellationToken.None);
 
-        Assert.Equal(1, await db.CountAsync<Item>(transaction, CancellationToken.None));
-        Assert.Equal("a", (await db.SelectOneAsync<Item>(1, transaction, CancellationToken.None))?.Name);
-        Assert.Single(await db.SelectAllAsync<Item>(transaction, CancellationToken.None).ToListAsync());
+        await Assert.That(await db.CountAsync<Item>(transaction, CancellationToken.None)).IsEqualTo(1);
+        await Assert.That((await db.SelectOneAsync<Item>(1, transaction, CancellationToken.None))?.Name).IsEqualTo("a");
+        await Assert.That(await db.SelectAllAsync<Item>(transaction, CancellationToken.None).ToListAsync()).HasSingleItem();
     }
 }
 
@@ -200,8 +205,8 @@ public class ConventionCacheTests
         public int Id { get; set; }
     }
 
-    [Fact]
-    public void ConventionsWithCapturingLambdas_DoNotGrowTheCachesWithoutLimit()
+    [Test]
+    public async Task ConventionsWithCapturingLambdas_DoNotGrowTheCachesWithoutLimit()
     {
         for (var i = 0; i < 200; i++)
         {
@@ -211,8 +216,8 @@ public class ConventionCacheTests
             FastReflection<Thing>.Instance.GetSettersForType(convention);
         }
 
-        Assert.InRange(QueryFactory<Thing>.CacheCount, 1, BoundedCache.MaxEntries);
-        Assert.InRange(FastReflection<Thing>.Instance.SetterCacheCount, 1, BoundedCache.MaxEntries);
+        await Assert.That(QueryFactory<Thing>.CacheCount).IsBetween(1, BoundedCache.MaxEntries);
+        await Assert.That(FastReflection<Thing>.Instance.SetterCacheCount).IsBetween(1, BoundedCache.MaxEntries);
     }
 }
 
@@ -227,9 +232,9 @@ public class ParameterLoggingTests
             => Messages.Add(formatter(state, exception));
     }
 
-    [Theory]
-    [InlineData(false, "{ @secret: ? }")]
-    [InlineData(true, "{ @secret: \"hunter2\" }")]
+    [Test]
+    [Arguments(false, "{ @secret: ? }")]
+    [Arguments(true, "{ @secret: \"hunter2\" }")]
     public async Task ParameterValues_AreLoggedOnlyWhenAskedFor(bool logValues, string expected)
     {
         var logger = new ListLogger();
@@ -238,7 +243,7 @@ public class ParameterLoggingTests
         db.Sql("SELECT @secret").WithParameter("@secret", "hunter2").AsScalar<string>();
         await db.Sql("SELECT @secret").WithParameter("@secret", "hunter2").AsScalarAsync<string>();
 
-        Assert.Equal(2, logger.Messages.Count(m => m == $"Parameters: {expected}"));
-        Assert.Equal(logValues, logger.Messages.Any(m => m.Contains("hunter2")));
+        await Assert.That(logger.Messages.Count(m => m == $"Parameters: {expected}")).IsEqualTo(2);
+        await Assert.That(logger.Messages.Any(m => m.Contains("hunter2"))).IsEqualTo(logValues);
     }
 }

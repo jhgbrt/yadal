@@ -1,14 +1,13 @@
 using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
-using Xunit;
 
 namespace Net.Code.ADONet.Tests.Unit
 {
     public class CommandExecutionTests
     {
-        [Fact]
-        public void AsDatatable_WhenCalled_ReturnsResults()
+        [Test]
+        public async Task AsDatatable_WhenCalled_ReturnsResults()
         {
             var command = PrepareCommand();
 
@@ -18,11 +17,11 @@ namespace Net.Code.ADONet.Tests.Unit
 
             var result = commandBuilder.AsDataTable();
 
-            Person.VerifyDataTable(result);
+            await Person.VerifyDataTable(result);
         }
 
-        [Fact]
-        public void Single_WhenCalled_ReturnsSingleItem()
+        [Test]
+        public async Task Single_WhenCalled_ReturnsSingleItem()
         {
             var command = PrepareCommand();
 
@@ -32,9 +31,9 @@ namespace Net.Code.ADONet.Tests.Unit
 
             var result = commandBuilder.Single<Person>();
 
-            Person.VerifyResult(result);
+            await Person.VerifyResult(result);
         }
-        [Fact]
+        [Test]
         public async Task SingleAsync_WhenCalled_ReturnsSingleItem()
         {
             var command = PrepareCommand();
@@ -45,11 +44,11 @@ namespace Net.Code.ADONet.Tests.Unit
 
             var result = await commandBuilder.SingleAsync<Person>();
 
-            Person.VerifyResult(result);
+            await Person.VerifyResult(result);
         }
 
-        [Fact]
-        public void AsEnumerableWithSelector_WhenCalled_ReturnsResults()
+        [Test]
+        public async Task AsEnumerableWithSelector_WhenCalled_ReturnsResults()
         {
             var command = PrepareCommand();
 
@@ -59,10 +58,10 @@ namespace Net.Code.ADONet.Tests.Unit
 
             var result = commandBuilder.AsEnumerable(Person.From).ToList();
 
-            Person.VerifySingleResultSet(result);
+            await Person.VerifySingleResultSet(result);
         }
-        [Fact]
-        public void AsEnumerableGeneric_WhenCalled_ReturnsResults()
+        [Test]
+        public async Task AsEnumerableGeneric_WhenCalled_ReturnsResults()
         {
             var command = PrepareCommand();
 
@@ -72,11 +71,11 @@ namespace Net.Code.ADONet.Tests.Unit
 
             var result = commandBuilder.AsEnumerable<Person>().ToList();
 
-            Person.VerifySingleResultSet(result);
+            await Person.VerifySingleResultSet(result);
         }
 
-        [Fact]
-        public void AsScalar_WhenCalled_ReturnsScalarValue()
+        [Test]
+        public async Task AsScalar_WhenCalled_ReturnsScalarValue()
         {
             var command = PrepareCommand();
             command.SetScalarValue(1);
@@ -85,11 +84,11 @@ namespace Net.Code.ADONet.Tests.Unit
 
             var result = commandBuilder.AsScalar<int>();
 
-            Assert.Equal(1, result);
+            await Assert.That(result).IsEqualTo(1);
         }
 
-        [Fact]
-        public void AsScalarObject_WhenCalled_ReturnsScalarValue()
+        [Test]
+        public async Task AsScalarObject_WhenCalled_ReturnsScalarValue()
         {
             var command = PrepareCommand();
             command.SetScalarValue(1);
@@ -98,11 +97,11 @@ namespace Net.Code.ADONet.Tests.Unit
 
             var result = commandBuilder.AsScalar<object>();
 
-            Assert.Equal(1, result);
+            await Assert.That(result).IsEqualTo(1);
         }
 
-        [Fact]
-        public void AsNonQuery_WhenCalled_ReturnsNonQueryResult()
+        [Test]
+        public async Task AsNonQuery_WhenCalled_ReturnsNonQueryResult()
         {
             var command = PrepareCommand();
             command.SetNonQueryResult(1);
@@ -110,11 +109,11 @@ namespace Net.Code.ADONet.Tests.Unit
 
             var result = commandBuilder.AsNonQuery();
 
-            Assert.Equal(1, result);
+            await Assert.That(result).IsEqualTo(1);
         }
 
-        [Fact]
-        public void AsMultiResultSetGeneric_WhenCalled_ReturnsMultipleResultSets()
+        [Test]
+        public async Task AsMultiResultSetGeneric_WhenCalled_ReturnsMultipleResultSets()
         {
             var command = PrepareCommand();
 
@@ -125,10 +124,10 @@ namespace Net.Code.ADONet.Tests.Unit
 
             var result = commandBuilder.AsMultiResultSet<Person, Person>();
 
-            Person.VerifyMultiResultSet(result.Item1, result.Item2);
+            await Person.VerifyMultiResultSet(result.Item1, result.Item2);
         }
-        [Fact]
-        public void AsMultiResultSetGeneric3_WhenCalled_ReturnsMultipleResultSets()
+        [Test]
+        public async Task AsMultiResultSetGeneric3_WhenCalled_ReturnsMultipleResultSets()
         {
             var command = PrepareCommand();
 
@@ -139,10 +138,10 @@ namespace Net.Code.ADONet.Tests.Unit
 
             var result = commandBuilder.AsMultiResultSet<Person, Person, Person>();
 
-            Person.VerifyMultiResultSet(result.Item1, result.Item2, result.Item3);
+            await Person.VerifyMultiResultSet(result.Item1, result.Item2, result.Item3);
         }
-        [Fact]
-        public void AsMultiResultSetGeneric4_WhenCalled_ReturnsMultipleResultSets()
+        [Test]
+        public async Task AsMultiResultSetGeneric4_WhenCalled_ReturnsMultipleResultSets()
         {
             var command = PrepareCommand();
 
@@ -153,10 +152,10 @@ namespace Net.Code.ADONet.Tests.Unit
 
             var result = commandBuilder.AsMultiResultSet<Person, Person, Person, Person>();
 
-            Person.VerifyMultiResultSet(result.Item1, result.Item2, result.Item3, result.Item4);
+            await Person.VerifyMultiResultSet(result.Item1, result.Item2, result.Item3, result.Item4);
         }
-        [Fact]
-        public void AsMultiResultSetGeneric5_WhenCalled_ReturnsMultipleResultSets()
+        [Test]
+        public async Task AsMultiResultSetGeneric5_WhenCalled_ReturnsMultipleResultSets()
         {
             var command = PrepareCommand();
 
@@ -167,10 +166,10 @@ namespace Net.Code.ADONet.Tests.Unit
 
             var result = commandBuilder.AsMultiResultSet<Person, Person, Person, Person, Person>();
 
-            Person.VerifyMultiResultSet(result.Item1, result.Item2, result.Item3, result.Item4, result.Item5);
+            await Person.VerifyMultiResultSet(result.Item1, result.Item2, result.Item3, result.Item4, result.Item5);
         }
 
-        [Fact]
+        [Test]
         public async Task AsEnumerableAsyncWithSelector_WhenCalledAndAwaited_ReturnsResultSet()
         {
             var command = PrepareCommand();
@@ -181,9 +180,9 @@ namespace Net.Code.ADONet.Tests.Unit
             await foreach (var p in commandBuilder.AsEnumerableAsync(Person.From))
                 result.Add(p);
 
-            Person.VerifySingleResultSet(result);
+            await Person.VerifySingleResultSet(result);
         }
-        [Fact]
+        [Test]
         public async Task AsEnumerableAsyncForType_WhenCalledAndAwaited_ReturnsResultSet()
         {
             var command = PrepareCommand();
@@ -194,10 +193,10 @@ namespace Net.Code.ADONet.Tests.Unit
             await foreach (var p in commandBuilder.AsEnumerableAsync<Person>())
                 result.Add(p);
 
-            Person.VerifySingleResultSet(result);
+            await Person.VerifySingleResultSet(result);
         }
 
-        [Fact]
+        [Test]
         public async Task AsScalarAsync_WhenCalledAndAwaited_ReturnsScalarValue()
         {
             var command = PrepareCommand();
@@ -206,10 +205,10 @@ namespace Net.Code.ADONet.Tests.Unit
 
             var result = await commandBuilder.AsScalarAsync<int>();
 
-            Assert.Equal(1, result);
+            await Assert.That(result).IsEqualTo(1);
         }
 
-        [Fact]
+        [Test]
         public async Task AsNonQueryAsync_WhenCalledAndAwaited_ReturnsNonQueryValue()
         {
             var command = PrepareCommand();
@@ -218,7 +217,7 @@ namespace Net.Code.ADONet.Tests.Unit
 
             var result = await commandBuilder.AsNonQueryAsync();
 
-            Assert.Equal(1, result);
+            await Assert.That(result).IsEqualTo(1);
         }
 
         private static FakeCommand PrepareCommand()

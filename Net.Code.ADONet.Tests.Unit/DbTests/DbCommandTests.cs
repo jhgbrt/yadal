@@ -4,7 +4,6 @@ using System.Linq;
 using System.Text;
 using Microsoft.Data.SqlClient;
 using Net.Code.ADONet.Extensions.SqlClient;
-using Xunit;
 
 namespace Net.Code.ADONet.Tests.Unit.DbTests
 {
@@ -19,41 +18,48 @@ namespace Net.Code.ADONet.Tests.Unit.DbTests
             _db = new Db(_fakeConnection, DbConfig.Default);
         }
 
-        [Fact]
-        public void Sql_CommandBuilder_BuildsCommandWithCorrectText()
+        [After(Test)]
+        public void Cleanup()
+        {
+            _db.Dispose();
+            _fakeConnection.Dispose();
+        }
+
+        [Test]
+        public async Task Sql_CommandBuilder_BuildsCommandWithCorrectText()
         {
             var result = _db.Sql("COMMANDTEXT").Command;
-            Assert.Equal("COMMANDTEXT", result.CommandText);
+            await Assert.That(result.CommandText).IsEqualTo("COMMANDTEXT");
         }
 
-        [Fact]
-        public void Sql_CommandBuilder_BuildsCommandOfCorrectType()
+        [Test]
+        public async Task Sql_CommandBuilder_BuildsCommandOfCorrectType()
         {
             var result = _db.Sql("").Command;
-            Assert.Equal(CommandType.Text, result.CommandType);
+            await Assert.That(result.CommandType).IsEqualTo(CommandType.Text);
         }
 
-        [Fact]
-        public void StoredProcedure_CommandBuilder_BuildsCommandWithCorrectText()
+        [Test]
+        public async Task StoredProcedure_CommandBuilder_BuildsCommandWithCorrectText()
         {
             var result = _db.StoredProcedure("COMMANDTEXT").Command;
-            Assert.Equal("COMMANDTEXT", result.CommandText);
+            await Assert.That(result.CommandText).IsEqualTo("COMMANDTEXT");
         }
 
-        [Fact]
-        public void StoredProcedure_CommandBuilder_BuildsCommandOfCorrectType()
+        [Test]
+        public async Task StoredProcedure_CommandBuilder_BuildsCommandOfCorrectType()
         {
             var result = _db.StoredProcedure("").Command;
-            Assert.Equal(CommandType.StoredProcedure, result.CommandType);
+            await Assert.That(result.CommandType).IsEqualTo(CommandType.StoredProcedure);
         }
 
-        [Fact]
-        public void Execute_ExecutesCommand()
+        [Test]
+        public async Task Execute_ExecutesCommand()
         {
             _db.Execute("COMMANDTEXT");
             var fakeCommand = _fakeConnection.Commands.Single();
-            Assert.Equal("COMMANDTEXT", fakeCommand.CommandText);
-            Assert.Equal(CommandMode.NonQuery, fakeCommand.Mode);
+            await Assert.That(fakeCommand.CommandText).IsEqualTo("COMMANDTEXT");
+            await Assert.That(fakeCommand.Mode).IsEqualTo(CommandMode.NonQuery);
         }
     }
 
@@ -69,62 +75,69 @@ namespace Net.Code.ADONet.Tests.Unit.DbTests
             _builder = new CommandBuilder(_sqlCommand, DbConfig.Default);
         }
 
-        [Fact]
-        public void WithParameter_AddsParameterWithCorrectNameAndValue()
+        [After(Test)]
+        public void Cleanup()
         {
-            _builder.WithParameter("myparam", "myvalue");
-            Assert.Equal(1, _sqlCommand.Parameters.Count);
-            Assert.Equal("myparam", _sqlCommand.Parameters[0].ParameterName);
-            Assert.Equal("myvalue", _sqlCommand.Parameters[0].Value);
+            _builder.Dispose();
+            _sqlCommand.Dispose();
         }
 
-        [Fact]
-        public void WithParameters_AnonymousObject_AddsParameterWithCorrectNameAndValue()
+        [Test]
+        public async Task WithParameter_AddsParameterWithCorrectNameAndValue()
+        {
+            _builder.WithParameter("myparam", "myvalue");
+            await Assert.That(_sqlCommand.Parameters.Count).IsEqualTo(1);
+            await Assert.That(_sqlCommand.Parameters[0].ParameterName).IsEqualTo("myparam");
+            await Assert.That(_sqlCommand.Parameters[0].Value).IsEqualTo("myvalue");
+        }
+
+        [Test]
+        public async Task WithParameters_AnonymousObject_AddsParameterWithCorrectNameAndValue()
         {
             _builder.WithParameters(new
             {
                 myparam1 = "myvalue",
                 myparam2 = 999
             });
-            Assert.Equal(2, _sqlCommand.Parameters.Count);
-            Assert.Equal("myparam1", _sqlCommand.Parameters[0].ParameterName);
-            Assert.Equal("myvalue", _sqlCommand.Parameters[0].Value);
-            Assert.Equal("myparam2", _sqlCommand.Parameters[1].ParameterName);
-            Assert.Equal(999, _sqlCommand.Parameters[1].Value);
+            await Assert.That(_sqlCommand.Parameters.Count).IsEqualTo(2);
+            await Assert.That(_sqlCommand.Parameters[0].ParameterName).IsEqualTo("myparam1");
+            await Assert.That(_sqlCommand.Parameters[0].Value).IsEqualTo("myvalue");
+            await Assert.That(_sqlCommand.Parameters[1].ParameterName).IsEqualTo("myparam2");
+            await Assert.That(_sqlCommand.Parameters[1].Value).IsEqualTo(999);
         }
 
-        [Fact]
-        public void WithTimeout_SetsCommandTimeOut()
+        [Test]
+        public async Task WithTimeout_SetsCommandTimeOut()
         {
             var timeout = TimeSpan.FromMinutes(42);
             _builder.WithTimeout(timeout);
-            Assert.Equal(timeout, TimeSpan.FromSeconds(_sqlCommand.CommandTimeout));
+            await Assert.That(TimeSpan.FromSeconds(_sqlCommand.CommandTimeout)).IsEqualTo(timeout);
         }
 
-        [Fact]
-        public void WithParameter_TableValued_SetsParameter()
+        [Test]
+        public async Task WithParameter_TableValued_SetsParameter()
         {
             var input = new[] { 1, 2, 3 };
             _builder.WithParameter("tableValuedParameter", input, "arrayOfInt");
-            Assert.Equal(1, _sqlCommand.Parameters.Count);
-            Assert.Equal("tableValuedParameter", _sqlCommand.Parameters[0].ParameterName);
-            Assert.Equal(SqlDbType.Structured, _sqlCommand.Parameters[0].SqlDbType);
-            Assert.Equal("arrayOfInt", _sqlCommand.Parameters[0].TypeName);
+            await Assert.That(_sqlCommand.Parameters.Count).IsEqualTo(1);
+            await Assert.That(_sqlCommand.Parameters[0].ParameterName).IsEqualTo("tableValuedParameter");
+            await Assert.That(_sqlCommand.Parameters[0].SqlDbType).IsEqualTo(SqlDbType.Structured);
+            await Assert.That(_sqlCommand.Parameters[0].TypeName).IsEqualTo("arrayOfInt");
         }
 
-        [Fact]
-        public void OfType_SetsCommandType()
+        [Test]
+        public async Task OfType_SetsCommandType()
         {
             _builder.OfType(CommandType.StoredProcedure);
-            Assert.Equal(CommandType.StoredProcedure, _sqlCommand.CommandType);
+            await Assert.That(_sqlCommand.CommandType).IsEqualTo(CommandType.StoredProcedure);
         }
 
-        [Fact]
-        public void WithCommandText_SetsCommandText()
+        [Test]
+        public async Task WithCommandText_SetsCommandText()
         {
             var text = "SELECT 42 FROM DUAL";
             _builder.WithCommandText(text);
-            Assert.Equal(text, _sqlCommand.CommandText);
+            await Assert.That(_sqlCommand.CommandText).IsEqualTo(text);
         }
     }
 }

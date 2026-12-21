@@ -2,6 +2,7 @@ using System.ComponentModel.DataAnnotations.Schema;
 using System.Data;
 using System.Reflection;
 using System.Runtime.Loader;
+using System.Threading.Tasks;
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp;
 
@@ -34,67 +35,75 @@ public class MapFromDataRecordRuntimeTests
         public record Person(int Id, string Name, string? MiddleName);
         """;
 
-    public static TheoryData<string> Kinds => new() { "class", "record" };
+    public static IEnumerable<string> Kinds() => ["class", "record"];
 
     static string SourceFor(string kind) => kind == "record" ? RecordSource : ClassSource;
 
-    [Theory]
-    [MemberData(nameof(Kinds))]
-    public void MapsCorrectly_WhenSameTypeIsReadFromQueriesWithDifferentColumnOrder(string kind)
+    [Test]
+    [MethodDataSource(nameof(Kinds))]
+    public async Task MapsCorrectly_WhenSameTypeIsReadFromQueriesWithDifferentColumnOrder(string kind)
     {
         var map = GeneratedMapper.Create(SourceFor(kind), "My.Namespace.PersonMapper", "ToPerson");
 
         using (var reader1 = CreateReader(("Id", typeof(int)), ("Name", typeof(string)), ("MiddleName", typeof(string)))
             .With(1, "Alice", "A."))
         {
-            Assert.True(reader1.Read());
+            await Assert.That(reader1.Read()).IsTrue();
             var p1 = map(reader1);
-            Assert.Equal(1, Get(p1, "Id"));
-            Assert.Equal("Alice", Get(p1, "Name"));
-            Assert.Equal("A.", Get(p1, "MiddleName"));
+            await Assert.That(Get(p1, "Id")).IsEqualTo(1);
+            await Assert.That(Get(p1, "Name")).IsEqualTo("Alice");
+            await Assert.That(Get(p1, "MiddleName")).IsEqualTo("A.");
         }
 
         using (var reader2 = CreateReader(("MiddleName", typeof(string)), ("Name", typeof(string)), ("Id", typeof(int)))
             .With("B.", "Bob", 2))
         {
-            Assert.True(reader2.Read());
+            await Assert.That(reader2.Read()).IsTrue();
             var p2 = map(reader2);
-            Assert.Equal(2, Get(p2, "Id"));
-            Assert.Equal("Bob", Get(p2, "Name"));
-            Assert.Equal("B.", Get(p2, "MiddleName"));
+            await Assert.That(Get(p2, "Id")).IsEqualTo(2);
+            await Assert.That(Get(p2, "Name")).IsEqualTo("Bob");
+            await Assert.That(Get(p2, "MiddleName")).IsEqualTo("B.");
         }
     }
 
-    [Theory]
-    [MemberData(nameof(Kinds))]
-    public void MapsDbNullToNull_ForNullableReferenceTypeProperty(string kind)
+    [Test]
+    [MethodDataSource(nameof(Kinds))]
+    public async Task MapsDbNullToNull_ForNullableReferenceTypeProperty(string kind)
     {
         var map = GeneratedMapper.Create(SourceFor(kind), "My.Namespace.PersonMapper", "ToPerson");
 
         using var reader = CreateReader(("Id", typeof(int)), ("Name", typeof(string)), ("MiddleName", typeof(string)))
             .With(1, "Alice", DBNull.Value);
 
-        Assert.True(reader.Read());
+        await Assert.That(reader.Read()).IsTrue();
         var p = map(reader);
-        Assert.Equal(1, Get(p, "Id"));
-        Assert.Equal("Alice", Get(p, "Name"));
-        Assert.Null(Get(p, "MiddleName"));
+        await Assert.That(Get(p, "Id")).IsEqualTo(1);
+        await Assert.That(Get(p, "Name")).IsEqualTo("Alice");
+        await Assert.That(Get(p, "MiddleName")).IsNull();
     }
 
-    [Theory]
-    [MemberData(nameof(Kinds))]
-    public void Throws_NamingTheColumn_WhenNullForNonNullableValueTypeProperty(string kind)
+    [Test]
+    [MethodDataSource(nameof(Kinds))]
+    public async Task Throws_NamingTheColumn_WhenNullForNonNullableValueTypeProperty(string kind)
     {
         var map = GeneratedMapper.Create(SourceFor(kind), "My.Namespace.PersonMapper", "ToPerson");
 
         using var reader = CreateReader(("Id", typeof(int)), ("Name", typeof(string)), ("MiddleName", typeof(string)))
             .With(DBNull.Value, "Alice", "A.");
 
-        Assert.True(reader.Read());
-        var e = Record.Exception(() => map(reader));
+        await Assert.That(reader.Read()).IsTrue();
+        Exception? e = null;
+        try
+        {
+            map(reader);
+        }
+        catch (Exception exception)
+        {
+            e = exception;
+        }
         if (e is System.Reflection.TargetInvocationException { InnerException: { } inner }) e = inner;
-        var nullReference = Assert.IsType<NullReferenceException>(e);
-        Assert.Contains("'Id'", nullReference.Message);
+        var nullReference = await Assert.That(e).IsTypeOf<NullReferenceException>();
+        await Assert.That(nullReference!.Message).Contains("'Id'");
     }
 
     const string DateTimeClassSource = """
@@ -127,39 +136,39 @@ public class MapFromDataRecordRuntimeTests
     static readonly TimeOnly Start = new(8, 30);
 
     // Npgsql 10+ reports 'date' and 'time' columns as DateOnly / TimeOnly
-    [Theory]
-    [MemberData(nameof(Kinds))]
-    public void MapsDateOnlyAndTimeOnly_FromDateOnlyAndTimeOnlyColumns(string kind)
+    [Test]
+    [MethodDataSource(nameof(Kinds))]
+    public async Task MapsDateOnlyAndTimeOnly_FromDateOnlyAndTimeOnlyColumns(string kind)
     {
         var map = GeneratedMapper.Create(DateTimeSourceFor(kind), "My.Namespace.ShiftMapper", "ToShift");
 
         using var reader = CreateReader(("Day", typeof(DateOnly)), ("EndDay", typeof(DateOnly)), ("Start", typeof(TimeOnly)), ("End", typeof(TimeOnly)))
             .With(Day, DBNull.Value, Start, new TimeOnly(17, 0));
 
-        Assert.True(reader.Read());
+        await Assert.That(reader.Read()).IsTrue();
         var s = map(reader);
-        Assert.Equal(Day, Get(s, "Day"));
-        Assert.Null(Get(s, "EndDay"));
-        Assert.Equal(Start, Get(s, "Start"));
-        Assert.Equal(new TimeOnly(17, 0), Get(s, "End"));
+        await Assert.That(Get(s, "Day")).IsEqualTo(Day);
+        await Assert.That(Get(s, "EndDay")).IsNull();
+        await Assert.That(Get(s, "Start")).IsEqualTo(Start);
+        await Assert.That(Get(s, "End")).IsEqualTo(new TimeOnly(17, 0));
     }
 
     // SqlClient, Sqlite, MySql, ... report 'date' and 'time' columns as DateTime / TimeSpan
-    [Theory]
-    [MemberData(nameof(Kinds))]
-    public void MapsDateOnlyAndTimeOnly_FromDateTimeAndTimeSpanColumns(string kind)
+    [Test]
+    [MethodDataSource(nameof(Kinds))]
+    public async Task MapsDateOnlyAndTimeOnly_FromDateTimeAndTimeSpanColumns(string kind)
     {
         var map = GeneratedMapper.Create(DateTimeSourceFor(kind), "My.Namespace.ShiftMapper", "ToShift");
 
         using var reader = CreateReader(("Day", typeof(DateTime)), ("EndDay", typeof(DateTime)), ("Start", typeof(TimeSpan)), ("End", typeof(TimeSpan)))
             .With(new DateTime(2024, 5, 6), new DateTime(2024, 5, 7), new TimeSpan(8, 30, 0), DBNull.Value);
 
-        Assert.True(reader.Read());
+        await Assert.That(reader.Read()).IsTrue();
         var s = map(reader);
-        Assert.Equal(Day, Get(s, "Day"));
-        Assert.Equal(new DateOnly(2024, 5, 7), Get(s, "EndDay"));
-        Assert.Equal(Start, Get(s, "Start"));
-        Assert.Null(Get(s, "End"));
+        await Assert.That(Get(s, "Day")).IsEqualTo(Day);
+        await Assert.That(Get(s, "EndDay")).IsEqualTo(new DateOnly(2024, 5, 7));
+        await Assert.That(Get(s, "Start")).IsEqualTo(Start);
+        await Assert.That(Get(s, "End")).IsNull();
     }
 
     const string OtherTypesClassSource = """
@@ -209,33 +218,33 @@ public class MapFromDataRecordRuntimeTests
     ];
 
     // each column holds the type that maps most directly to the property
-    [Theory]
-    [MemberData(nameof(Kinds))]
-    public void MapsOtherTypes_FromMatchingColumns(string kind)
+    [Test]
+    [MethodDataSource(nameof(Kinds))]
+    public async Task MapsOtherTypes_FromMatchingColumns(string kind)
     {
         var map = GeneratedMapper.Create(OtherTypesSourceFor(kind), "My.Namespace.ItemMapper", "ToItem");
 
         using var reader = CreateReader(OtherTypesColumns)
             .With(TimeSpan.FromMinutes(90), DBNull.Value, Created, DBNull.Value, new byte[] { 1, 2, 3 }, DBNull.Value, 2, DBNull.Value, (byte)200);
 
-        Assert.True(reader.Read());
+        await Assert.That(reader.Read()).IsTrue();
         var item = map(reader);
-        Assert.Equal(TimeSpan.FromMinutes(90), Get(item, "Duration"));
-        Assert.Null(Get(item, "Pause"));
-        Assert.Equal(Created, Get(item, "CreatedAt"));
-        Assert.Null(Get(item, "DeletedAt"));
-        Assert.Equal(new byte[] { 1, 2, 3 }, Get(item, "Photo"));
-        Assert.Null(Get(item, "Thumbnail"));
-        Assert.Equal("Inactive", Get(item, "Status")!.ToString());
-        Assert.Null(Get(item, "PreviousStatus"));
-        Assert.Equal("High", Get(item, "Level")!.ToString());
+        await Assert.That(Get(item, "Duration")).IsEqualTo(TimeSpan.FromMinutes(90));
+        await Assert.That(Get(item, "Pause")).IsNull();
+        await Assert.That(Get(item, "CreatedAt")).IsEqualTo(Created);
+        await Assert.That(Get(item, "DeletedAt")).IsNull();
+        await Assert.That((byte[])Get(item, "Photo")!).IsEquivalentTo(new byte[] { 1, 2, 3 }, CollectionOrdering.Matching);
+        await Assert.That(Get(item, "Thumbnail")).IsNull();
+        await Assert.That(Get(item, "Status")!.ToString()).IsEqualTo("Inactive");
+        await Assert.That(Get(item, "PreviousStatus")).IsNull();
+        await Assert.That(Get(item, "Level")!.ToString()).IsEqualTo("High");
     }
 
     // the other representations that providers use: TimeOnly for 'time' (Npgsql 10), DateTime for
     // timestamps (e.g. Npgsql timestamptz, UTC), Int64 integers (Sqlite) and enums stored as strings
-    [Theory]
-    [MemberData(nameof(Kinds))]
-    public void MapsOtherTypes_FromAlternativeColumnTypes(string kind)
+    [Test]
+    [MethodDataSource(nameof(Kinds))]
+    public async Task MapsOtherTypes_FromAlternativeColumnTypes(string kind)
     {
         var map = GeneratedMapper.Create(OtherTypesSourceFor(kind), "My.Namespace.ItemMapper", "ToItem");
 
@@ -245,16 +254,16 @@ public class MapFromDataRecordRuntimeTests
             .With(new TimeOnly(1, 30), new TimeOnly(0, 15), new DateTime(2024, 5, 6, 5, 8, 9, DateTimeKind.Utc), new DateTime(2024, 5, 7, 0, 0, 0, DateTimeKind.Utc),
                 new byte[] { 1 }, new byte[] { 2 }, "inactive", 1L, 1L);
 
-        Assert.True(reader.Read());
+        await Assert.That(reader.Read()).IsTrue();
         var item = map(reader);
-        Assert.Equal(TimeSpan.FromMinutes(90), Get(item, "Duration"));
-        Assert.Equal(TimeSpan.FromMinutes(15), Get(item, "Pause"));
-        Assert.Equal(Created, Get(item, "CreatedAt")); // same instant
-        Assert.Equal(new DateTimeOffset(2024, 5, 7, 0, 0, 0, TimeSpan.Zero), Get(item, "DeletedAt"));
-        Assert.Equal(new byte[] { 2 }, Get(item, "Thumbnail"));
-        Assert.Equal("Inactive", Get(item, "Status")!.ToString());
-        Assert.Equal("Active", Get(item, "PreviousStatus")!.ToString());
-        Assert.Equal("Low", Get(item, "Level")!.ToString());
+        await Assert.That(Get(item, "Duration")).IsEqualTo(TimeSpan.FromMinutes(90));
+        await Assert.That(Get(item, "Pause")).IsEqualTo(TimeSpan.FromMinutes(15));
+        await Assert.That(Get(item, "CreatedAt")).IsEqualTo(Created); // same instant
+        await Assert.That(Get(item, "DeletedAt")).IsEqualTo(new DateTimeOffset(2024, 5, 7, 0, 0, 0, TimeSpan.Zero));
+        await Assert.That((byte[])Get(item, "Thumbnail")!).IsEquivalentTo(new byte[] { 2 }, CollectionOrdering.Matching);
+        await Assert.That(Get(item, "Status")!.ToString()).IsEqualTo("Inactive");
+        await Assert.That(Get(item, "PreviousStatus")!.ToString()).IsEqualTo("Active");
+        await Assert.That(Get(item, "Level")!.ToString()).IsEqualTo("Low");
     }
 
     static object? Get(object o, string property) => o.GetType().GetProperty(property)!.GetValue(o);
@@ -304,11 +313,13 @@ public class MapFromDataRecordRuntimeTests
 
             GeneratorDriver driver = CSharpGeneratorDriver.Create([new MappingGenerator().AsSourceGenerator()], parseOptions: parseOptions);
             driver.RunGeneratorsAndUpdateCompilation(compilation, out var outputCompilation, out var generatorDiagnostics);
-            Assert.Empty(generatorDiagnostics.Where(d => d.Severity == DiagnosticSeverity.Error));
+            if (generatorDiagnostics.Any(d => d.Severity == DiagnosticSeverity.Error))
+                Assert.Fail(string.Join(Environment.NewLine, generatorDiagnostics));
 
             using var stream = new MemoryStream();
             var emitResult = outputCompilation.Emit(stream);
-            Assert.True(emitResult.Success, string.Join(Environment.NewLine, emitResult.Diagnostics.Where(d => d.Severity == DiagnosticSeverity.Error)));
+            if (!emitResult.Success)
+                Assert.Fail(string.Join(Environment.NewLine, emitResult.Diagnostics.Where(d => d.Severity == DiagnosticSeverity.Error)));
 
             stream.Position = 0;
             var context = new AssemblyLoadContext(compilation.AssemblyName, isCollectible: true);

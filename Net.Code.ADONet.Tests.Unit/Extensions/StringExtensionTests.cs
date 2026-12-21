@@ -1,101 +1,100 @@
-using Xunit;
 
 namespace Net.Code.ADONet.Tests.Unit.Extensions
 {
     public class StringExtensionTests
     {
-        [Fact]
-        public void ToUpperRemoveSpecialChars_NullInput_ReturnsNull()
+        [Test]
+        public async Task ToUpperRemoveSpecialChars_NullInput_ReturnsNull()
         {
             // The extensions are declared on string, and accept null.
             string s = null!;
-            Assert.Null(s.ToUpperRemoveSpecialChars());
+            await Assert.That(s.ToUpperRemoveSpecialChars()).IsNull();
         }
-        [Fact]
-        public void ToUpperRemoveSpecialChars_EmptyInput_ReturnsNull()
+        [Test]
+        public async Task ToUpperRemoveSpecialChars_EmptyInput_ReturnsNull()
         {
             string s = string.Empty;
-            Assert.Equal(string.Empty, s.ToUpperRemoveSpecialChars());
+            await Assert.That(s.ToUpperRemoveSpecialChars()).IsEqualTo(string.Empty);
         }
-        [Fact]
-        public void ToUpperRemoveSpecialChars_SingleWord_ReturnsWordToUpper()
+        [Test]
+        public async Task ToUpperRemoveSpecialChars_SingleWord_ReturnsWordToUpper()
         {
             const string s = "abc";
-            Assert.Equal("ABC", s.ToUpperRemoveSpecialChars());
+            await Assert.That(s.ToUpperRemoveSpecialChars()).IsEqualTo("ABC");
         }
 
-        [Fact]
-        public void ToUpperRemoveSpecialChars_RemovesNonLetterOrDigits()
+        [Test]
+        public async Task ToUpperRemoveSpecialChars_RemovesNonLetterOrDigits()
         {
             const string s = "aBc!@#DeF_012[]";
-            Assert.Equal("ABCDEF012", s.ToUpperRemoveSpecialChars());
+            await Assert.That(s.ToUpperRemoveSpecialChars()).IsEqualTo("ABCDEF012");
         }
-        [Fact]
-        public void ToPascalCase_NullInput_ReturnsEmpty()
+        [Test]
+        public async Task ToPascalCase_NullInput_ReturnsEmpty()
         {
             // The extensions are declared on string, and accept null.
             string s = null!;
-            Assert.Empty(s.ToPascalCase());
+            await Assert.That(s.ToPascalCase()).IsEmpty();
         }
-        [Fact]
-        public void ToPascalCase_EmptyInput_ReturnsNull()
+        [Test]
+        public async Task ToPascalCase_EmptyInput_ReturnsNull()
         {
             string s = string.Empty;
-            Assert.Equal(string.Empty, s.ToPascalCase());
+            await Assert.That(s.ToPascalCase()).IsEqualTo(string.Empty);
         }
-        [Fact]
-        public void ToPascalCase_SingleWord_ReturnsWordToUpper()
+        [Test]
+        public async Task ToPascalCase_SingleWord_ReturnsWordToUpper()
         {
             const string s = "WORD";
-            Assert.Equal("Word", s.ToPascalCase());
+            await Assert.That(s.ToPascalCase()).IsEqualTo("Word");
         }
-        [Fact]
-        public void ToPascalCase_SingleLowerWord_ReturnsWordToUpper()
+        [Test]
+        public async Task ToPascalCase_SingleLowerWord_ReturnsWordToUpper()
         {
             const string s = "word";
-            Assert.Equal("Word", s.ToPascalCase());
+            await Assert.That(s.ToPascalCase()).IsEqualTo("Word");
         }
 
-        [Fact]
-        public void ToPascalCase_RemovesNonLetterOrDigits()
+        [Test]
+        public async Task ToPascalCase_RemovesNonLetterOrDigits()
         {
             const string s = "SOME_WORD";
-            Assert.Equal("SomeWord", s.ToPascalCase());
+            await Assert.That(s.ToPascalCase()).IsEqualTo("SomeWord");
         }
-        [Fact]
-        public void ToPascalCase_LowerCase_RemovesNonLetterOrDigits()
+        [Test]
+        public async Task ToPascalCase_LowerCase_RemovesNonLetterOrDigits()
         {
             const string s = "some_word";
-            Assert.Equal("SomeWord", s.ToPascalCase());
+            await Assert.That(s.ToPascalCase()).IsEqualTo("SomeWord");
         }
 
-        [Fact]
-        public void PascalCaseToSentence()
+        [Test]
+        public async Task PascalCaseToSentence()
         {
             const string pascalCase = "SomeSentenceBlah";
-            Assert.Equal("Some Sentence Blah", pascalCase.PascalCaseToSentence());
+            await Assert.That(pascalCase.PascalCaseToSentence()).IsEqualTo("Some Sentence Blah");
         }
-        [Fact]
-        public void PascalCaseToUpperWithUnderscores()
+        [Test]
+        public async Task PascalCaseToUpperWithUnderscores()
         {
             const string pascalCase = "SomeSentenceBlah";
-            Assert.Equal("SOME_SENTENCE_BLAH", pascalCase.ToUpperWithUnderscores());
+            await Assert.That(pascalCase.ToUpperWithUnderscores()).IsEqualTo("SOME_SENTENCE_BLAH");
         }
-        [Theory]
-        [InlineData("OrderID", "ORDER_ID")]
-        [InlineData("XMLParser", "XML_PARSER")]
-        [InlineData("Address2Line", "ADDRESS2_LINE")]
-        [InlineData("Id", "ID")]
-        [InlineData("ID", "ID")]
-        [InlineData("A", "A")]
-        [InlineData("", "")]
-        public void ToUpperWithUnderscores_KeepsRunsOfCapitalsTogether(string name, string expected)
-            => Assert.Equal(expected, name.ToUpperWithUnderscores());
-        [Fact]
-        public void PascalCaseToLowerWithUnderscores()
+        [Test]
+        [Arguments("OrderID", "ORDER_ID")]
+        [Arguments("XMLParser", "XML_PARSER")]
+        [Arguments("Address2Line", "ADDRESS2_LINE")]
+        [Arguments("Id", "ID")]
+        [Arguments("ID", "ID")]
+        [Arguments("A", "A")]
+        [Arguments("", "")]
+        public async Task ToUpperWithUnderscores_KeepsRunsOfCapitalsTogether(string name, string expected)
+            => await Assert.That(name.ToUpperWithUnderscores()).IsEqualTo(expected);
+        [Test]
+        public async Task PascalCaseToLowerWithUnderscores()
         {
             const string pascalCase = "SomeSentenceBlah";
-            Assert.Equal("some_sentence_blah", pascalCase.ToLowerWithUnderscores());
+            await Assert.That(pascalCase.ToLowerWithUnderscores()).IsEqualTo("some_sentence_blah");
         }
     }
 

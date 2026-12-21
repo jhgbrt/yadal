@@ -8,8 +8,6 @@ using Microsoft.VisualBasic;
 using Net.Code.ADONet.Extensions.SqlClient;
 using Net.Code.ADONet.Tests.Integration.Data;
 using Net.Code.ADONet.Tests.Integration.Databases;
-using Xunit;
-using Xunit.Abstractions;
 
 namespace Net.Code.ADONet.Tests.Integration.TestSupport
 {
@@ -188,7 +186,7 @@ namespace Net.Code.ADONet.Tests.Integration.TestSupport
 
         public (IReadOnlyCollection<Person>, IReadOnlyCollection<Address>) AsMultiResultSet()
         {
-            Skip.IfNot(_target.SupportsMultipleResultSets, $"{_target.GetType().Name} does not support multiple result sets");
+            Skip.Unless(_target.SupportsMultipleResultSets, $"{_target.GetType().Name} does not support multiple result sets");
             var result = _target
                 .CreateMultiResultSetCommand(_db, _personQuery.SelectAll, _addressQuery.SelectAll)
                 .AsMultiResultSet(MapPerson, MapAddress);
@@ -197,7 +195,7 @@ namespace Net.Code.ADONet.Tests.Integration.TestSupport
 
         public Task<(IReadOnlyCollection<Person>, IReadOnlyCollection<Address>)> AsMultiResultSetAsync()
         {
-            Skip.IfNot(_target.SupportsMultipleResultSets, $"{_target.GetType().Name} does not support multiple result sets");
+            Skip.Unless(_target.SupportsMultipleResultSets, $"{_target.GetType().Name} does not support multiple result sets");
             return _target
                 .CreateMultiResultSetCommand(_db, _personQuery.SelectAll, _addressQuery.SelectAll)
                 .AsMultiResultSetAsync(MapPerson, MapAddress);
@@ -205,7 +203,7 @@ namespace Net.Code.ADONet.Tests.Integration.TestSupport
 
         public (IReadOnlyCollection<Product>, IReadOnlyCollection<Product>) ProductsAsMultiResultSet()
         {
-            Skip.IfNot(_target.SupportsMultipleResultSets, $"{_target.GetType().Name} does not support multiple result sets");
+            Skip.Unless(_target.SupportsMultipleResultSets, $"{_target.GetType().Name} does not support multiple result sets");
             return _target
                 .CreateMultiResultSetCommand(_db, _productQuery.SelectAll, _productQuery.SelectAll)
                 .AsMultiResultSet<Product, Product>();
@@ -213,7 +211,7 @@ namespace Net.Code.ADONet.Tests.Integration.TestSupport
 
         public Task<(IReadOnlyCollection<Product>, IReadOnlyCollection<Product>)> ProductsAsMultiResultSetAsync()
         {
-            Skip.IfNot(_target.SupportsMultipleResultSets, $"{_target.GetType().Name} does not support multiple result sets");
+            Skip.Unless(_target.SupportsMultipleResultSets, $"{_target.GetType().Name} does not support multiple result sets");
             return _target
                 .CreateMultiResultSetCommand(_db, _productQuery.SelectAll, _productQuery.SelectAll)
                 .AsMultiResultSetAsync<Product, Product>();

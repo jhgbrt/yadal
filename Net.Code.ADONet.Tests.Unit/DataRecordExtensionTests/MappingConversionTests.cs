@@ -4,7 +4,6 @@ using System.Collections.Generic;
 using System.Data;
 using System.Data.Common;
 using System.Linq;
-using Xunit;
 
 namespace Net.Code.ADONet.Tests.Unit.DataRecordExtensionTests
 {
@@ -52,8 +51,8 @@ namespace Net.Code.ADONet.Tests.Unit.DataRecordExtensionTests
             return result.ToArray();
         }
 
-        [Fact]
-        public void Record_WithInt64Columns_IsMapped()
+        [Test]
+        public async Task Record_WithInt64Columns_IsMapped()
         {
             var table = CreateTable(("Id", typeof(long)), ("Count", typeof(long)), ("Name", typeof(string)));
             table.Rows.Add(1L, 5L, "first");
@@ -61,22 +60,22 @@ namespace Net.Code.ADONet.Tests.Unit.DataRecordExtensionTests
 
             var result = MapAll<IntRecord>(table);
 
-            Assert.Equal(new[] { new IntRecord(1, 5, "first"), new IntRecord(2, null, null) }, result);
+            await Assert.That(result).IsEquivalentTo(new[] { new IntRecord(1, 5, "first"), new IntRecord(2, null, null) }, CollectionOrdering.Matching);
         }
 
-        [Fact]
-        public void Record_WithColumnsInDifferentOrder_IsMapped()
+        [Test]
+        public async Task Record_WithColumnsInDifferentOrder_IsMapped()
         {
             var table = CreateTable(("Name", typeof(string)), ("Count", typeof(long)), ("Id", typeof(long)));
             table.Rows.Add("x", 3L, 7L);
 
             var result = MapAll<IntRecord>(table);
 
-            Assert.Equal(new IntRecord(7, 3, "x"), result.Single());
+            await Assert.That(result.Single()).IsEqualTo(new IntRecord(7, 3, "x"));
         }
 
-        [Fact]
-        public void Record_WithEnumFromInt64_IsMapped()
+        [Test]
+        public async Task Record_WithEnumFromInt64_IsMapped()
         {
             var table = CreateTable(("Id", typeof(long)), ("Kind", typeof(long)), ("NullableKind", typeof(long)));
             table.Rows.Add(1L, 2L, 1L);
@@ -84,22 +83,22 @@ namespace Net.Code.ADONet.Tests.Unit.DataRecordExtensionTests
 
             var result = MapAll<EnumRecord>(table);
 
-            Assert.Equal(new[] { new EnumRecord(1, Kind.B, Kind.A), new EnumRecord(2, Kind.A, null) }, result);
+            await Assert.That(result).IsEquivalentTo(new[] { new EnumRecord(1, Kind.B, Kind.A), new EnumRecord(2, Kind.A, null) }, CollectionOrdering.Matching);
         }
 
-        [Fact]
-        public void Record_WithEnumFromString_IsMapped()
+        [Test]
+        public async Task Record_WithEnumFromString_IsMapped()
         {
             var table = CreateTable(("Id", typeof(int)), ("Kind", typeof(string)), ("NullableKind", typeof(string)));
             table.Rows.Add(1, "b", "A");
 
             var result = MapAll<EnumRecord>(table);
 
-            Assert.Equal(new EnumRecord(1, Kind.B, Kind.A), result.Single());
+            await Assert.That(result.Single()).IsEqualTo(new EnumRecord(1, Kind.B, Kind.A));
         }
 
-        [Fact]
-        public void Class_WithEnumFromInt64_IsMapped()
+        [Test]
+        public async Task Class_WithEnumFromInt64_IsMapped()
         {
             var table = CreateTable(("Id", typeof(long)), ("Kind", typeof(long)), ("NullableKind", typeof(long)));
             table.Rows.Add(1L, 2L, 1L);
@@ -107,26 +106,26 @@ namespace Net.Code.ADONet.Tests.Unit.DataRecordExtensionTests
 
             var result = MapAll<EnumEntity>(table);
 
-            Assert.Equal(Kind.B, result[0].Kind);
-            Assert.Equal(Kind.A, result[0].NullableKind);
-            Assert.Equal(Kind.A, result[1].Kind);
-            Assert.Null(result[1].NullableKind);
+            await Assert.That(result[0].Kind).IsEqualTo(Kind.B);
+            await Assert.That(result[0].NullableKind).IsEqualTo(Kind.A);
+            await Assert.That(result[1].Kind).IsEqualTo(Kind.A);
+            await Assert.That(result[1].NullableKind).IsNull();
         }
 
-        [Fact]
-        public void Class_WithEnumFromInt32_IsMapped()
+        [Test]
+        public async Task Class_WithEnumFromInt32_IsMapped()
         {
             var table = CreateTable(("Id", typeof(int)), ("Kind", typeof(int)), ("NullableKind", typeof(int)));
             table.Rows.Add(1, 2, 2);
 
             var result = MapAll<EnumEntity>(table).Single();
 
-            Assert.Equal(Kind.B, result.Kind);
-            Assert.Equal(Kind.B, result.NullableKind);
+            await Assert.That(result.Kind).IsEqualTo(Kind.B);
+            await Assert.That(result.NullableKind).IsEqualTo(Kind.B);
         }
 
-        [Fact]
-        public void Class_WithEnumFromString_IsMapped()
+        [Test]
+        public async Task Class_WithEnumFromString_IsMapped()
         {
             var table = CreateTable(("Id", typeof(int)), ("Kind", typeof(string)), ("NullableKind", typeof(string)));
             table.Rows.Add(1, "B", "a");
@@ -134,14 +133,14 @@ namespace Net.Code.ADONet.Tests.Unit.DataRecordExtensionTests
 
             var result = MapAll<EnumEntity>(table);
 
-            Assert.Equal(Kind.B, result[0].Kind);
-            Assert.Equal(Kind.A, result[0].NullableKind);
-            Assert.Equal(Kind.A, result[1].Kind);
-            Assert.Null(result[1].NullableKind);
+            await Assert.That(result[0].Kind).IsEqualTo(Kind.B);
+            await Assert.That(result[0].NullableKind).IsEqualTo(Kind.A);
+            await Assert.That(result[1].Kind).IsEqualTo(Kind.A);
+            await Assert.That(result[1].NullableKind).IsNull();
         }
 
-        [Fact]
-        public void Record_WithObjectParameter_AcceptsNonConvertibleValue()
+        [Test]
+        public async Task Record_WithObjectParameter_AcceptsNonConvertibleValue()
         {
             var id = Guid.NewGuid();
             var table = CreateTable(("Id", typeof(int)), ("Value", typeof(Guid)));
@@ -149,51 +148,51 @@ namespace Net.Code.ADONet.Tests.Unit.DataRecordExtensionTests
 
             var result = MapAll<ObjectRecord>(table).Single();
 
-            Assert.Equal(1, result.Id);
-            Assert.Equal(id, result.Value);
+            await Assert.That(result.Id).IsEqualTo(1);
+            await Assert.That(result.Value).IsEqualTo(id);
         }
 
-        [Fact]
-        public void Record_WithObjectParameter_KeepsOriginalValueType()
+        [Test]
+        public async Task Record_WithObjectParameter_KeepsOriginalValueType()
         {
             var table = CreateTable(("Id", typeof(int)), ("Value", typeof(long)));
             table.Rows.Add(1, 42L);
 
             var result = MapAll<ObjectRecord>(table).Single();
 
-            Assert.IsType<long>(result.Value);
-            Assert.Equal(42L, result.Value);
+            await Assert.That(result.Value).IsTypeOf<long>();
+            await Assert.That(result.Value).IsEqualTo(42L);
         }
 
-        [Fact]
-        public void Record_WithInterfaceParameter_AcceptsAssignableValue()
+        [Test]
+        public async Task Record_WithInterfaceParameter_AcceptsAssignableValue()
         {
             var table = CreateTable(("Id", typeof(int)), ("Data", typeof(byte[])));
             table.Rows.Add(1, new byte[] { 1, 2, 3 });
 
             var result = MapAll<BytesRecord>(table).Single();
 
-            Assert.Equal(new byte[] { 1, 2, 3 }, result.Data);
+            await Assert.That(result.Data).IsEquivalentTo(new byte[] { 1, 2, 3 }, CollectionOrdering.Matching);
         }
 
-        [Fact]
-        public void Record_WithDbNullForNonNullableValueTypeParameter_Throws_LikeAPropertySetter()
+        [Test]
+        public async Task Record_WithDbNullForNonNullableValueTypeParameter_Throws_LikeAPropertySetter()
         {
             // until 7.1, the constructor path silently passed default(T); the setter path threw
             var table = CreateTable(("Id", typeof(int)), ("Count", typeof(long)), ("Kind", typeof(long)), ("Key", typeof(Guid)), ("Name", typeof(string)));
             table.Rows.Add(1, DBNull.Value, 0L, Guid.Empty, "x");
 
-            var e = Assert.Throws<NullReferenceException>(() => MapAll<NonNullableRecord>(table).Single());
-            Assert.Contains("'Count'", e.Message);
+            var e = (await Assert.That(() => MapAll<NonNullableRecord>(table).Single()).ThrowsExactly<NullReferenceException>())!;
+            await Assert.That(e.Message).Contains("'Count'");
         }
 
-        [Fact]
-        public void Record_WithDbNullForReferenceTypeParameter_MapsToNull()
+        [Test]
+        public async Task Record_WithDbNullForReferenceTypeParameter_MapsToNull()
         {
             var table = CreateTable(("Id", typeof(int)), ("Count", typeof(long)), ("Kind", typeof(long)), ("Key", typeof(Guid)), ("Name", typeof(string)));
             table.Rows.Add(1, 0L, 0L, Guid.Empty, DBNull.Value);
 
-            Assert.Null(MapAll<NonNullableRecord>(table).Single().Name);
+            await Assert.That(MapAll<NonNullableRecord>(table).Single().Name).IsNull();
         }
 
         private class TableCommand : FakeCommand
@@ -203,66 +202,66 @@ namespace Net.Code.ADONet.Tests.Unit.DataRecordExtensionTests
             protected override DbDataReader ExecuteDbDataReader(CommandBehavior behavior) => _table.CreateDataReader();
         }
 
-        [Fact]
-        public void AsEnumerable_RecordWithInt64AndEnum_IsMapped()
+        [Test]
+        public async Task AsEnumerable_RecordWithInt64AndEnum_IsMapped()
         {
             var table = CreateTable(("Id", typeof(long)), ("Kind", typeof(long)), ("NullableKind", typeof(long)));
             table.Rows.Add(1L, 2L, DBNull.Value);
 
             var result = new CommandBuilder(new TableCommand(table), DbConfig.Default).AsEnumerableByReflection<EnumRecord>().ToList();
 
-            Assert.Equal(new EnumRecord(1, Kind.B, null), result.Single());
+            await Assert.That(result.Single()).IsEqualTo(new EnumRecord(1, Kind.B, null));
         }
 
-        [Fact]
-        public void AsEnumerable_ClassWithEnum_IsMapped()
+        [Test]
+        public async Task AsEnumerable_ClassWithEnum_IsMapped()
         {
             var table = CreateTable(("Id", typeof(long)), ("Kind", typeof(long)), ("NullableKind", typeof(string)));
             table.Rows.Add(1L, 1L, "b");
 
             var result = new CommandBuilder(new TableCommand(table), DbConfig.Default).AsEnumerableByReflection<EnumEntity>().Single();
 
-            Assert.Equal(Kind.A, result.Kind);
-            Assert.Equal(Kind.B, result.NullableKind);
+            await Assert.That(result.Kind).IsEqualTo(Kind.A);
+            await Assert.That(result.NullableKind).IsEqualTo(Kind.B);
         }
     }
 
     public class ConvertToEnumTests
     {
-        [Fact]
-        public void FromInt64_ReturnsEnum() => Assert.Equal(Kind.A, ConvertTo<Kind>.From(1L));
+        [Test]
+        public async Task FromInt64_ReturnsEnum() => await Assert.That(ConvertTo<Kind>.From(1L)).IsEqualTo(Kind.A);
 
-        [Fact]
-        public void FromInt32_ReturnsEnum() => Assert.Equal(Kind.B, ConvertTo<Kind>.From(2));
+        [Test]
+        public async Task FromInt32_ReturnsEnum() => await Assert.That(ConvertTo<Kind>.From(2)).IsEqualTo(Kind.B);
 
-        [Fact]
-        public void FromByte_ReturnsEnum() => Assert.Equal(Kind.B, ConvertTo<Kind>.From((byte)2));
+        [Test]
+        public async Task FromByte_ReturnsEnum() => await Assert.That(ConvertTo<Kind>.From((byte)2)).IsEqualTo(Kind.B);
 
-        [Fact]
-        public void FromDecimal_ReturnsEnum() => Assert.Equal(Kind.B, ConvertTo<Kind>.From(2m));
+        [Test]
+        public async Task FromDecimal_ReturnsEnum() => await Assert.That(ConvertTo<Kind>.From(2m)).IsEqualTo(Kind.B);
 
-        [Fact]
-        public void FromString_CaseInsensitive_ReturnsEnum() => Assert.Equal(Kind.B, ConvertTo<Kind>.From("b"));
+        [Test]
+        public async Task FromString_CaseInsensitive_ReturnsEnum() => await Assert.That(ConvertTo<Kind>.From("b")).IsEqualTo(Kind.B);
 
-        [Fact]
-        public void FromEnum_ReturnsEnum() => Assert.Equal(Kind.B, ConvertTo<Kind>.From(Kind.B));
+        [Test]
+        public async Task FromEnum_ReturnsEnum() => await Assert.That(ConvertTo<Kind>.From(Kind.B)).IsEqualTo(Kind.B);
 
-        [Fact]
-        public void Nullable_FromDbNull_ReturnsNull() => Assert.Null(ConvertTo<Kind?>.From(DBNull.Value));
+        [Test]
+        public async Task Nullable_FromDbNull_ReturnsNull() => await Assert.That(ConvertTo<Kind?>.From(DBNull.Value)).IsNull();
 
-        [Fact]
-        public void Nullable_FromNull_ReturnsNull() => Assert.Null(ConvertTo<Kind?>.From(null));
+        [Test]
+        public async Task Nullable_FromNull_ReturnsNull() => await Assert.That(ConvertTo<Kind?>.From(null)).IsNull();
 
-        [Fact]
-        public void Nullable_FromInt64_ReturnsEnum() => Assert.Equal(Kind.A, ConvertTo<Kind?>.From(1L));
+        [Test]
+        public async Task Nullable_FromInt64_ReturnsEnum() => await Assert.That(ConvertTo<Kind?>.From(1L)).IsEqualTo(Kind.A);
 
-        [Fact]
-        public void Nullable_FromString_ReturnsEnum() => Assert.Equal(Kind.B, ConvertTo<Kind?>.From("B"));
+        [Test]
+        public async Task Nullable_FromString_ReturnsEnum() => await Assert.That(ConvertTo<Kind?>.From("B")).IsEqualTo(Kind.B);
 
-        [Fact]
-        public void FromDbNull_Throws() => Assert.Throws<NullReferenceException>(() => ConvertTo<Kind>.From(DBNull.Value));
+        [Test]
+        public async Task FromDbNull_Throws() => await Assert.That(() => ConvertTo<Kind>.From(DBNull.Value)).ThrowsExactly<NullReferenceException>();
 
-        [Fact]
-        public void FromUnknownString_Throws() => Assert.Throws<ArgumentException>(() => ConvertTo<Kind>.From("nope"));
+        [Test]
+        public async Task FromUnknownString_Throws() => await Assert.That(() => ConvertTo<Kind>.From("nope")).ThrowsExactly<ArgumentException>();
     }
 }

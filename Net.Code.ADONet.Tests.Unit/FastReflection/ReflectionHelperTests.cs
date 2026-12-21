@@ -1,6 +1,5 @@
 using System;
 using System.Collections.Generic;
-using Xunit;
 
 namespace Net.Code.ADONet.Tests.Unit.FastReflection
 {
@@ -29,40 +28,40 @@ namespace Net.Code.ADONet.Tests.Unit.FastReflection
         private readonly IReadOnlyDictionary<string, Func<MyTestEntity, object?>> getters
             = FastReflection<MyTestEntity>.Instance.GetGettersForType();
 
-        [Fact]
-        public void Getter_ForStringProperty_ReturnsCorrectValue()
+        [Test]
+        public async Task Getter_ForStringProperty_ReturnsCorrectValue()
         {
             var s = getters[nameof(MyTestEntity.SomeProperty)](_entity);
-            Assert.Equal("Hello World", s);
+            await Assert.That(s).IsEqualTo("Hello World");
         }
-        [Fact]
-        public void Getter_ForDbNullProperty_ReturnsNull()
+        [Test]
+        public async Task Getter_ForDbNullProperty_ReturnsNull()
         {
             var s = getters[nameof(MyTestEntity.DbNullValueProperty)](_entity);
-            Assert.Null(s);
+            await Assert.That(s).IsNull();
         }
-        [Fact]
-        public void Getter_ForNullableProperty_ReturnsValue()
+        [Test]
+        public async Task Getter_ForNullableProperty_ReturnsValue()
         {
             var s = getters[nameof(MyTestEntity.NullableIntProperty)](_entity);
-            Assert.Equal(_entity.NullableIntProperty, s);
+            await Assert.That(s).IsEqualTo(_entity.NullableIntProperty);
         }
-        [Fact]
-        public void Getter_ForIntProperty_ReturnsValue()
+        [Test]
+        public async Task Getter_ForIntProperty_ReturnsValue()
         {
             var s = getters[nameof(MyTestEntity.IntProperty)](_entity);
-            Assert.Equal(_entity.IntProperty, s);
+            await Assert.That(s).IsEqualTo(_entity.IntProperty);
         }
-        [Fact]
-        public void Getter_ForReadonlyProperty_ReturnsValue()
+        [Test]
+        public async Task Getter_ForReadonlyProperty_ReturnsValue()
         {
             var s = getters[nameof(MyTestEntity.ReadOnly)](_entity);
-            Assert.Equal(_entity.ReadOnly, s);
+            await Assert.That(s).IsEqualTo(_entity.ReadOnly);
         }
-        [Fact]
-        public void Getter_ForWriteOnlyProperty_DoesNotExist()
+        [Test]
+        public async Task Getter_ForWriteOnlyProperty_DoesNotExist()
         {
-            Assert.DoesNotContain(nameof(MyTestEntity.WriteOnly), getters);
+            await Assert.That(getters.Keys).DoesNotContain(nameof(MyTestEntity.WriteOnly));
         }
     }
 
@@ -72,45 +71,45 @@ namespace Net.Code.ADONet.Tests.Unit.FastReflection
 
         private readonly IReadOnlyDictionary<string, Action<MyTestEntity, object?>> setters = FastReflection<MyTestEntity>.Instance.GetSettersForType(MappingConvention.Default);
 
-        [Fact]
-        public void Setter_ForStringProperty_ReturnsCorrectValue()
+        [Test]
+        public async Task Setter_ForStringProperty_ReturnsCorrectValue()
         {
             var s = setters[nameof(MyTestEntity.SomeProperty)];
             s(_entity, "Hello World");
-            Assert.Equal("Hello World", _entity.SomeProperty);
+            await Assert.That(_entity.SomeProperty).IsEqualTo("Hello World");
         }
-        [Fact]
-        public void Setter_ForDbNullProperty_ReturnsNull()
+        [Test]
+        public async Task Setter_ForDbNullProperty_ReturnsNull()
         {
             setters[nameof(MyTestEntity.DbNullValueProperty)](_entity, new object());
-            Assert.NotNull(_entity.DbNullValueProperty);
+            await Assert.That(_entity.DbNullValueProperty).IsNotNull();
         }
-        [Fact]
-        public void Setter_ForNullableProperty_ReturnsValue()
+        [Test]
+        public async Task Setter_ForNullableProperty_ReturnsValue()
         {
             var s = setters[nameof(MyTestEntity.NullableIntProperty)];
             s(_entity, 1);
-            Assert.Equal(1, _entity.NullableIntProperty);
+            await Assert.That(_entity.NullableIntProperty).IsEqualTo(1);
             s(_entity, null);
-            Assert.Null(_entity.NullableIntProperty);
+            await Assert.That(_entity.NullableIntProperty).IsNull();
         }
-        [Fact]
-        public void Setter_ForIntProperty_ReturnsValue()
+        [Test]
+        public async Task Setter_ForIntProperty_ReturnsValue()
         {
             var s = setters[nameof(MyTestEntity.IntProperty)];
             s(_entity, 1);
-            Assert.Equal(1, _entity.IntProperty);
+            await Assert.That(_entity.IntProperty).IsEqualTo(1);
         }
-        [Fact]
+        [Test]
         public void Setter_ForWriteOnlyProperty_DoesNotThrow()
         {
             var s = setters[nameof(MyTestEntity.WriteOnly)];
             s(_entity, "asdf");
         }
-        [Fact]
-        public void Setter_ForReadOnlyProperty_DoesNotExist()
+        [Test]
+        public async Task Setter_ForReadOnlyProperty_DoesNotExist()
         {
-            Assert.DoesNotContain(nameof(MyTestEntity.ReadOnly), setters);
+            await Assert.That(setters.Keys).DoesNotContain(nameof(MyTestEntity.ReadOnly));
         }
     }
 }

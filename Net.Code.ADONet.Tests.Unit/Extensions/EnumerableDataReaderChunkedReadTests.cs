@@ -3,7 +3,6 @@ using System.Data.Common;
 using System.Linq;
 using System.Text;
 
-using Xunit;
 
 namespace Net.Code.ADONet.Tests.Unit.Extensions
 {
@@ -19,7 +18,7 @@ namespace Net.Code.ADONet.Tests.Unit.Extensions
         private static DbDataReader ReaderFor(Item item)
         {
             var reader = new[] { item }.AsDataReader();
-            Assert.True(reader.Read());
+            if (!reader.Read()) Assert.Fail("Expected a row.");
             return reader;
         }
 
@@ -37,23 +36,23 @@ namespace Net.Code.ADONet.Tests.Unit.Extensions
             return result.ToArray();
         }
 
-        [Theory]
-        [InlineData(10, 4)]
-        [InlineData(12, 4)]
-        [InlineData(3, 4)]
-        [InlineData(1, 1)]
-        public void GetBytes_ReadInChunks_ReassemblesFullArray(int size, int chunkSize)
+        [Test]
+        [Arguments(10, 4)]
+        [Arguments(12, 4)]
+        [Arguments(3, 4)]
+        [Arguments(1, 1)]
+        public async Task GetBytes_ReadInChunks_ReassemblesFullArray(int size, int chunkSize)
         {
             var data = Enumerable.Range(1, size).Select(i => (byte)i).ToArray();
             var reader = ReaderFor(new Item { Bytes = data });
 
             var result = ReadAllBytes(reader, reader.GetOrdinal("Bytes"), chunkSize);
 
-            Assert.Equal(data, result);
+            await Assert.That(result).IsEquivalentTo(data, CollectionOrdering.Matching);
         }
 
-        [Fact]
-        public void GetBytes_LastPartialChunk_ReturnsRemainingCount()
+        [Test]
+        public async Task GetBytes_LastPartialChunk_ReturnsRemainingCount()
         {
             var data = Enumerable.Range(1, 10).Select(i => (byte)i).ToArray();
             var reader = ReaderFor(new Item { Bytes = data });
@@ -61,45 +60,45 @@ namespace Net.Code.ADONet.Tests.Unit.Extensions
 
             var read = reader.GetBytes(reader.GetOrdinal("Bytes"), 8, buffer, 0, 4);
 
-            Assert.Equal(2, read);
-            Assert.Equal(new byte[] { 9, 10 }, buffer.Take(2).ToArray());
+            await Assert.That(read).IsEqualTo(2);
+            await Assert.That(buffer.Take(2).ToArray()).IsEquivalentTo(new byte[] { 9, 10 }, CollectionOrdering.Matching);
         }
 
-        [Theory]
-        [InlineData(10)]
-        [InlineData(11)]
-        [InlineData(100)]
-        public void GetBytes_DataOffsetAtOrPastEnd_ReturnsZero(long dataOffset)
+        [Test]
+        [Arguments(10)]
+        [Arguments(11)]
+        [Arguments(100)]
+        public async Task GetBytes_DataOffsetAtOrPastEnd_ReturnsZero(long dataOffset)
         {
             var reader = ReaderFor(new Item { Bytes = new byte[10] });
 
             var read = reader.GetBytes(reader.GetOrdinal("Bytes"), dataOffset, new byte[4], 0, 4);
 
-            Assert.Equal(0, read);
+            await Assert.That(read).IsEqualTo(0);
         }
 
-        [Fact]
-        public void GetBytes_NullBuffer_ReturnsTotalLength()
+        [Test]
+        public async Task GetBytes_NullBuffer_ReturnsTotalLength()
         {
             var reader = ReaderFor(new Item { Bytes = new byte[10] });
 
             var length = reader.GetBytes(reader.GetOrdinal("Bytes"), 0, null, 0, 0);
 
-            Assert.Equal(10, length);
+            await Assert.That(length).IsEqualTo(10);
         }
 
-        [Fact]
-        public void GetChars_NullBuffer_ReturnsTotalLength()
+        [Test]
+        public async Task GetChars_NullBuffer_ReturnsTotalLength()
         {
             var reader = ReaderFor(new Item { Text = "hello" });
 
             var length = reader.GetChars(reader.GetOrdinal("Text"), 0, null, 0, 0);
 
-            Assert.Equal(5, length);
+            await Assert.That(length).IsEqualTo(5);
         }
 
-        [Fact]
-        public void GetBytes_NonZeroBufferOffset_CopiesIntoBufferAtOffset()
+        [Test]
+        public async Task GetBytes_NonZeroBufferOffset_CopiesIntoBufferAtOffset()
         {
             var data = new byte[] { 1, 2, 3, 4, 5 };
             var reader = ReaderFor(new Item { Bytes = data });
@@ -108,24 +107,24 @@ namespace Net.Code.ADONet.Tests.Unit.Extensions
             var read = reader.GetBytes(reader.GetOrdinal("Bytes"), 1, buffer, 2, 10);
 
             // limited by available buffer space (6 - 2 = 4)
-            Assert.Equal(4, read);
-            Assert.Equal(new byte[] { 0, 0, 2, 3, 4, 5 }, buffer);
+            await Assert.That(read).IsEqualTo(4);
+            await Assert.That(buffer).IsEquivalentTo(new byte[] { 0, 0, 2, 3, 4, 5 }, CollectionOrdering.Matching);
         }
 
-        [Fact]
-        public void GetChars_StringProperty_ReadsCharsOfString()
+        [Test]
+        public async Task GetChars_StringProperty_ReadsCharsOfString()
         {
             var reader = ReaderFor(new Item { Text = "0123456789" });
             var buffer = new char[4];
 
             var read = reader.GetChars(reader.GetOrdinal("Text"), 8, buffer, 0, 4);
 
-            Assert.Equal(2, read);
-            Assert.Equal("89", new string(buffer, 0, 2));
+            await Assert.That(read).IsEqualTo(2);
+            await Assert.That(new string(buffer, 0, 2)).IsEqualTo("89");
         }
 
-        [Fact]
-        public void GetChars_StringProperty_ChunkedReadReassemblesString()
+        [Test]
+        public async Task GetChars_StringProperty_ChunkedReadReassemblesString()
         {
             var reader = ReaderFor(new Item { Text = "The quick brown fox" });
             var ordinal = reader.GetOrdinal("Text");
@@ -139,39 +138,39 @@ namespace Net.Code.ADONet.Tests.Unit.Extensions
                 offset += read;
             }
 
-            Assert.Equal("The quick brown fox", result.ToString());
+            await Assert.That(result.ToString()).IsEqualTo("The quick brown fox");
         }
 
-        [Fact]
-        public void GetChars_CharArrayProperty_ReadsChunk()
+        [Test]
+        public async Task GetChars_CharArrayProperty_ReadsChunk()
         {
             var reader = ReaderFor(new Item { Chars = "0123456789".ToCharArray() });
             var buffer = new char[4];
 
             var read = reader.GetChars(reader.GetOrdinal("Chars"), 7, buffer, 1, 3);
 
-            Assert.Equal(3, read);
-            Assert.Equal(new[] { '\0', '7', '8', '9' }, buffer);
+            await Assert.That(read).IsEqualTo(3);
+            await Assert.That(buffer).IsEquivalentTo(new[] { '\0', '7', '8', '9' }, CollectionOrdering.Matching);
         }
 
-        [Fact]
-        public void GetBytes_NullValue_ReturnsZero()
+        [Test]
+        public async Task GetBytes_NullValue_ReturnsZero()
         {
             var reader = ReaderFor(new Item { Bytes = null });
             var ordinal = reader.GetOrdinal("Bytes");
 
-            Assert.True(reader.IsDBNull(ordinal));
-            Assert.Equal(0, reader.GetBytes(ordinal, 0, new byte[4], 0, 4));
-            Assert.Equal(0, reader.GetBytes(ordinal, 0, null, 0, 0));
+            await Assert.That(reader.IsDBNull(ordinal)).IsTrue();
+            await Assert.That(reader.GetBytes(ordinal, 0, new byte[4], 0, 4)).IsEqualTo(0);
+            await Assert.That(reader.GetBytes(ordinal, 0, null, 0, 0)).IsEqualTo(0);
         }
 
-        [Fact]
-        public void GetChars_NullValue_ReturnsZero()
+        [Test]
+        public async Task GetChars_NullValue_ReturnsZero()
         {
             var reader = ReaderFor(new Item { Text = null, Chars = null });
 
-            Assert.Equal(0, reader.GetChars(reader.GetOrdinal("Text"), 0, new char[4], 0, 4));
-            Assert.Equal(0, reader.GetChars(reader.GetOrdinal("Chars"), 0, new char[4], 0, 4));
+            await Assert.That(reader.GetChars(reader.GetOrdinal("Text"), 0, new char[4], 0, 4)).IsEqualTo(0);
+            await Assert.That(reader.GetChars(reader.GetOrdinal("Chars"), 0, new char[4], 0, 4)).IsEqualTo(0);
         }
     }
 }

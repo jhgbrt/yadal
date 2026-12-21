@@ -1,40 +1,43 @@
 using System;
 using System.Diagnostics;
+using System.IO;
+using System.Threading.Tasks;
 
 using Microsoft.Extensions.Logging.Abstractions;
 
 using Net.Code.ADONet.Tests.Integration.Data;
 using Net.Code.ADONet.Tests.Integration.Databases;
 using Net.Code.ADONet.Tests.Integration.TestSupport;
-using Xunit;
-using Xunit.Abstractions;
 
 namespace IntegrationTests.Performance
 {
 
-    [Collection("Database collection")]
-    public abstract class PerformanceTest<T> : IDisposable where T : IDatabaseImpl, new()
+    [NotInParallel(DatabaseFixture.NotInParallelKey)]
+    public abstract class PerformanceTest<T>(DatabaseFixture<T> target) : IDisposable where T : IDatabaseImpl, new()
     {
-        private ITestOutputHelper _output;
-        protected PerformanceTest(ITestOutputHelper output, DatabaseFixture<T> target)
+        private readonly TextWriter _output = Console.Out;
+
+        [Before(Test)]
+        public void Initialize()
         {
-            Skip.IfNot(target.IsAvailable, target.ConnectionFailureException?.Message);
-            _output = output;
+            target.EnsureCreated();
+            Skip.Unless(target.IsAvailable, target.ConnectionFailureException?.Message ?? "");
             _testHelper = new DbTestHelper<T>(target.Target, target.CreateDb(NullLogger.Instance));
             _testHelper.Initialize();
             _testHelper.BulkInsert(FakeData.People.List(1000));
         }
 
-        private readonly DbTestHelper<T> _testHelper;
+        private DbTestHelper<T> _testHelper = null!;
 
         public void Dispose()
         {
             _output.WriteLine($"{GetType()} - cleanup");
-            _testHelper.Cleanup();
+            // null when the test was skipped before the setup
+            _testHelper?.Cleanup();
         }
 
-        [SkippableFact]
-        public void WhenMappingWithCachedSetterMap_ThenMappingIsFaster()
+        [Test]
+        public async Task WhenMappingWithCachedSetterMap_ThenMappingIsFaster()
         {
             _testHelper.GetAllPeopleGeneric();
             _testHelper.GetAllPeopleGenericLegacy();
@@ -56,7 +59,7 @@ namespace IntegrationTests.Performance
             _output.WriteLine(evenfaster.ToString());
 
             //Assert.True(slow > fast, $"Mapping using cached setters is slower! (old method: {slow}, new method: {fast})");
-            Assert.True(fast > evenfaster, $"Mapping using cached setters is faster than source generated datarecord mapper!");
+            await Assert.That(fast > evenfaster).IsTrue().Because($"Mapping using cached setters is faster than source generated datarecord mapper!");
         }
 
         private static TimeSpan Measure(Action action)
@@ -69,15 +72,13 @@ namespace IntegrationTests.Performance
 
     namespace Performance
     {
-        [Trait("Database", "SQLITE")]
-        public class SqLite : PerformanceTest<SqLiteDb>, IClassFixture<DatabaseFixture<SqLiteDb>>
-        {
-            public SqLite(DatabaseFixture<SqLiteDb> fixture, ITestOutputHelper output) : base(output, fixture) { }
-        }
-        [Trait("Database", "SQLSERVER")]
-        public class SqlServer : PerformanceTest<SqlServerDb>, IClassFixture<DatabaseFixture<SqlServerDb>>
-        {
-            public SqlServer(DatabaseFixture<SqlServerDb> fixture, ITestOutputHelper output) : base(output, fixture) { }
-        }
+        [Property("Database", "SQLITE")]
+        [InheritsTests]
+        [ClassDataSource<DatabaseFixture<SqLiteDb>>(Shared = SharedType.PerClass)]
+        public class SqLite(DatabaseFixture<SqLiteDb> fixture) : PerformanceTest<SqLiteDb>(fixture);
+        [Property("Database", "SQLSERVER")]
+        [InheritsTests]
+        [ClassDataSource<DatabaseFixture<SqlServerDb>>(Shared = SharedType.PerClass)]
+        public class SqlServer(DatabaseFixture<SqlServerDb> fixture) : PerformanceTest<SqlServerDb>(fixture);
     }
 }

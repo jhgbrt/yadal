@@ -3,14 +3,13 @@ using System.Data.Common;
 using System.Threading.Tasks;
 
 using NSubstitute;
-using Xunit;
 
 
 namespace Net.Code.ADONet.Tests.Unit.DbTests
 {
     public class DbTests
     {
-        [Fact]
+        [Test]
         public void Connect_WhenCalledOnClosedConnection_OpensConnection()
         {
             var connection = Substitute.For<DbConnection>();
@@ -19,7 +18,7 @@ namespace Net.Code.ADONet.Tests.Unit.DbTests
             db.Connect();
             connection.Received(1).Open();
         }
-        [Fact]
+        [Test]
         public void Connect_WhenCalledOnOpenConnection_DoesNothing()
         {
             var connection = Substitute.For<DbConnection>();
@@ -28,7 +27,7 @@ namespace Net.Code.ADONet.Tests.Unit.DbTests
             db.Connect();
             connection.DidNotReceive().Open();
         }
-        [Fact]
+        [Test]
         public async Task ConnectAsync_WhenCalled_OpensConnection()
         {
             var connection = Substitute.For<DbConnection>();
@@ -36,7 +35,7 @@ namespace Net.Code.ADONet.Tests.Unit.DbTests
             await db.ConnectAsync();
             await connection.Received(1).OpenAsync();
         }
-        [Fact]
+        [Test]
         public void Disconnect_WhenCalledOnOpenConnection_ClosesConnection()
         {
             var connection = Substitute.For<DbConnection>();
@@ -45,7 +44,7 @@ namespace Net.Code.ADONet.Tests.Unit.DbTests
             db.Disconnect();
             connection.Received(1).Close();
         }
-        [Fact]
+        [Test]
         public void Disconnect_WhenCalledOnClosedConnection_DoesNothing()
         {
             var connection = Substitute.For<DbConnection>();
@@ -57,7 +56,7 @@ namespace Net.Code.ADONet.Tests.Unit.DbTests
     }
     public class DbConstructorTests
     {
-        [Fact]
+        [Test]
         public void GivenDbWithExternalConnection_WhenDisposed_ConnectionIsNotDisposed()
         {
             var fakeConnection = Substitute.For<DbConnection>();
@@ -69,7 +68,7 @@ namespace Net.Code.ADONet.Tests.Unit.DbTests
             fakeConnection.DidNotReceive().Dispose();
         }
 
-        [Fact]
+        [Test]
         public void GivenDbWithConnectionString_WhenDisposed_ConnectionIsDisposed()
         {
             var fakeConnection = Substitute.For<DbConnection>();

@@ -1,145 +1,144 @@
 using System;
-using Xunit;
 
 
 namespace Net.Code.ADONet.Tests.Unit.TypeExtensionsTests
 {
     public class DBNullHelperTests
     {
-        [Fact]
-        public void IsNullable_ForNullableType_ShouldBeFalse()
+        [Test]
+        public async Task IsNullable_ForNullableType_ShouldBeFalse()
         {
-            Assert.True(typeof(int?).IsNullableType());
+            await Assert.That(typeof(int?).IsNullableType()).IsTrue();
         }
 
-        [Fact]
-        public void IsNullable_ForValueType_ShouldBeFalse()
+        [Test]
+        public async Task IsNullable_ForValueType_ShouldBeFalse()
         {
-            Assert.False(typeof(int).IsNullableType());
+            await Assert.That(typeof(int).IsNullableType()).IsFalse();
         }
 
-        [Fact]
-        public void IsNullable_ForReferenceType_ShouldBeFalse()
+        [Test]
+        public async Task IsNullable_ForReferenceType_ShouldBeFalse()
         {
-            Assert.False(typeof(string).IsNullableType());
+            await Assert.That(typeof(string).IsNullableType()).IsFalse();
         }
 
-        [Fact]
-        public void IsNull_NullObject_ShouldBeTrue()
+        [Test]
+        public async Task IsNull_NullObject_ShouldBeTrue()
         {
             object? o = null;
-            Assert.True(DBNullHelper.IsNull(o));
+            await Assert.That(DBNullHelper.IsNull(o)).IsTrue();
         }
 
-        [Fact]
-        public void IsNull_DBNullValue_ShouldBeTrue()
+        [Test]
+        public async Task IsNull_DBNullValue_ShouldBeTrue()
         {
-            Assert.True(DBNullHelper.IsNull(DBNull.Value));
+            await Assert.That(DBNullHelper.IsNull(DBNull.Value)).IsTrue();
         }
 
-        [Fact]
-        public void IsNull_NonNullObject_ShouldBeFalse()
+        [Test]
+        public async Task IsNull_NonNullObject_ShouldBeFalse()
         {
             object o = new object();
-            Assert.False(DBNullHelper.IsNull(o));
+            await Assert.That(DBNullHelper.IsNull(o)).IsFalse();
         }
 
-        [Fact]
-        public void IsNull_ValueType_ShouldBeFalse()
+        [Test]
+        public async Task IsNull_ValueType_ShouldBeFalse()
         {
             int i = 0;
-            Assert.False(DBNullHelper.IsNull(i));
+            await Assert.That(DBNullHelper.IsNull(i)).IsFalse();
         }
 
-        [Fact]
-        public void IsNull_NullNullableValue_ShouldBeTrue()
+        [Test]
+        public async Task IsNull_NullNullableValue_ShouldBeTrue()
         {
             int? i = null;
-            Assert.True(DBNullHelper.IsNull(i));
+            await Assert.That(DBNullHelper.IsNull(i)).IsTrue();
         }
 
-        [Fact]
-        public void IsNull_NonNullNullableValue_ShouldBeFalse()
+        [Test]
+        public async Task IsNull_NonNullNullableValue_ShouldBeFalse()
         {
             int? i = 0;
-            Assert.False(DBNullHelper.IsNull(i));
+            await Assert.That(DBNullHelper.IsNull(i)).IsFalse();
         }
 
-        [Fact]
-        public void FromDb_DBNullValue_ShouldBeNull()
+        [Test]
+        public async Task FromDb_DBNullValue_ShouldBeNull()
         {
             object? o = DBNullHelper.FromDb(DBNull.Value);
-            Assert.Null(o);
+            await Assert.That(o).IsNull();
         }
 
-        [Fact]
-        public void FromDb_NullReference_ShouldBeNull()
+        [Test]
+        public async Task FromDb_NullReference_ShouldBeNull()
         {
             object? input = null;
             // ReSharper disable ConditionIsAlwaysTrueOrFalse
             object? o = DBNullHelper.FromDb(input);
             // ReSharper restore ConditionIsAlwaysTrueOrFalse
-            Assert.Null(o);
+            await Assert.That(o).IsNull();
         }
 
-        [Fact]
-        public void FromDb_NonNullString_ShouldStaySame()
+        [Test]
+        public async Task FromDb_NonNullString_ShouldStaySame()
         {
             object input = "xyz";
             object? o = DBNullHelper.FromDb(input);
-            Assert.Equal(input, o);
+            await Assert.That(o).IsEqualTo(input);
         }
 
-        [Fact]
-        public void FromDb_BoxedInteger_ShouldStaySame()
+        [Test]
+        public async Task FromDb_BoxedInteger_ShouldStaySame()
         {
             object input = 1;
             object? o = DBNullHelper.FromDb(input);
-            Assert.Equal(input, o);
+            await Assert.That(o).IsEqualTo(input);
         }
 
-        [Fact]
-        public void ToDb_DBNullValue_ShouldStayDBNull()
+        [Test]
+        public async Task ToDb_DBNullValue_ShouldStayDBNull()
         {
             object o = DBNullHelper.ToDb(DBNull.Value);
-            Assert.Equal(DBNull.Value, o);
+            await Assert.That(o).IsEqualTo(DBNull.Value);
         }
 
-        [Fact]
-        public void ToDb_NullReference_ShouldBecomeDBNull()
+        [Test]
+        public async Task ToDb_NullReference_ShouldBecomeDBNull()
         {
             object? input = null;
             // ReSharper disable ConditionIsAlwaysTrueOrFalse
             object o = DBNullHelper.ToDb(input);
             // ReSharper restore ConditionIsAlwaysTrueOrFalse
-            Assert.Equal(DBNull.Value, o);
+            await Assert.That(o).IsEqualTo(DBNull.Value);
         }
 
-        [Fact]
-        public void ToDb_NonNullString_ShouldStaySame()
+        [Test]
+        public async Task ToDb_NonNullString_ShouldStaySame()
         {
             object input = "xyz";
             object o = DBNullHelper.ToDb(input);
-            Assert.Equal(input, o);
+            await Assert.That(o).IsEqualTo(input);
         }
 
-        [Fact]
-        public void ToDb_BoxedInteger_ShouldStaySame()
+        [Test]
+        public async Task ToDb_BoxedInteger_ShouldStaySame()
         {
             var input = 1;
             object o = DBNullHelper.ToDb(input);
-            Assert.Equal(input, o);
+            await Assert.That(o).IsEqualTo(input);
         }
 
-        [Fact]
-        public void ToDb_NullNullableInteger_ShouldBecomeDBNull()
+        [Test]
+        public async Task ToDb_NullNullableInteger_ShouldBecomeDBNull()
         {
             int? value = null;
             // ReSharper disable ExpressionIsAlwaysNull
             object? input = value;
             object o = DBNullHelper.ToDb(input);
             // ReSharper enable ExpressionIsAlwaysNull
-            Assert.Equal(DBNull.Value, o);
+            await Assert.That(o).IsEqualTo(DBNull.Value);
         }
     }
 }

@@ -2,13 +2,12 @@ using System.Data;
 using System.Linq;
 using Microsoft.Data.SqlClient;
 using NSubstitute;
-using Xunit;
 
 namespace Net.Code.ADONet.Tests.Unit.DbTests
 {
     public class DbConfigurationBuilderTests
     {
-        [Fact]
+        [Test]
         public void Default_PrepareCommand_DoesNothing()
         {
             var config = DbConfig.FromProviderName("unkown");
@@ -16,7 +15,7 @@ namespace Net.Code.ADONet.Tests.Unit.DbTests
             config.PrepareCommand(command);
         }
 
-        [Fact]
+        [Test]
         public void SqlServer_PrepareCommand_DoesNothing()
         {
             var config = DbConfig.FromProviderName("System.Data.SqlClient");
@@ -24,32 +23,32 @@ namespace Net.Code.ADONet.Tests.Unit.DbTests
             config.PrepareCommand(command);
         }
 
-        [Fact]
-        public void Oracle_PrepareCommand_SetsBindByName()
+        [Test]
+        public async Task Oracle_PrepareCommand_SetsBindByName()
         {
             var config = DbConfig.FromProviderName("Oracle.DataAccess.Client");
             var oracleCommand = new FakeOracleDbCommand();
             config.PrepareCommand(oracleCommand);
-            Assert.True(oracleCommand.BindByName);
+            await Assert.That(oracleCommand.BindByName).IsTrue();
         }
 
-        [Fact]
-        public void Oracle_PrepareCommand_CommandWithoutBindByName_Throws()
+        [Test]
+        public async Task Oracle_PrepareCommand_CommandWithoutBindByName_Throws()
         {
             var config = DbConfig.FromProviderName("Oracle.ManagedDataAccess.Client");
-            Assert.Throws<System.InvalidOperationException>(() => config.PrepareCommand(new SqlCommand()));
+            await Assert.That(() => config.PrepareCommand(new SqlCommand())).ThrowsExactly<System.InvalidOperationException>();
         }
 
-        [Fact]
-        public void OracleManaged_PrepareCommand_SetsBindByName()
+        [Test]
+        public async Task OracleManaged_PrepareCommand_SetsBindByName()
         {
             var config = DbConfig.FromProviderName("Oracle.ManagedDataAccess.Client");
             var oracleCommand = new FakeOracleDbCommand();
             config.PrepareCommand(oracleCommand);
-            Assert.True(oracleCommand.BindByName);
+            await Assert.That(oracleCommand.BindByName).IsTrue();
         }
 
-        [Fact]
+        [Test]
         public void GivenDb_WhenNoSpecificConfigure__AndExecuteIsCalled_UsesDefaultConfig()
         {
             var fakeConnection = new FakeConnection();
@@ -57,8 +56,8 @@ namespace Net.Code.ADONet.Tests.Unit.DbTests
             db.Execute("");
         }
 
-        [Fact]
-        public void GivenDb_WhenOnPrepareIsConfigured__AndExecuteIsCalled_CommandIsPrepared()
+        [Test]
+        public async Task GivenDb_WhenOnPrepareIsConfigured__AndExecuteIsCalled_CommandIsPrepared()
         {
             var fakeConnection = new FakeConnection();
             var db = new Db(fakeConnection, new DbConfig(
@@ -66,7 +65,7 @@ namespace Net.Code.ADONet.Tests.Unit.DbTests
                 MappingConvention.Default)
                 );
             db.Execute("");
-            Assert.Equal("PREPARED", fakeConnection.Commands.Single().Comment);
+            await Assert.That(fakeConnection.Commands.Single().Comment).IsEqualTo("PREPARED");
         }
     }
 }

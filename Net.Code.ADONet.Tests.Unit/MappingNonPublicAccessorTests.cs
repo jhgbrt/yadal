@@ -1,6 +1,5 @@
 using System.Data;
 using System.Linq;
-using Xunit;
 
 namespace Net.Code.ADONet.Tests.Unit
 {
@@ -20,8 +19,8 @@ namespace Net.Code.ADONet.Tests.Unit
             public string Secret { private get; set; } = "";
         }
 
-        [Fact]
-        public void MapFromRecord_SkipsPropertyWithPrivateSetter()
+        [Test]
+        public async Task MapFromRecord_SkipsPropertyWithPrivateSetter()
         {
             var table = new DataTable();
             table.Columns.Add("Id", typeof(int));
@@ -30,18 +29,18 @@ namespace Net.Code.ADONet.Tests.Unit
             using var reader = table.CreateDataReader();
             var map = reader.GetMapper<WithPrivateSetter>(DbConfig.Default);
 
-            Assert.True(reader.Read());
+            await Assert.That(reader.Read()).IsTrue();
             var item = map(reader);
-            Assert.Equal(-1, item.Id);
-            Assert.Equal("Alice", item.Name);
+            await Assert.That(item.Id).IsEqualTo(-1);
+            await Assert.That(item.Name).IsEqualTo("Alice");
         }
 
-        [Fact]
-        public void AsDataReader_SkipsValuesOfPropertyWithPrivateGetter()
+        [Test]
+        public async Task AsDataReader_SkipsValuesOfPropertyWithPrivateGetter()
         {
             using var reader = new[] { new WithPrivateGetter { Id = 1, Secret = "s" } }.AsDataReader();
-            Assert.True(reader.Read());
-            Assert.Equal(1, reader.GetInt32(reader.GetOrdinal("Id")));
+            await Assert.That(reader.Read()).IsTrue();
+            await Assert.That(reader.GetInt32(reader.GetOrdinal("Id"))).IsEqualTo(1);
         }
     }
 }

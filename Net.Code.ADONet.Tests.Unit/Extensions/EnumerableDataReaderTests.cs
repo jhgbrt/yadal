@@ -1,6 +1,5 @@
 using System.Linq;
 
-using Xunit;
 
 namespace Net.Code.ADONet.Tests.Unit.Extensions
 {
@@ -20,26 +19,26 @@ namespace Net.Code.ADONet.Tests.Unit.Extensions
             Bool = true,
         }).ToArray();
 
-        [Fact]
-        public void AsDataReader()
+        [Test]
+        public async Task AsDataReader()
         {
             var reader = Items.AsDataReader();
 
             reader.Read();
 
             var id = reader.Get<int>("Id");
-            Assert.Equal(2, id);
+            await Assert.That(id).IsEqualTo(2);
 
             var b = reader.Get<bool>("Bool");
-            Assert.True(b);
+            await Assert.That(b).IsTrue();
 
             var bytes = reader.Get<char[]>("CharArray");
-            Assert.Equal("0123456789", new string(bytes));
+            await Assert.That(new string(bytes)).IsEqualTo("0123456789");
 
             char[] buffer = new char[5];
             reader.GetChars(reader.GetOrdinal("CharArray"), 2, buffer, 0, 5);
 
-            Assert.Equal("23456", new string(buffer));
+            await Assert.That(new string(buffer)).IsEqualTo("23456");
         }
     }
 }

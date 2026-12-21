@@ -1,6 +1,5 @@
 using System;
 using System.Data;
-using Xunit;
 
 namespace Net.Code.ADONet.Tests.Unit.Extensions
 {
@@ -13,34 +12,34 @@ namespace Net.Code.ADONet.Tests.Unit.Extensions
         }.ToDataTable();
 
 
-        [Fact]
-        public void result_contains_two_rows()
+        [Test]
+        public async Task result_contains_two_rows()
         {
-            Assert.Equal(2, Datatable.Rows.Count);
+            await Assert.That(Datatable.Rows.Count).IsEqualTo(2);
         }
-        [Fact]
-        public void result_has_3_columns()
+        [Test]
+        public async Task result_has_3_columns()
         {
-            Assert.Equal(3, Datatable.Columns.Count);
+            await Assert.That(Datatable.Columns.Count).IsEqualTo(3);
         }
-        [Fact]
-        public void result_has_correct_name()
+        [Test]
+        public async Task result_has_correct_name()
         {
-            Assert.Equal("Product", Datatable.TableName);
+            await Assert.That(Datatable.TableName).IsEqualTo("Product");
         }
-        [Fact]
-        public void First_row_has_correct_values()
+        [Test]
+        public async Task First_row_has_correct_values()
         {
-            Assert.Equal(1, Datatable.Rows[0]["Id"]);
-            Assert.Equal("P1", Datatable.Rows[0]["Name"]);
-            Assert.Equal(10, Datatable.Rows[0]["Quantity"]);
+            await Assert.That(Datatable.Rows[0]["Id"]).IsEqualTo(1);
+            await Assert.That(Datatable.Rows[0]["Name"]).IsEqualTo("P1");
+            await Assert.That(Datatable.Rows[0]["Quantity"]).IsEqualTo(10);
         }
-        [Fact]
-        public void Second_row_has_correct_values()
+        [Test]
+        public async Task Second_row_has_correct_values()
         {
-            Assert.Equal(2, Datatable.Rows[1]["Id"]);
-            Assert.Equal("P2", Datatable.Rows[1]["Name"]);
-            Assert.Equal(DBNull.Value, Datatable.Rows[1]["Quantity"]);
+            await Assert.That(Datatable.Rows[1]["Id"]).IsEqualTo(2);
+            await Assert.That(Datatable.Rows[1]["Name"]).IsEqualTo("P2");
+            await Assert.That(Datatable.Rows[1]["Quantity"]).IsEqualTo(DBNull.Value);
         }
     }
 

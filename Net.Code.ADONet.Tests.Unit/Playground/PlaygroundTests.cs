@@ -10,7 +10,6 @@ using Markdig.Syntax;
 using Net.Code.ADONet.Playground;
 using Net.Code.ADONet.Site;
 using Net.Code.ADONet.Tests.Unit.Documentation;
-using Xunit;
 
 namespace Net.Code.ADONet.Tests.Unit.Playground;
 
@@ -20,32 +19,32 @@ namespace Net.Code.ADONet.Tests.Unit.Playground;
 /// reports errors and the ADONET diagnostics at their lines, and share links and the site's "Try it" links open the
 /// code they hold. What only the browser can show (SQLite on WebAssembly, the editor) is checked by hand; see tasks.md.
 /// </summary>
-[Collection(ConsoleCollection.Name)]
+[NotInParallel(ConsoleCollection.Name)]
 public sealed class PlaygroundTests
 {
     private static readonly string Docs = FindDocs();
 
     // ---- samples ----
 
-    [Fact]
-    public void The_samples_are_the_examples_that_the_documentation_tests_run()
+    [Test]
+    public async Task The_samples_are_the_examples_that_the_documentation_tests_run()
     {
         var expected = RunnableBlocks().Select(block => (block.Page, block.Code)).ToList();
 
-        Assert.NotEmpty(expected);
-        Assert.Equal(expected.OrderBy(b => b.Page).ThenBy(b => b.Code), Samples.All.Select(s => (s.Page, Code: s.Code.TrimEnd('\n'))).OrderBy(b => b.Page).ThenBy(b => b.Code));
+        await Assert.That(expected).IsNotEmpty();
+        await Assert.That(Samples.All.Select(s => (s.Page, Code: s.Code.TrimEnd('\n'))).OrderBy(b => b.Page).ThenBy(b => b.Code)).IsEquivalentTo(expected.OrderBy(b => b.Page).ThenBy(b => b.Code), CollectionOrdering.Matching);
     }
 
-    [Fact]
-    public void The_samples_have_unique_names_and_start_with_the_quick_start()
+    [Test]
+    public async Task The_samples_have_unique_names_and_start_with_the_quick_start()
     {
-        Assert.Equal(Samples.All.Count, Samples.All.Select(s => s.Name).Distinct().Count());
-        Assert.Equal("quickstart/run-some-sql", Samples.Default.Name);
-        Assert.Equal("Quickstart: Run some SQL", Samples.Default.Title);
+        await Assert.That(Samples.All.Select(s => s.Name).Distinct().Count()).IsEqualTo(Samples.All.Count);
+        await Assert.That(Samples.Default.Name).IsEqualTo("quickstart/run-some-sql");
+        await Assert.That(Samples.Default.Title).IsEqualTo("Quickstart: Run some SQL");
     }
 
-    [Fact]
-    public void Sample_names_come_from_the_page_and_the_heading_above_the_example()
+    [Test]
+    public async Task Sample_names_come_from_the_page_and_the_heading_above_the_example()
     {
         var markdown = """
             # Reading
@@ -75,13 +74,13 @@ public sealed class PlaygroundTests
 
         var samples = Samples.FromPage("READING.md", markdown).ToList();
 
-        Assert.Equal(["reading/into-a-type", "reading/into-a-type-2"], samples.Select(s => s.Name));
-        Assert.Equal("Reading: Into a type", samples[0].Title);
-        Assert.Equal("Console.WriteLine(2); // 2\n", samples[1].Code);
-        Assert.Equal(9, samples[1].Line);
+        await Assert.That(samples.Select(s => s.Name)).IsEquivalentTo(["reading/into-a-type", "reading/into-a-type-2"], CollectionOrdering.Matching);
+        await Assert.That(samples[0].Title).IsEqualTo("Reading: Into a type");
+        await Assert.That(samples[1].Code).IsEqualTo("Console.WriteLine(2); // 2\n");
+        await Assert.That(samples[1].Line).IsEqualTo(9);
     }
 
-    [Fact]
+    [Test]
     public async Task Every_sample_compiles_without_warnings_and_prints_what_its_page_says()
     {
         var problems = new List<string>();
@@ -116,34 +115,34 @@ public sealed class PlaygroundTests
             }
         }
 
-        Assert.True(problems.Count == 0, string.Join(Environment.NewLine, problems));
+        await Assert.That(problems.Count == 0).IsTrue().Because(string.Join(Environment.NewLine, problems));
     }
 
     // ---- compiler ----
 
-    [Fact]
-    public void The_reference_assemblies_are_embedded()
+    [Test]
+    public async Task The_reference_assemblies_are_embedded()
     {
         var names = SnippetCompiler.LoadReferences().Select(r => Path.GetFileNameWithoutExtension(r.Display)).ToList();
 
-        Assert.Contains("System.Runtime", names);
-        Assert.Contains("Net.Code.ADONet", names);
-        Assert.Contains("Microsoft.Data.Sqlite", names);
-        Assert.DoesNotContain("Microsoft.Data.SqlClient", names);
-        Assert.DoesNotContain("Microsoft.CodeAnalysis", names);
+        await Assert.That(names).Contains("System.Runtime");
+        await Assert.That(names).Contains("Net.Code.ADONet");
+        await Assert.That(names).Contains("Microsoft.Data.Sqlite");
+        await Assert.That(names).DoesNotContain("Microsoft.Data.SqlClient");
+        await Assert.That(names).DoesNotContain("Microsoft.CodeAnalysis");
     }
 
-    [Fact]
+    [Test]
     public async Task A_compile_error_is_reported_at_its_line_and_column()
     {
         var compiled = await SnippetCompiler.Shared.CompileAsync("Console.WriteLine(1);\nint x = \"text\";\n");
 
-        Assert.Null(compiled.Image);
-        var error = Assert.Single(compiled.Diagnostics, d => d.IsError);
-        Assert.Equal(("CS0029", 2, 9), (error.Id, error.Line, error.Column));
+        await Assert.That(compiled.Image).IsNull();
+        var error = await Assert.That(compiled.Diagnostics).HasSingleItem(d => d.IsError);
+        await Assert.That((error.Id, error.Line, error.Column)).IsEqualTo(("CS0029", 2, 9));
     }
 
-    [Fact]
+    [Test]
     public async Task The_SQL_analyzer_reports_a_missing_parameter_as_a_warning_and_the_program_still_compiles()
     {
         var compiled = await SnippetCompiler.Shared.CompileAsync("""
@@ -152,13 +151,13 @@ public sealed class PlaygroundTests
             static void Insert(IDb db) => db.Sql("INSERT INTO Product (Id, Name) VALUES (@id, @name)").WithParameter("id", 1).AsNonQuery();
             """);
 
-        Assert.NotNull(compiled.Image);
-        var warning = Assert.Single(compiled.Diagnostics, d => d.Id == "ADONET003");
-        Assert.Equal(("ADONET003", false, 3), (warning.Id, warning.IsError, warning.Line));
-        Assert.Contains("'name'", warning.Message, StringComparison.Ordinal);
+        await Assert.That(compiled.Image).IsNotNull();
+        var warning = await Assert.That(compiled.Diagnostics).HasSingleItem(d => d.Id == "ADONET003");
+        await Assert.That((warning.Id, warning.IsError, warning.Line)).IsEqualTo(("ADONET003", false, 3));
+        await Assert.That(warning.Message).Contains("'name'", StringComparison.Ordinal);
     }
 
-    [Fact]
+    [Test]
     public async Task The_generator_reports_a_type_that_is_not_partial()
     {
         var compiled = await SnippetCompiler.Shared.CompileAsync("""
@@ -168,10 +167,10 @@ public sealed class PlaygroundTests
             public record Product(int Id, string Name);
             """);
 
-        Assert.Contains(compiled.Diagnostics, d => d.Id == "ADONET002" && d.Line == 4);
+        await Assert.That(compiled.Diagnostics).Contains(d => d.Id == "ADONET002" && d.Line == 4);
     }
 
-    [Fact]
+    [Test]
     public async Task The_generated_mapper_is_used()
     {
         var compiled = await SnippetCompiler.Shared.CompileAsync("""
@@ -184,66 +183,66 @@ public sealed class PlaygroundTests
             """);
 
         var run = await SnippetRunner.RunAsync(compiled.Image!);
-        Assert.Equal("ProductMapper", run.Output.Trim());
+        await Assert.That(run.Output.Trim()).IsEqualTo("ProductMapper");
     }
 
-    [Fact]
+    [Test]
     public async Task An_exception_is_reported_with_what_was_printed_before_it()
     {
         var compiled = await SnippetCompiler.Shared.CompileAsync("Console.WriteLine(\"before\");\nthrow new InvalidOperationException(\"stop\");\n");
 
         var run = await SnippetRunner.RunAsync(compiled.Image!);
 
-        Assert.Equal("before", run.Output.Trim());
-        Assert.Equal("stop", Assert.IsType<InvalidOperationException>(run.Exception).Message);
+        await Assert.That(run.Output.Trim()).IsEqualTo("before");
+        await Assert.That((await Assert.That(run.Exception).IsTypeOf<InvalidOperationException>())!.Message).IsEqualTo("stop");
     }
 
-    [Fact]
-    public void Diagnostics_go_to_the_editor_as_json()
+    [Test]
+    public async Task Diagnostics_go_to_the_editor_as_json()
     {
         var json = PlaygroundDiagnostic.ToJson([new PlaygroundDiagnostic("ADONET003", false, 3, 5, 3, 9, "a \"quoted\" message")]);
 
-        Assert.Equal("""[{"id":"ADONET003","error":false,"line":3,"column":5,"endLine":3,"endColumn":9,"message":"a \u0022quoted\u0022 message"}]""", json);
+        await Assert.That(json).IsEqualTo("""[{"id":"ADONET003","error":false,"line":3,"column":5,"endLine":3,"endColumn":9,"message":"a \u0022quoted\u0022 message"}]""");
     }
 
     // ---- share links ----
 
-    [Fact]
-    public void Code_survives_a_share_link()
+    [Test]
+    public async Task Code_survives_a_share_link()
     {
         var code = "Console.WriteLine(\"héllo ✓\");\n// line two\n";
 
         var link = PlaygroundLink.Parse(new PlaygroundLink(Code: code).ToQuery());
 
-        Assert.Equal(code, link.Code);
-        Assert.Null(link.Sample);
-        Assert.DoesNotMatch("[+/=]", PlaygroundLink.Encode(code));
+        await Assert.That(link.Code).IsEqualTo(code);
+        await Assert.That(link.Sample).IsNull();
+        await Assert.That(PlaygroundLink.Encode(code)).DoesNotMatch("[+/=]");
     }
 
-    [Fact]
-    public void A_sample_link_names_the_sample()
+    [Test]
+    public async Task A_sample_link_names_the_sample()
     {
         var query = new PlaygroundLink(Sample: "reading/into-your-own-type").ToQuery();
 
-        Assert.Equal("?sample=reading%2Finto-your-own-type", query);
-        Assert.Equal("reading/into-your-own-type", PlaygroundLink.Parse(query).Sample);
+        await Assert.That(query).IsEqualTo("?sample=reading%2Finto-your-own-type");
+        await Assert.That(PlaygroundLink.Parse(query).Sample).IsEqualTo("reading/into-your-own-type");
     }
 
-    [Theory]
-    [InlineData("")]
-    [InlineData("?sample=no-such-sample")]
-    [InlineData("?code=***")]
-    [InlineData("?code=AAAA")]
-    [InlineData("?other=1")]
-    public void An_unknown_or_broken_link_opens_the_default_sample(string query)
+    [Test]
+    [Arguments("")]
+    [Arguments("?sample=no-such-sample")]
+    [Arguments("?code=***")]
+    [Arguments("?code=AAAA")]
+    [Arguments("?other=1")]
+    public async Task An_unknown_or_broken_link_opens_the_default_sample(string query)
     {
-        Assert.Equal(new PlaygroundLink(), PlaygroundLink.Parse(query));
+        await Assert.That(PlaygroundLink.Parse(query)).IsEqualTo(new PlaygroundLink());
     }
 
     // ---- the site's "Try it" links ----
 
-    [Fact]
-    public void The_site_links_exactly_the_samples_and_each_link_opens_its_sample()
+    [Test]
+    public async Task The_site_links_exactly_the_samples_and_each_link_opens_its_sample()
     {
         var linked = new List<string>();
         foreach (var (page, block, code) in Blocks())
@@ -255,12 +254,12 @@ public sealed class PlaygroundTests
 
             var query = SiteCodeBlockRenderer.PlaygroundQuery(code);
             var sample = Samples.Matching(PlaygroundLink.Parse(query).Code ?? string.Empty);
-            Assert.True(sample is not null, $"The Try it link of {page}:{block.Line + 1} opens no sample.");
-            Assert.Equal(page, sample.Page);
+            await Assert.That(sample is not null).IsTrue().Because($"The Try it link of {page}:{block.Line + 1} opens no sample.");
+            await Assert.That(sample!.Page).IsEqualTo(page);
             linked.Add(sample.Name);
         }
 
-        Assert.Equal(Samples.All.Select(s => s.Name).Order(), linked.Order());
+        await Assert.That(linked.Order()).IsEquivalentTo(Samples.All.Select(s => s.Name).Order(), CollectionOrdering.Matching);
     }
 
     // ---- helpers ----

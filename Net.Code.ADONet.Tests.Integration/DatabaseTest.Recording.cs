@@ -6,7 +6,6 @@ using Net.Code.ADONet.Extensions.SqlClient;
 using Net.Code.ADONet.Tests.Integration.Data;
 using Net.Code.ADONet.Tests.Integration.Databases;
 
-using Xunit;
 
 namespace IntegrationTests
 {
@@ -16,8 +15,8 @@ namespace IntegrationTests
     {
         static bool UsesBatches(IDatabaseImpl target) => target is SqlServerDb or PostgreSqlDb;
 
-        [SkippableFact]
-        public void Recording_RowsRead()
+        [Test]
+        public async Task Recording_RowsRead()
         {
             var db = _testHelper.Db;
             using var recording = db.StartRecording();
@@ -25,25 +24,23 @@ namespace IntegrationTests
             var people = _testHelper.GetAllPeopleGeneric();
             var count = _testHelper.GetCountOfPeople();
 
-            Assert.Equal(
-                [RecordedCommandKind.Reader, RecordedCommandKind.Reader, RecordedCommandKind.Scalar],
-                recording.Commands.Select(c => c.Kind));
-            Assert.Equal([products.Count], recording.Commands[0].RowsRead!);
-            Assert.Equal([people.Count], recording.Commands[1].RowsRead!);
-            Assert.NotNull(recording.Commands[2].ScalarValue);
-            Assert.Equal(count, System.Convert.ToInt32(recording.Commands[2].ScalarValue));
+            await Assert.That(recording.Commands.Select(c => c.Kind)).IsEquivalentTo([RecordedCommandKind.Reader, RecordedCommandKind.Reader, RecordedCommandKind.Scalar], CollectionOrdering.Matching);
+            await Assert.That(recording.Commands[0].RowsRead!).IsEquivalentTo([products.Count], CollectionOrdering.Matching);
+            await Assert.That(recording.Commands[1].RowsRead!).IsEquivalentTo([people.Count], CollectionOrdering.Matching);
+            await Assert.That(recording.Commands[2].ScalarValue).IsNotNull();
+            await Assert.That(System.Convert.ToInt32(recording.Commands[2].ScalarValue)).IsEqualTo(count);
         }
 
-        [SkippableFact]
+        [Test]
         public async Task Recording_RowsReadAsync()
         {
             var db = _testHelper.Db;
             using var recording = db.StartRecording();
             var products = await _testHelper.GetAllProductsAsync();
-            Assert.Equal([products.Count], recording.Commands.Single().RowsRead!);
+            await Assert.That(recording.Commands.Single().RowsRead!).IsEquivalentTo([products.Count], CollectionOrdering.Matching);
         }
 
-        [SkippableFact]
+        [Test]
         public async Task Recording_Insert()
         {
             var people = FakeData.People.List(3).ToArray();
@@ -53,40 +50,41 @@ namespace IntegrationTests
 
             if (UsesBatches(_testHelper.Target))
             {
-                var entry = Assert.Single(recording.Commands);
-                Assert.Equal(RecordedCommandKind.Batch, entry.Kind);
-                Assert.Equal(3, entry.CommandCount);
-                Assert.Equal(3, entry.ParameterSets.Count);
+                var entry = await Assert.That(recording.Commands).HasSingleItem();
+                await Assert.That(entry.Kind).IsEqualTo(RecordedCommandKind.Batch);
+                await Assert.That(entry.CommandCount).IsEqualTo(3);
+                await Assert.That(entry.ParameterSets.Count).IsEqualTo(3);
             }
             else if (_testHelper.Target is OracleDb)
             {
-                Assert.Equal(3, recording.Commands.Count);
-                Assert.All(recording.Commands, c =>
+                await Assert.That(recording.Commands.Count).IsEqualTo(3);
+                foreach (var c in recording.Commands)
                 {
-                    Assert.Equal(RecordedCommandKind.NonQuery, c.Kind);
-                    Assert.Equal(1, c.RowsAffected);
-                });
+                    await Assert.That(c.Kind).IsEqualTo(RecordedCommandKind.NonQuery);
+                    await Assert.That(c.RowsAffected).IsEqualTo(1);
+                }
             }
-            Assert.All(recording.Commands, c => Assert.Null(c.ExceptionType));
+            foreach (var c in recording.Commands)
+                await Assert.That(c.ExceptionType).IsNull();
             _testHelper.Delete(people);
         }
 
-        [SkippableFact]
-        public void Recording_BulkCopy()
+        [Test]
+        public async Task Recording_BulkCopy()
         {
-            Skip.IfNot(_testHelper.Target.SupportsBulkInsert, "bulk copy is SQL Server only");
+            Skip.Unless(_testHelper.Target.SupportsBulkInsert, "bulk copy is SQL Server only");
             var people = FakeData.People.List(100).ToArray();
             var db = _testHelper.Db;
             using var recording = db.StartRecording();
             db.BulkCopy(people);
 
-            var entry = Assert.Single(recording.Commands);
-            Assert.Equal(RecordedCommandKind.BulkCopy, entry.Kind);
-            Assert.Equal(_testHelper.GetTableName<Person>(), entry.CommandText);
-            Assert.Contains(_testHelper.GetColumnName<Person>(nameof(Person.Email)), entry.Columns);
-            Assert.Equal(100, entry.RowsAffected);
-            Assert.Empty(entry.Parameters);
-            Assert.DoesNotContain(people[0].Email!, recording.ToText());
+            var entry = await Assert.That(recording.Commands).HasSingleItem();
+            await Assert.That(entry.Kind).IsEqualTo(RecordedCommandKind.BulkCopy);
+            await Assert.That(entry.CommandText).IsEqualTo(_testHelper.GetTableName<Person>());
+            await Assert.That(entry.Columns).Contains(_testHelper.GetColumnName<Person>(nameof(Person.Email)));
+            await Assert.That(entry.RowsAffected).IsEqualTo(100);
+            await Assert.That(entry.Parameters).IsEmpty();
+            await Assert.That(recording.ToText()).DoesNotContain(people[0].Email!);
         }
     }
 }

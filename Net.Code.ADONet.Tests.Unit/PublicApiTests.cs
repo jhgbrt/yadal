@@ -5,7 +5,6 @@ using System.Reflection;
 using System.Runtime.CompilerServices;
 using System.Threading;
 
-using Xunit;
 
 namespace Net.Code.ADONet.Tests.Unit;
 
@@ -26,8 +25,8 @@ public class PublicApiTests
 
     static bool IsDynamic(ICustomAttributeProvider p) => p.IsDefined(typeof(DynamicAttribute), false);
 
-    [Fact]
-    public void NoPublicMember_HasDynamicInItsSignature()
+    [Test]
+    public async Task NoPublicMember_HasDynamicInItsSignature()
     {
         var offenders =
             from type in PublicTypes
@@ -42,13 +41,13 @@ public class PublicApiTests
             }
             select $"{type.FullName}.{member.Name}";
 
-        Assert.Empty(offenders);
+        await Assert.That(offenders).IsEmpty();
     }
 
-    [Fact]
-    public void CommandBuilder_HasNoSelect()
+    [Test]
+    public async Task CommandBuilder_HasNoSelect()
     {
-        Assert.Empty(typeof(CommandBuilder).GetMember("Select", BindingFlags.Public | BindingFlags.Instance | BindingFlags.Static));
+        await Assert.That(typeof(CommandBuilder).GetMember("Select", BindingFlags.Public | BindingFlags.Instance | BindingFlags.Static)).IsEmpty();
     }
 
     static bool IsAsync(MethodInfo m)
@@ -63,18 +62,18 @@ public class PublicApiTests
     // IAsyncDisposable.DisposeAsync has no token by contract.
     static IEnumerable<MethodInfo> AsyncMethods => PublicTypes.SelectMany(PublicMethods).Where(IsAsync).Where(m => m.Name != "DisposeAsync");
 
-    [Fact]
-    public void EveryAsyncMethod_EndsWithAnOptionalCancellationToken()
+    [Test]
+    public async Task EveryAsyncMethod_EndsWithAnOptionalCancellationToken()
     {
         var offenders = AsyncMethods
             .Where(m => m.GetParameters() is not [.., { ParameterType: var t, HasDefaultValue: true }] || t != typeof(CancellationToken))
             .Select(Describe);
 
-        Assert.Empty(offenders);
+        await Assert.That(offenders).IsEmpty();
     }
 
-    [Fact]
-    public void NoAsyncMethod_HasAnOverloadThatOnlyOmitsTheToken()
+    [Test]
+    public async Task NoAsyncMethod_HasAnOverloadThatOnlyOmitsTheToken()
     {
         var offenders =
             from m in AsyncMethods
@@ -87,13 +86,13 @@ public class PublicApiTests
                 && Signature(other.GetParameters()) == withoutToken
             select Describe(m);
 
-        Assert.Empty(offenders);
+        await Assert.That(offenders).IsEmpty();
     }
 
     static readonly string[] ReadMethods = ["AsEnumerable", "Single", "AsMultiResultSet", "AsScalar", "AsNonQuery", "AsReader"];
 
-    [Fact]
-    public void EveryReadMethod_HasASyncAndAnAsyncForm()
+    [Test]
+    public async Task EveryReadMethod_HasASyncAndAnAsyncForm()
     {
         var methods = PublicMethods(typeof(CommandBuilder)).ToList();
         string Key(MethodInfo m, string name) => $"{name}`{m.GetGenericArguments().Length}({Signature(m.GetParameters().Where(p => p.ParameterType != typeof(CancellationToken)))}) where {Constraints(m)}";
@@ -101,9 +100,9 @@ public class PublicApiTests
         var sync = methods.Where(m => ReadMethods.Contains(m.Name)).Select(m => Key(m, m.Name)).ToHashSet();
         var async = methods.Where(m => m.Name.EndsWith("Async") && ReadMethods.Contains(m.Name[..^5])).Select(m => Key(m, m.Name[..^5])).ToHashSet();
 
-        Assert.Empty(sync.Except(async).Select(k => "no async form for " + k));
-        Assert.Empty(async.Except(sync).Select(k => "no sync form for " + k));
-        Assert.NotEmpty(sync);
+        await Assert.That(sync.Except(async).Select(k => "no async form for " + k)).IsEmpty();
+        await Assert.That(async.Except(sync).Select(k => "no sync form for " + k)).IsEmpty();
+        await Assert.That(sync).IsNotEmpty();
     }
 
     static string Signature(IEnumerable<ParameterInfo> parameters) => string.Join(", ", parameters.Select(p => p.ParameterType.ToString()));

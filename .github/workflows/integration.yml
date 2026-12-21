@@ -63,7 +63,7 @@ jobs:
     - name: integration tests
       env:
         YADAL_REQUIRE_DATABASES: SqlServer,PostgreSql,MySql,Oracle,SqLite,MSSqlite
-      run: dotnet test Net.Code.ADONet.Tests.Integration --no-build --configuration Release --logger "trx;LogFileName=integration.trx" --logger "console;verbosity=normal"
+      run: dotnet test --project Net.Code.ADONet.Tests.Integration --no-build --configuration Release --report-trx --report-trx-filename integration.trx --results-directory Net.Code.ADONet.Tests.Integration/TestResults --output detailed
     - name: upload results
       if: always()
       uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2

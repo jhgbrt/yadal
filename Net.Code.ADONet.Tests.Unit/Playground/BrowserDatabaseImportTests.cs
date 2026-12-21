@@ -3,13 +3,12 @@ using System.IO;
 using System.Threading.Tasks;
 using Microsoft.Data.Sqlite;
 using Net.Code.ADONet.Playground;
-using Xunit;
 
 namespace Net.Code.ADONet.Tests.Unit.Playground;
 
 public sealed class BrowserDatabaseImportTests
 {
-    [Fact]
+    [Test]
     public async Task Valid_copy_is_queryable_and_invalid_replacement_preserves_it()
     {
         var directory = Directory.CreateTempSubdirectory("yadal-import-");
@@ -27,13 +26,13 @@ public sealed class BrowserDatabaseImportTests
             await using (var file = File.OpenRead(source))
                 await BrowserDatabaseImport.CopyAsync(file, target);
 
-            await Assert.ThrowsAnyAsync<Exception>(() => BrowserDatabaseImport.CopyAsync(new MemoryStream([1, 2, 3]), target));
+            await Assert.That(() => BrowserDatabaseImport.CopyAsync(new MemoryStream([1, 2, 3]), target)).Throws<Exception>();
             using var opened = new SqliteConnection($"Data Source={target};Mode=ReadOnly;Pooling=False");
             opened.Open();
             using var query = opened.CreateCommand();
             query.CommandText = "SELECT Value FROM Items";
-            Assert.Equal("hello", query.ExecuteScalar());
-            Assert.False(File.Exists(target + ".candidate"));
+            await Assert.That(query.ExecuteScalar()).IsEqualTo("hello");
+            await Assert.That(File.Exists(target + ".candidate")).IsFalse();
         }
         finally { directory.Delete(recursive: true); }
     }

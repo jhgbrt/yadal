@@ -1,6 +1,5 @@
 using System.Data;
 using System.Linq;
-using Xunit;
 
 namespace Net.Code.ADONet.Tests.Unit
 {
@@ -20,35 +19,35 @@ namespace Net.Code.ADONet.Tests.Unit
         private static (string, object?)[] Parameters(CommandBuilder b)
             => b.Command.Parameters.Cast<IDbDataParameter>().Select(p => (p.ParameterName, p.Value)).OrderBy(p => p.ParameterName).ToArray();
 
-        [Fact]
-        public void WithParameters_AnonymousObject_AddsParameters()
+        [Test]
+        public async Task WithParameters_AnonymousObject_AddsParameters()
         {
             var b = Create().WithParameters(new { id = 1, name = "x" });
-            Assert.Equal(new (string, object?)[] { ("id", 1), ("name", "x") }, Parameters(b));
+            await Assert.That(Parameters(b)).IsEquivalentTo(new (string, object?)[] { ("id", 1), ("name", "x") }, CollectionOrdering.Matching);
         }
 
-        [Fact]
-        public void WithParameters_AnonymousObjectTypedAsObject_AddsParameters()
+        [Test]
+        public async Task WithParameters_AnonymousObjectTypedAsObject_AddsParameters()
         {
             object p = new { id = 1, name = "x" };
             var b = Create().WithParameters(p);
-            Assert.Equal(new (string, object?)[] { ("id", 1), ("name", "x") }, Parameters(b));
+            await Assert.That(Parameters(b)).IsEquivalentTo(new (string, object?)[] { ("id", 1), ("name", "x") }, CollectionOrdering.Matching);
         }
 
-        [Fact]
-        public void WithParameters_DerivedInstanceTypedAsBase_AddsAllRuntimeProperties()
+        [Test]
+        public async Task WithParameters_DerivedInstanceTypedAsBase_AddsAllRuntimeProperties()
         {
             BaseParams p = new DerivedParams { Id = 2, Name = "y" };
             var b = Create().WithParameters(p);
-            Assert.Equal(new (string, object?)[] { ("Id", 2), ("Name", "y") }, Parameters(b));
+            await Assert.That(Parameters(b)).IsEquivalentTo(new (string, object?)[] { ("Id", 2), ("Name", "y") }, CollectionOrdering.Matching);
         }
 
-        [Fact]
-        public void WithParameters_NullValue_AddsDbNull()
+        [Test]
+        public async Task WithParameters_NullValue_AddsDbNull()
         {
             object p = new { name = (string?)null };
             var b = Create().WithParameters(p);
-            Assert.Equal(new (string, object?)[] { ("name", System.DBNull.Value) }, Parameters(b));
+            await Assert.That(Parameters(b)).IsEquivalentTo(new (string, object?)[] { ("name", System.DBNull.Value) }, CollectionOrdering.Matching);
         }
     }
 }

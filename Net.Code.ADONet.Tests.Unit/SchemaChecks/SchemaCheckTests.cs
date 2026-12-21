@@ -8,7 +8,6 @@ using System.Linq;
 using System.Threading.Tasks;
 using Microsoft.Data.Sqlite;
 using NSubstitute;
-using Xunit;
 
 namespace Net.Code.ADONet.Tests.Unit.SchemaChecks;
 
@@ -58,8 +57,8 @@ public class SchemaCheckTests
     static CommandBuilder Command(string sql, params DataTable[] tables)
         => new CommandBuilder(new TableCommand(tables), DbConfig.Default).WithCommandText(sql);
 
-    [Fact]
-    public void MissingColumn_EmptyResult_ThrowsBeforeTheFirstRow()
+    [Test]
+    public async Task MissingColumn_EmptyResult_ThrowsBeforeTheFirstRow()
     {
         using var db = Sqlite();
         // the missing column is the point of the test
@@ -67,94 +66,94 @@ public class SchemaCheckTests
         using var enumerator = db.Sql("SELECT Id FROM Product WHERE 1 = 0").AsEnumerable<Product>().GetEnumerator();
 #pragma warning restore ADONET005
 
-        var e = Assert.Throws<MappingException>(() => enumerator.MoveNext());
+        var e = (await Assert.That(() => enumerator.MoveNext()).ThrowsExactly<MappingException>())!;
 
-        Assert.Equal(typeof(Product), e.TargetType);
-        Assert.Equal(["Name"], e.MissingColumns);
-        Assert.Empty(e.TypeMismatches);
+        await Assert.That(e.TargetType).IsEqualTo(typeof(Product));
+        await Assert.That(e.MissingColumns).IsEquivalentTo(["Name"], CollectionOrdering.Matching);
+        await Assert.That(e.TypeMismatches).IsEmpty();
     }
 
-    [Fact]
-    public void ExtraColumn_IsAllowed()
+    [Test]
+    public async Task ExtraColumn_IsAllowed()
     {
         using var db = Sqlite();
-        Assert.Equal([new Product(1, "one"), new Product(2, "two")], db.Sql("SELECT * FROM Product ORDER BY Id").AsEnumerable<Product>());
+        await Assert.That(db.Sql("SELECT * FROM Product ORDER BY Id").AsEnumerable<Product>()).IsEquivalentTo([new Product(1, "one"), new Product(2, "two")], CollectionOrdering.Matching);
     }
 
-    [Fact]
-    public void ColumnNames_AreMatchedLikeTheGeneratedMapper_IgnoringCase()
+    [Test]
+    public async Task ColumnNames_AreMatchedLikeTheGeneratedMapper_IgnoringCase()
     {
         using var db = Sqlite();
-        Assert.Equal(new Product(1, "one"), db.Sql("SELECT id, NAME FROM Product WHERE Id = 1").Single<Product>());
+        await Assert.That(db.Sql("SELECT id, NAME FROM Product WHERE Id = 1").Single<Product>()).IsEqualTo(new Product(1, "one"));
     }
 
-    [Fact]
-    public void SeveralProblems_AreReportedInOneException()
+    [Test]
+    public async Task SeveralProblems_AreReportedInOneException()
     {
         // Priced maps Id, Price, Name and Quantity: Name and Quantity are missing, Price is text
         var table = Table(("Id", typeof(int)), ("Price", typeof(string)), ("Extra", typeof(int)));
         table.Rows.Add(1, "12.50", 3);
 
-        var e = Assert.Throws<MappingException>(() => Command("SELECT Id, Price, Extra FROM Priced", table).AsEnumerable<Priced>().ToList());
+        var e = (await Assert.That(() => Command("SELECT Id, Price, Extra FROM Priced", table).AsEnumerable<Priced>().ToList()).ThrowsExactly<MappingException>())!;
 
-        Assert.Equal(["Name", "Quantity"], e.MissingColumns);
-        var mismatch = Assert.Single(e.TypeMismatches);
-        Assert.Equal(new ColumnTypeMismatch("Price", typeof(string), typeof(decimal)), mismatch);
-        Assert.Equal(["Extra"], e.UnmappedColumns);
-        Assert.Contains("'Name'", e.Message);
-        Assert.Contains("'Quantity'", e.Message);
-        Assert.Contains("'Price'", e.Message);
-        Assert.Contains("string", e.Message);
-        Assert.Contains("decimal", e.Message);
+        await Assert.That(e.MissingColumns).IsEquivalentTo(["Name", "Quantity"], CollectionOrdering.Matching);
+        var mismatch = await Assert.That(e.TypeMismatches).HasSingleItem();
+        await Assert.That(mismatch).IsEqualTo(new ColumnTypeMismatch("Price", typeof(string), typeof(decimal)));
+        await Assert.That(e.UnmappedColumns).IsEquivalentTo(["Extra"], CollectionOrdering.Matching);
+        await Assert.That(e.Message).Contains("'Name'");
+        await Assert.That(e.Message).Contains("'Quantity'");
+        await Assert.That(e.Message).Contains("'Price'");
+        await Assert.That(e.Message).Contains("string");
+        await Assert.That(e.Message).Contains("decimal");
     }
 
-    [Fact]
-    public void Message_NamesTheType_TheProblems_TheUnmappedColumns_AndEndsWithTheSql()
+    [Test]
+    public async Task Message_NamesTheType_TheProblems_TheUnmappedColumns_AndEndsWithTheSql()
     {
         const string sql = "SELECT Id, Nme FROM Product WHERE Id = @id";
         var table = Table(("Id", typeof(int)), ("Nme", typeof(string)));
 
-        var e = Assert.Throws<MappingException>(() => Command(sql, table).WithParameter("@id", "secret-value-42").AsEnumerable<Product>().ToList());
+        var e = (await Assert.That(() => Command(sql, table).WithParameter("@id", "secret-value-42").AsEnumerable<Product>().ToList()).ThrowsExactly<MappingException>())!;
 
-        Assert.Contains("Product", e.Message);
-        Assert.Contains("'Name'", e.Message);
-        Assert.Contains("'Nme'", e.Message);
-        Assert.EndsWith(sql, e.Message);
-        Assert.Equal(sql, e.CommandText);
-        Assert.DoesNotContain("secret-value-42", e.Message);
-        Assert.IsAssignableFrom<InvalidOperationException>(e);
+        await Assert.That(e.Message).Contains("Product");
+        await Assert.That(e.Message).Contains("'Name'");
+        await Assert.That(e.Message).Contains("'Nme'");
+        await Assert.That(e.Message).EndsWith(sql);
+        await Assert.That(e.CommandText).IsEqualTo(sql);
+        await Assert.That(e.Message).DoesNotContain("secret-value-42");
+        await Assert.That(e).IsAssignableTo<InvalidOperationException>();
     }
 
-    [Fact]
-    public void TypedColumns_Compatible_Read()
+    [Test]
+    public async Task TypedColumns_Compatible_Read()
     {
         var table = Table(("Id", typeof(int)), ("Price", typeof(decimal)), ("Name", typeof(string)), ("Quantity", typeof(int)));
         table.Rows.Add(1, 12.5m, "x", 3);
 
-        var item = Assert.Single(Command("SELECT", table).AsEnumerable<Priced>());
-        Assert.Equal(12.5m, item.Price);
+        var item = await Assert.That(Command("SELECT", table).AsEnumerable<Priced>()).HasSingleItem();
+        await Assert.That(item.Price).IsEqualTo(12.5m);
     }
 
-    [Fact]
+    [Test]
     public async Task AsEnumerableAsync_Checks()
     {
         var table = Table(("Id", typeof(int)));
-        await Assert.ThrowsAsync<MappingException>(async () =>
+        await Assert.That(async () =>
         {
             await foreach (var _ in Command("SELECT Id", table).AsEnumerableAsync<Product>()) { }
-        });
+        }).ThrowsExactly<MappingException>();
     }
 
-    [Fact]
+    [Test]
     public async Task Single_AndSingleAsync_Check()
     {
         var table = Table(("Id", typeof(int)));
         table.Rows.Add(1);
-        Assert.Throws<MappingException>(() => Command("SELECT Id", table).Single<Product>());
-        await Assert.ThrowsAsync<MappingException>(async () => await Command("SELECT Id", table).SingleAsync<Product>());
+        await Assert.That(() => Command("SELECT Id", table).Single<Product>()).ThrowsExactly<MappingException>();
+        await Assert.That(async () => await Command("SELECT Id", table).SingleAsync<Product>()).ThrowsExactly<MappingException>();
     }
 
-    [Fact]
+    [Test]
     public async Task MultiResultSet_ChecksEachResultSetAgainstItsOwnType()
     {
         DataTable[] Tables()
@@ -166,36 +165,36 @@ public class SchemaCheckTests
             return [products, lines];
         }
 
-        var e = Assert.Throws<MappingException>(() => Command("SELECT 1; SELECT 2", Tables()).AsMultiResultSet<Product, OrderLine>());
-        Assert.Equal(typeof(OrderLine), e.TargetType);
-        Assert.Equal(["LINE_NO"], e.MissingColumns);
+        var e = await Assert.That(() => Command("SELECT 1; SELECT 2", Tables()).AsMultiResultSet<Product, OrderLine>()).ThrowsExactly<MappingException>();
+        await Assert.That(e!.TargetType).IsEqualTo(typeof(OrderLine));
+        await Assert.That(e.MissingColumns).IsEquivalentTo(["LINE_NO"], CollectionOrdering.Matching);
 
-        var e2 = await Assert.ThrowsAsync<MappingException>(() => Command("SELECT 1; SELECT 2", Tables()).AsMultiResultSetAsync<Product, OrderLine>());
-        Assert.Equal(typeof(OrderLine), e2.TargetType);
+        var e2 = await Assert.That(() => Command("SELECT 1; SELECT 2", Tables()).AsMultiResultSetAsync<Product, OrderLine>()).ThrowsExactly<MappingException>();
+        await Assert.That(e2!.TargetType).IsEqualTo(typeof(OrderLine));
     }
 
-    [Fact]
-    public void MultiResultSet_MappingFunctions_AreNotChecked()
+    [Test]
+    public async Task MultiResultSet_MappingFunctions_AreNotChecked()
     {
         var products = Table(("Id", typeof(int)));
         products.Rows.Add(1);
         var lines = Table(("X", typeof(int)));
         var (a, b) = Command("SELECT", products, lines).AsMultiResultSet(r => r.GetInt32(0), r => r.GetInt32(0));
-        Assert.Equal([1], a);
-        Assert.Empty(b);
+        await Assert.That(a).IsEquivalentTo([1], CollectionOrdering.Matching);
+        await Assert.That(b).IsEmpty();
     }
 
-    [Fact]
-    public void MultiResultSet_FewerResultSetsThanTypes_GivesEmptyCollections()
+    [Test]
+    public async Task MultiResultSet_FewerResultSetsThanTypes_GivesEmptyCollections()
     {
         // no result set at all (FieldCount 0) is not checked: there is nothing to read
         using var db = Sqlite();
         var (products, lines) = db.Sql("SELECT Id, Name FROM Product ORDER BY Id").AsMultiResultSet<Product, OrderLine>();
-        Assert.Equal(2, products.Count);
-        Assert.Empty(lines);
+        await Assert.That(products.Count).IsEqualTo(2);
+        await Assert.That(lines).IsEmpty();
     }
 
-    [Fact]
+    [Test]
     public async Task MultiResultSet_FewerResultSetsThanTypes_OnAReaderThatKeepsItsLastResult()
     {
         // DataTableReader stays on its last table when NextResult() returns false: the missing result set must
@@ -208,24 +207,24 @@ public class SchemaCheckTests
         }
 
         var (products, lines) = Command("SELECT", Products()).AsMultiResultSet<Product, OrderLine>();
-        Assert.Single(products);
-        Assert.Empty(lines);
+        await Assert.That(products).HasSingleItem();
+        await Assert.That(lines).IsEmpty();
 
         var (products2, lines2, more) = await Command("SELECT", Products()).AsMultiResultSetAsync<Product, OrderLine, OrderLine>();
-        Assert.Single(products2);
-        Assert.Empty(lines2);
-        Assert.Empty(more);
+        await Assert.That(products2).HasSingleItem();
+        await Assert.That(lines2).IsEmpty();
+        await Assert.That(more).IsEmpty();
     }
 
-    [Fact]
-    public void MappingFunction_IsNotChecked()
+    [Test]
+    public async Task MappingFunction_IsNotChecked()
     {
         var table = Table(("Whatever", typeof(string)));
         table.Rows.Add("x");
-        Assert.Equal(["x"], Command("SELECT", table).AsEnumerable(r => r.GetString(0)));
+        await Assert.That(Command("SELECT", table).AsEnumerable(r => r.GetString(0))).IsEquivalentTo(["x"], CollectionOrdering.Matching);
     }
 
-    [Fact]
+    [Test]
     public void FieldTypeThatThrows_CountsAsCompatible()
     {
         var reader = NSubstitute.Substitute.For<IDataRecord>();

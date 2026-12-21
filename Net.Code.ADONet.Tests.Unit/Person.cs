@@ -1,7 +1,6 @@
 using System.Collections.Generic;
 using System.Data;
 using System.Linq;
-using Xunit;
 
 namespace Net.Code.ADONet.Tests.Unit
 {
@@ -42,31 +41,31 @@ namespace Net.Code.ADONet.Tests.Unit
             return data;
         }
 
-        public static void VerifySingleResultSet(IEnumerable<Person> result)
+        public static async Task VerifySingleResultSet(IEnumerable<Person> result)
         {
-            Assert.Equal(1, result.Single().Id);
+            await Assert.That(result.Single().Id).IsEqualTo(1);
         }
-        public static void VerifyDataTable(DataTable result)
+        public static async Task VerifyDataTable(DataTable result)
         {
-            Assert.Equal(1, result.Rows[0]["Id"]);
+            await Assert.That(result.Rows[0]["Id"]).IsEqualTo(1);
         }
 
-        private static void VerifyIds(IEnumerable<int> all)
+        private static async Task VerifyIds(IEnumerable<int> all)
         {
             var expected = 1;
             foreach (var id in all)
             {
-                Assert.Equal(expected, id);
+                await Assert.That(id).IsEqualTo(expected);
                 expected++;
             }
         }
 
-        public static void VerifyResult(Person result)
+        public static async Task VerifyResult(Person result)
         {
-            VerifyIds(new[] { result.Id });
+            await VerifyIds(new[] { result.Id });
         }
 
-        public static void VerifyMultiResultSet(
+        public static async Task VerifyMultiResultSet(
             IReadOnlyCollection<Person> result1,
             IReadOnlyCollection<Person> result2
             )
@@ -77,10 +76,10 @@ namespace Net.Code.ADONet.Tests.Unit
                 result2
             };
 
-            VerifyIds(from list in lists from item in list select item.Id);
+            await VerifyIds(from list in lists from item in list select item.Id);
         }
 
-        public static void VerifyMultiResultSet(
+        public static async Task VerifyMultiResultSet(
             IReadOnlyCollection<Person> result1,
             IReadOnlyCollection<Person> result2,
             IReadOnlyCollection<Person> result3
@@ -92,9 +91,9 @@ namespace Net.Code.ADONet.Tests.Unit
                 result2,
                 result3
             };
-            VerifyIds(from list in lists from item in list select item.Id);
+            await VerifyIds(from list in lists from item in list select item.Id);
         }
-        public static void VerifyMultiResultSet(
+        public static async Task VerifyMultiResultSet(
             IReadOnlyCollection<Person> result1,
             IReadOnlyCollection<Person> result2,
             IReadOnlyCollection<Person> result3,
@@ -108,9 +107,9 @@ namespace Net.Code.ADONet.Tests.Unit
                 result3,
                 result4,
             };
-            VerifyIds(from list in lists from item in list select item.Id);
+            await VerifyIds(from list in lists from item in list select item.Id);
         }
-        public static void VerifyMultiResultSet(
+        public static async Task VerifyMultiResultSet(
             IReadOnlyCollection<Person> result1,
             IReadOnlyCollection<Person> result2,
             IReadOnlyCollection<Person> result3,
@@ -126,7 +125,7 @@ namespace Net.Code.ADONet.Tests.Unit
                 result4,
                 result5
             };
-            VerifyIds(from list in lists from item in list select item.Id);
+            await VerifyIds(from list in lists from item in list select item.Id);
         }
 
         public static Person From(IDataRecord r) => new()

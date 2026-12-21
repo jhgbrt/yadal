@@ -16,7 +16,6 @@ using Microsoft.CodeAnalysis.CSharp;
 using Microsoft.CodeAnalysis.Diagnostics;
 using Net.Code.ADONet.SourceGenerators;
 using Net.Code.ADONet.SourceGenerators.Sql;
-using Xunit;
 
 namespace Net.Code.ADONet.Tests.Unit.Documentation;
 
@@ -28,7 +27,7 @@ namespace Net.Code.ADONet.Tests.Unit.Documentation;
 /// closing brace. A block marked <c>```csharp fragment</c> is skipped. The SQL analyzer runs too: an example that
 /// shows one of its warnings on purpose must be a fragment.
 /// </summary>
-[Collection(ConsoleCollection.Name)]
+[NotInParallel(ConsoleCollection.Name)]
 public sealed partial class DocumentationSnippetTests
 {
     private static readonly string Docs = FindDocs();
@@ -84,9 +83,9 @@ public sealed partial class DocumentationSnippetTests
         return data;
     }
 
-    [Theory]
-    [MemberData(nameof(Pages))]
-    public void Every_CSharp_example_compiles_and_prints_what_it_says(string page)
+    [Test]
+    [MethodDataSource(nameof(Pages))]
+    public async Task Every_CSharp_example_compiles_and_prints_what_it_says(string page)
     {
         var markdown = File.ReadAllText(Path.Combine(Docs, page));
         var document = Markdown.Parse(markdown, new MarkdownPipelineBuilder().UseYamlFrontMatter().Build());
@@ -130,11 +129,11 @@ public sealed partial class DocumentationSnippetTests
             }
         }
 
-        Assert.True(problems.Count == 0, string.Join(Environment.NewLine + Environment.NewLine, problems));
+        await Assert.That(problems.Count == 0).IsTrue().Because(string.Join(Environment.NewLine + Environment.NewLine, problems));
     }
 
-    [Fact]
-    public void The_output_comments_are_found()
+    [Test]
+    public async Task The_output_comments_are_found()
     {
         var code = """
             Console.WriteLine(1); // one
@@ -150,11 +149,11 @@ public sealed partial class DocumentationSnippetTests
             // 4
             """;
 
-        Assert.Equal(["one", "2", "3", "4"], ExpectedOutput(code));
+        await Assert.That(ExpectedOutput(code)).IsEquivalentTo(["one", "2", "3", "4"], CollectionOrdering.Matching);
     }
 
-    [Fact]
-    public void The_source_generator_runs_on_examples()
+    [Test]
+    public async Task The_source_generator_runs_on_examples()
     {
         var code = """
             using Net.Code.ADONet;
@@ -166,12 +165,12 @@ public sealed partial class DocumentationSnippetTests
             """;
 
         var (image, errors) = Compile(code);
-        Assert.Empty(errors);
-        Assert.Equal(["ProductMapper"], Run(image!));
+        await Assert.That(errors).IsEmpty();
+        await Assert.That(Run(image!)).IsEquivalentTo(["ProductMapper"], CollectionOrdering.Matching);
     }
 
-    [Fact]
-    public void The_SQL_analyzer_runs_on_examples()
+    [Test]
+    public async Task The_SQL_analyzer_runs_on_examples()
     {
         var code = """
             using Net.Code.ADONet;
@@ -180,7 +179,7 @@ public sealed partial class DocumentationSnippetTests
             """;
 
         var (_, errors) = Compile(code);
-        Assert.Equal("ADONET003", Assert.Single(errors).Id);
+        await Assert.That((await Assert.That(errors).HasSingleItem()).Id).IsEqualTo("ADONET003");
     }
 
     /// <summary>The lines an example says it prints, in order.</summary>
@@ -240,7 +239,7 @@ public sealed partial class DocumentationSnippetTests
     /// <summary>Runs a compiled program in a temporary folder and returns the lines it printed, in the invariant culture.</summary>
     internal static List<string> Run(byte[] image)
     {
-        var assembly = Assembly.Load(image);
+        var assembly = System.Reflection.Assembly.Load(image);
         var entry = assembly.EntryPoint!;
         ResolveEventHandler resolve = (_, args) => args.Name == assembly.FullName ? assembly : null;
         var original = Console.Out;
@@ -248,7 +247,11 @@ public sealed partial class DocumentationSnippetTests
         var directory = Environment.CurrentDirectory;
         var scratch = Directory.CreateTempSubdirectory("yadal-docs-");
         using var output = new StringWriter(CultureInfo.InvariantCulture);
+        // The example's output is what the test checks: the tests that use the console run one at a time
+        // (NotInParallel ConsoleCollection), and the writer is restored below.
+#pragma warning disable TUnit0055
         Console.SetOut(output);
+#pragma warning restore TUnit0055
         AppDomain.CurrentDomain.AssemblyResolve += resolve;
         CultureInfo.CurrentCulture = CultureInfo.InvariantCulture;
         Environment.CurrentDirectory = scratch.FullName;
@@ -262,7 +265,9 @@ public sealed partial class DocumentationSnippetTests
         }
         finally
         {
+#pragma warning disable TUnit0055 // restores the writer replaced above
             Console.SetOut(original);
+#pragma warning restore TUnit0055
             AppDomain.CurrentDomain.AssemblyResolve -= resolve;
             CultureInfo.CurrentCulture = culture;
             Environment.CurrentDirectory = directory;
@@ -311,8 +316,7 @@ public sealed partial class DocumentationSnippetTests
 }
 
 /// <summary>Tests that redirect the console or change the current folder run one at a time.</summary>
-[CollectionDefinition(Name, DisableParallelization = true)]
-public sealed class ConsoleCollection
+public static class ConsoleCollection
 {
     public const string Name = "Console";
 }

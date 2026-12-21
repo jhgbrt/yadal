@@ -1,7 +1,6 @@
 using System;
 using System.Data;
 using System.Linq;
-using Xunit;
 
 namespace Net.Code.ADONet.Tests.Unit.ConvertToTests
 {
@@ -13,42 +12,42 @@ namespace Net.Code.ADONet.Tests.Unit.ConvertToTests
         static readonly DateOnly Date = new(2000, 1, 2);
         static readonly TimeOnly Time = new(13, 14, 15);
 
-        [Fact]
-        public void DateOnly_ToDateTime() => Assert.Equal(new DateTime(2000, 1, 2), ConvertTo<DateTime>.From(Date));
+        [Test]
+        public async Task DateOnly_ToDateTime() => await Assert.That(ConvertTo<DateTime>.From(Date)).IsEqualTo(new DateTime(2000, 1, 2));
 
-        [Fact]
-        public void DateOnly_ToNullableDateTime() => Assert.Equal(new DateTime(2000, 1, 2), ConvertTo<DateTime?>.From(Date));
+        [Test]
+        public async Task DateOnly_ToNullableDateTime() => await Assert.That(ConvertTo<DateTime?>.From(Date)).IsEqualTo(new DateTime(2000, 1, 2));
 
-        [Fact]
-        public void DateTime_ToDateOnly() => Assert.Equal(Date, ConvertTo<DateOnly>.From(new DateTime(2000, 1, 2)));
+        [Test]
+        public async Task DateTime_ToDateOnly() => await Assert.That(ConvertTo<DateOnly>.From(new DateTime(2000, 1, 2))).IsEqualTo(Date);
 
-        [Fact]
-        public void DateTime_ToNullableDateOnly() => Assert.Equal(Date, ConvertTo<DateOnly?>.From(new DateTime(2000, 1, 2)));
+        [Test]
+        public async Task DateTime_ToNullableDateOnly() => await Assert.That(ConvertTo<DateOnly?>.From(new DateTime(2000, 1, 2))).IsEqualTo(Date);
 
-        [Fact]
-        public void DateOnly_ToDateOnly() => Assert.Equal(Date, ConvertTo<DateOnly>.From(Date));
+        [Test]
+        public async Task DateOnly_ToDateOnly() => await Assert.That(ConvertTo<DateOnly>.From(Date)).IsEqualTo(Date);
 
-        [Fact]
-        public void DbNull_ToNullableDateOnly() => Assert.Null(ConvertTo<DateOnly?>.From(DBNull.Value));
+        [Test]
+        public async Task DbNull_ToNullableDateOnly() => await Assert.That(ConvertTo<DateOnly?>.From(DBNull.Value)).IsNull();
 
-        [Fact]
-        public void TimeOnly_ToTimeSpan() => Assert.Equal(new TimeSpan(13, 14, 15), ConvertTo<TimeSpan>.From(Time));
+        [Test]
+        public async Task TimeOnly_ToTimeSpan() => await Assert.That(ConvertTo<TimeSpan>.From(Time)).IsEqualTo(new TimeSpan(13, 14, 15));
 
-        [Fact]
-        public void TimeOnly_ToNullableTimeSpan() => Assert.Equal(new TimeSpan(13, 14, 15), ConvertTo<TimeSpan?>.From(Time));
+        [Test]
+        public async Task TimeOnly_ToNullableTimeSpan() => await Assert.That(ConvertTo<TimeSpan?>.From(Time)).IsEqualTo(new TimeSpan(13, 14, 15));
 
-        [Fact]
-        public void TimeSpan_ToTimeOnly() => Assert.Equal(Time, ConvertTo<TimeOnly>.From(new TimeSpan(13, 14, 15)));
+        [Test]
+        public async Task TimeSpan_ToTimeOnly() => await Assert.That(ConvertTo<TimeOnly>.From(new TimeSpan(13, 14, 15))).IsEqualTo(Time);
 
-        [Fact]
-        public void TimeSpan_ToNullableTimeOnly() => Assert.Equal(Time, ConvertTo<TimeOnly?>.From(new TimeSpan(13, 14, 15)));
+        [Test]
+        public async Task TimeSpan_ToNullableTimeOnly() => await Assert.That(ConvertTo<TimeOnly?>.From(new TimeSpan(13, 14, 15))).IsEqualTo(Time);
 
-        [Fact]
-        public void DateTimeOffset_ToDateTimeOffset()
+        [Test]
+        public async Task DateTimeOffset_ToDateTimeOffset()
         {
             // DateTimeOffset is not IConvertible either; a value of the exact target type must pass through.
             var value = new DateTimeOffset(2000, 1, 2, 3, 4, 5, TimeSpan.FromHours(2));
-            Assert.Equal(value, ConvertTo<DateTimeOffset>.From(value));
+            await Assert.That(ConvertTo<DateTimeOffset>.From(value)).IsEqualTo(value);
         }
 
         public class PersonWithDateTime
@@ -97,30 +96,30 @@ namespace Net.Code.ADONet.Tests.Unit.ConvertToTests
             return result.ToArray();
         }
 
-        [Fact]
-        public void Class_WithDateTimeProperties_MapsFromDateOnlyColumns()
+        [Test]
+        public async Task Class_WithDateTimeProperties_MapsFromDateOnlyColumns()
         {
             var people = Map<PersonWithDateTime>(NpgsqlLikeReader());
-            Assert.Equal(new DateTime(2000, 1, 2), people[0].BirthDate);
-            Assert.Null(people[0].LastSeen);
-            Assert.Equal(new DateTime(2024, 5, 6), people[1].LastSeen);
+            await Assert.That(people[0].BirthDate).IsEqualTo(new DateTime(2000, 1, 2));
+            await Assert.That(people[0].LastSeen).IsNull();
+            await Assert.That(people[1].LastSeen).IsEqualTo(new DateTime(2024, 5, 6));
         }
 
-        [Fact]
-        public void Record_WithDateTimeParameters_MapsFromDateOnlyColumns()
+        [Test]
+        public async Task Record_WithDateTimeParameters_MapsFromDateOnlyColumns()
         {
             var people = Map<PersonRecordWithDateTime>(NpgsqlLikeReader());
-            Assert.Equal(new PersonRecordWithDateTime(1, new DateTime(2000, 1, 2), null), people[0]);
-            Assert.Equal(new PersonRecordWithDateTime(2, new DateTime(2000, 1, 2), new DateTime(2024, 5, 6)), people[1]);
+            await Assert.That(people[0]).IsEqualTo(new PersonRecordWithDateTime(1, new DateTime(2000, 1, 2), null));
+            await Assert.That(people[1]).IsEqualTo(new PersonRecordWithDateTime(2, new DateTime(2000, 1, 2), new DateTime(2024, 5, 6)));
         }
 
-        [Fact]
-        public void Class_WithDateOnlyProperties_MapsFromDateTimeColumns()
+        [Test]
+        public async Task Class_WithDateOnlyProperties_MapsFromDateTimeColumns()
         {
             var people = Map<PersonWithDateOnly>(SqlServerLikeReader());
-            Assert.Equal(Date, people[0].BirthDate);
-            Assert.Null(people[0].LastSeen);
-            Assert.Equal(new DateOnly(2024, 5, 6), people[1].LastSeen);
+            await Assert.That(people[0].BirthDate).IsEqualTo(Date);
+            await Assert.That(people[0].LastSeen).IsNull();
+            await Assert.That(people[1].LastSeen).IsEqualTo(new DateOnly(2024, 5, 6));
         }
     }
 }

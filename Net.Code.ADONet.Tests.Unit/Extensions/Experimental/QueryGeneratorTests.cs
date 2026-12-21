@@ -1,7 +1,6 @@
 using System.Collections.Generic;
 using System.ComponentModel.DataAnnotations;
 using System.ComponentModel.DataAnnotations.Schema;
-using Xunit;
 
 namespace Net.Code.ADONet.Tests.Unit.Extensions.Experimental
 {
@@ -33,41 +32,41 @@ namespace Net.Code.ADONet.Tests.Unit.Extensions.Experimental
     {
         Query query = QueryFactory<MyEntityWithGeneratedId>.Get(MappingConvention.Default);
 
-        [Fact]
-        public void Insert()
+        [Test]
+        public async Task Insert()
         {
             var sql = query.Insert;
-            Assert.Equal("INSERT INTO MyEntityWithGeneratedId (Name, Description) VALUES (@Name, @Description)", sql);
+            await Assert.That(sql).IsEqualTo("INSERT INTO MyEntityWithGeneratedId (Name, Description) VALUES (@Name, @Description)");
         }
-        [Fact]
-        public void Delete()
+        [Test]
+        public async Task Delete()
         {
             var sql = query.Delete;
-            Assert.Equal("DELETE FROM MyEntityWithGeneratedId WHERE Id = @Id", sql);
+            await Assert.That(sql).IsEqualTo("DELETE FROM MyEntityWithGeneratedId WHERE Id = @Id");
         }
-        [Fact]
-        public void Update()
+        [Test]
+        public async Task Update()
         {
             var sql = query.Update;
-            Assert.Equal("UPDATE MyEntityWithGeneratedId SET Name = @Name, Description = @Description WHERE Id = @Id", sql);
+            await Assert.That(sql).IsEqualTo("UPDATE MyEntityWithGeneratedId SET Name = @Name, Description = @Description WHERE Id = @Id");
         }
-        [Fact]
-        public void Select()
+        [Test]
+        public async Task Select()
         {
             var sql = query.Select;
-            Assert.Equal("SELECT Id, Name, Description FROM MyEntityWithGeneratedId WHERE Id = @Id", sql);
+            await Assert.That(sql).IsEqualTo("SELECT Id, Name, Description FROM MyEntityWithGeneratedId WHERE Id = @Id");
         }
-        [Fact]
-        public void SelectAll()
+        [Test]
+        public async Task SelectAll()
         {
             var sql = query.SelectAll;
-            Assert.Equal("SELECT Id, Name, Description FROM MyEntityWithGeneratedId", sql);
+            await Assert.That(sql).IsEqualTo("SELECT Id, Name, Description FROM MyEntityWithGeneratedId");
         }
-        [Fact]
-        public void Count()
+        [Test]
+        public async Task Count()
         {
             var sql = query.Count;
-            Assert.Equal("SELECT COUNT(*) FROM MyEntityWithGeneratedId", sql);
+            await Assert.That(sql).IsEqualTo("SELECT COUNT(*) FROM MyEntityWithGeneratedId");
         }
     }
 
@@ -76,41 +75,41 @@ namespace Net.Code.ADONet.Tests.Unit.Extensions.Experimental
     {
         Query query = QueryFactory<MyEntity>.Get(DbConfig.FromProviderName("Oracle").MappingConvention);
 
-        [Fact]
-        public void Insert()
+        [Test]
+        public async Task Insert()
         {
             var sql = query.Insert;
-            Assert.Equal("INSERT INTO MY_ENTITY (MY_ENTITY_ID, NAME, DESCRIPTION) VALUES (:MyEntityId, :Name, :Description)", sql);
+            await Assert.That(sql).IsEqualTo("INSERT INTO MY_ENTITY (MY_ENTITY_ID, NAME, DESCRIPTION) VALUES (:MyEntityId, :Name, :Description)");
         }
-        [Fact]
-        public void Delete()
+        [Test]
+        public async Task Delete()
         {
             var sql = query.Delete;
-            Assert.Equal("DELETE FROM MY_ENTITY WHERE MY_ENTITY_ID = :MyEntityId", sql);
+            await Assert.That(sql).IsEqualTo("DELETE FROM MY_ENTITY WHERE MY_ENTITY_ID = :MyEntityId");
         }
-        [Fact]
-        public void Update()
+        [Test]
+        public async Task Update()
         {
             var sql = query.Update;
-            Assert.Equal("UPDATE MY_ENTITY SET NAME = :Name, DESCRIPTION = :Description WHERE MY_ENTITY_ID = :MyEntityId", sql);
+            await Assert.That(sql).IsEqualTo("UPDATE MY_ENTITY SET NAME = :Name, DESCRIPTION = :Description WHERE MY_ENTITY_ID = :MyEntityId");
         }
-        [Fact]
-        public void Select()
+        [Test]
+        public async Task Select()
         {
             var sql = query.Select;
-            Assert.Equal("SELECT MY_ENTITY_ID, NAME, DESCRIPTION FROM MY_ENTITY WHERE MY_ENTITY_ID = :MyEntityId", sql);
+            await Assert.That(sql).IsEqualTo("SELECT MY_ENTITY_ID, NAME, DESCRIPTION FROM MY_ENTITY WHERE MY_ENTITY_ID = :MyEntityId");
         }
-        [Fact]
-        public void SelectAll()
+        [Test]
+        public async Task SelectAll()
         {
             var sql = query.SelectAll;
-            Assert.Equal("SELECT MY_ENTITY_ID, NAME, DESCRIPTION FROM MY_ENTITY", sql);
+            await Assert.That(sql).IsEqualTo("SELECT MY_ENTITY_ID, NAME, DESCRIPTION FROM MY_ENTITY");
         }
-        [Fact]
-        public void Count()
+        [Test]
+        public async Task Count()
         {
             var sql = query.Count;
-            Assert.Equal("SELECT COUNT(*) FROM MY_ENTITY", sql);
+            await Assert.That(sql).IsEqualTo("SELECT COUNT(*) FROM MY_ENTITY");
         }
     }
 
@@ -118,41 +117,41 @@ namespace Net.Code.ADONet.Tests.Unit.Extensions.Experimental
     {
         Query query = QueryFactory<MyEntity>.Get(DbConfig.FromProviderName("Npgsql").MappingConvention);
 
-        [Fact]
-        public void Insert()
+        [Test]
+        public async Task Insert()
         {
             var sql = query.Insert;
-            Assert.Equal("INSERT INTO my_entity (my_entity_id, name, description) VALUES (@MyEntityId, @Name, @Description)", sql);
+            await Assert.That(sql).IsEqualTo("INSERT INTO my_entity (my_entity_id, name, description) VALUES (@MyEntityId, @Name, @Description)");
         }
-        [Fact]
-        public void Delete()
+        [Test]
+        public async Task Delete()
         {
             var sql = query.Delete;
-            Assert.Equal("DELETE FROM my_entity WHERE my_entity_id = @MyEntityId", sql);
+            await Assert.That(sql).IsEqualTo("DELETE FROM my_entity WHERE my_entity_id = @MyEntityId");
         }
-        [Fact]
-        public void Update()
+        [Test]
+        public async Task Update()
         {
             var sql = query.Update;
-            Assert.Equal("UPDATE my_entity SET name = @Name, description = @Description WHERE my_entity_id = @MyEntityId", sql);
+            await Assert.That(sql).IsEqualTo("UPDATE my_entity SET name = @Name, description = @Description WHERE my_entity_id = @MyEntityId");
         }
-        [Fact]
-        public void Select()
+        [Test]
+        public async Task Select()
         {
             var sql = query.Select;
-            Assert.Equal("SELECT my_entity_id, name, description FROM my_entity WHERE my_entity_id = @MyEntityId", sql);
+            await Assert.That(sql).IsEqualTo("SELECT my_entity_id, name, description FROM my_entity WHERE my_entity_id = @MyEntityId");
         }
-        [Fact]
-        public void SelectAll()
+        [Test]
+        public async Task SelectAll()
         {
             var sql = query.SelectAll;
-            Assert.Equal("SELECT my_entity_id, name, description FROM my_entity", sql);
+            await Assert.That(sql).IsEqualTo("SELECT my_entity_id, name, description FROM my_entity");
         }
-        [Fact]
-        public void Count()
+        [Test]
+        public async Task Count()
         {
             var sql = query.Count;
-            Assert.Equal("SELECT COUNT(*) FROM my_entity", sql);
+            await Assert.That(sql).IsEqualTo("SELECT COUNT(*) FROM my_entity");
         }
     }
 
@@ -160,41 +159,41 @@ namespace Net.Code.ADONet.Tests.Unit.Extensions.Experimental
     {
         Query query = QueryFactory<MyEntityWithCompositeKey>.Get(DbConfig.FromProviderName("Oracle").MappingConvention);
 
-        [Fact]
-        public void Insert()
+        [Test]
+        public async Task Insert()
         {
             var sql = query.Insert;
-            Assert.Equal("INSERT INTO MY_ENTITY_WITH_COMPOSITE_KEY (PARENT, NAME, DESCRIPTION) VALUES (:Parent, :Name, :Description)", sql);
+            await Assert.That(sql).IsEqualTo("INSERT INTO MY_ENTITY_WITH_COMPOSITE_KEY (PARENT, NAME, DESCRIPTION) VALUES (:Parent, :Name, :Description)");
         }
-        [Fact]
-        public void Delete()
+        [Test]
+        public async Task Delete()
         {
             var sql = query.Delete;
-            Assert.Equal("DELETE FROM MY_ENTITY_WITH_COMPOSITE_KEY WHERE PARENT = :Parent AND NAME = :Name", sql);
+            await Assert.That(sql).IsEqualTo("DELETE FROM MY_ENTITY_WITH_COMPOSITE_KEY WHERE PARENT = :Parent AND NAME = :Name");
         }
-        [Fact]
-        public void Update()
+        [Test]
+        public async Task Update()
         {
             var sql = query.Update;
-            Assert.Equal("UPDATE MY_ENTITY_WITH_COMPOSITE_KEY SET DESCRIPTION = :Description WHERE PARENT = :Parent AND NAME = :Name", sql);
+            await Assert.That(sql).IsEqualTo("UPDATE MY_ENTITY_WITH_COMPOSITE_KEY SET DESCRIPTION = :Description WHERE PARENT = :Parent AND NAME = :Name");
         }
-        [Fact]
-        public void Select()
+        [Test]
+        public async Task Select()
         {
             var sql = query.Select;
-            Assert.Equal("SELECT PARENT, NAME, DESCRIPTION FROM MY_ENTITY_WITH_COMPOSITE_KEY WHERE PARENT = :Parent AND NAME = :Name", sql);
+            await Assert.That(sql).IsEqualTo("SELECT PARENT, NAME, DESCRIPTION FROM MY_ENTITY_WITH_COMPOSITE_KEY WHERE PARENT = :Parent AND NAME = :Name");
         }
-        [Fact]
-        public void SelectAll()
+        [Test]
+        public async Task SelectAll()
         {
             var sql = query.SelectAll;
-            Assert.Equal("SELECT PARENT, NAME, DESCRIPTION FROM MY_ENTITY_WITH_COMPOSITE_KEY", sql);
+            await Assert.That(sql).IsEqualTo("SELECT PARENT, NAME, DESCRIPTION FROM MY_ENTITY_WITH_COMPOSITE_KEY");
         }
-        [Fact]
-        public void Count()
+        [Test]
+        public async Task Count()
         {
             var sql = query.Count;
-            Assert.Equal("SELECT COUNT(*) FROM MY_ENTITY_WITH_COMPOSITE_KEY", sql);
+            await Assert.That(sql).IsEqualTo("SELECT COUNT(*) FROM MY_ENTITY_WITH_COMPOSITE_KEY");
         }
     }
 
@@ -207,23 +206,23 @@ namespace Net.Code.ADONet.Tests.Unit.Extensions.Experimental
             [Key] public int AddressId { get; set; }
         }
 
-        [Fact]
-        public void IntegerKeyValue()
+        [Test]
+        public async Task IntegerKeyValue()
         {
             var key = QueryFactory<Person>.ToKey(5);
-            Assert.True(key.values.Equals(new[] { ("Id", (object)5) }));
+            await Assert.That(key.values.Equals(new[] { ("Id", (object)5) })).IsTrue();
         }
-        [Fact]
-        public void IntegerKeyPropertyValue()
+        [Test]
+        public async Task IntegerKeyPropertyValue()
         {
             var key = QueryFactory<Person>.ToKey(new { Id = 5 });
-            Assert.True(key.values.Equals(new[] { ("Id", (object)5) }));
+            await Assert.That(key.values.Equals(new[] { ("Id", (object)5) })).IsTrue();
         }
-        [Fact]
-        public void CompositeKeyValue()
+        [Test]
+        public async Task CompositeKeyValue()
         {
             var key = QueryFactory<PersonAddress>.ToKey(new { PersonId = 5, AddressId = 6 });
-            Assert.True(key.values.Equals(new[] { ("PersonId", (object)5), ("AddressId", (object)6) }));
+            await Assert.That(key.values.Equals(new[] { ("PersonId", (object)5), ("AddressId", (object)6) })).IsTrue();
         }
 
     }
@@ -232,46 +231,46 @@ namespace Net.Code.ADONet.Tests.Unit.Extensions.Experimental
     {
         ValueList<int?> list = [1, 2, null, 3];
 
-        [Fact]
-        public void Equals_SameTypeAndValues_Succeeds()
+        [Test]
+        public async Task Equals_SameTypeAndValues_Succeeds()
         {
             ValueList<int?> other = [1, 2, null, 3];
-            Assert.True(list.Equals(other));
+            await Assert.That(list.Equals(other)).IsTrue();
         }
 
-        [Fact]
-        public void Equals_SameTypeOtherValues_Fails()
+        [Test]
+        public async Task Equals_SameTypeOtherValues_Fails()
         {
             ValueList<int?> other = [1, 2, null, 4];
-            Assert.False(list.Equals(other));
+            await Assert.That(list.Equals(other)).IsFalse();
         }
 
-        [Fact]
-        public void Equals_SameUnderlyingTypeAndValues_Succeeds()
+        [Test]
+        public async Task Equals_SameUnderlyingTypeAndValues_Succeeds()
         {
             List<int?> other = [1, 2, null, 3];
-            Assert.True(list.Equals(other));
+            await Assert.That(list.Equals(other)).IsTrue();
         }
 
-        [Fact]
-        public void Equals_SameUnderlyingTypeOtherValues_Fails()
+        [Test]
+        public async Task Equals_SameUnderlyingTypeOtherValues_Fails()
         {
             List<int?> other = [1, 2, null, 4];
-            Assert.False(list.Equals(other));
+            await Assert.That(list.Equals(other)).IsFalse();
         }
 
-        [Fact]
-        public void Equals_SameUnderlyingTypeDefinedAsObjectAndSameValues_Succeeds()
+        [Test]
+        public async Task Equals_SameUnderlyingTypeDefinedAsObjectAndSameValues_Succeeds()
         {
             List<object?> other = [1, 2, null, 3];
-            Assert.True(list.Equals(other));
+            await Assert.That(list.Equals(other)).IsTrue();
         }
 
-        [Fact]
-        public void Equals_SameUnderlyingTypeDefinedAsObjectAndOtherValues_Fails()
+        [Test]
+        public async Task Equals_SameUnderlyingTypeDefinedAsObjectAndOtherValues_Fails()
         {
             List<object?> other = [1, 2, null, 4];
-            Assert.False(list.Equals(other));
+            await Assert.That(list.Equals(other)).IsFalse();
         }
     }
 }

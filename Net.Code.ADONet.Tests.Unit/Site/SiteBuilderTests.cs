@@ -6,7 +6,6 @@ using System.IO;
 using System.Linq;
 using System.Text.RegularExpressions;
 using Net.Code.ADONet.Site;
-using Xunit;
 
 namespace Net.Code.ADONet.Tests.Unit.Site;
 
@@ -25,145 +24,141 @@ public sealed partial class SiteBuilderTests : IDisposable
         try { _root.Delete(recursive: true); } catch (IOException) { }
     }
 
-    [Fact]
-    public void LlmsTxt_FollowsTheNavigation()
+    [Test]
+    public async Task LlmsTxt_FollowsTheNavigation()
     {
         var (output, result) = Build(withAgentGuide: false);
 
-        Assert.Empty(result.Errors);
+        await Assert.That(result.Errors).IsEmpty();
         var llms = Read(output, "llms.txt");
-        Assert.StartsWith("# Lib\n\n> A small library. Not an ORM.\n", llms);
-        Assert.Equal(["Get started", "Guide", "Optional"], Headings(llms));
-        Assert.Equal(
-            [
+        await Assert.That(llms).StartsWith("# Lib\n\n> A small library. Not an ORM.\n");
+        await Assert.That(Headings(llms)).IsEquivalentTo(["Get started", "Guide", "Optional"], CollectionOrdering.Matching);
+        await Assert.That(Entries(llms)).IsEquivalentTo([
                 ("Overview", SiteUrl + "index.md", "The home page description."),
                 ("Connections", SiteUrl + "CONNECTIONS.md", "A `Db` wraps one connection and opens it when the first command runs."),
                 ("Reading", SiteUrl + "guide/READING.md", "Read rows into records."),
-            ],
-            Entries(llms));
-        Assert.EndsWith("\n## Optional\n\n- [llms-full.txt](" + SiteUrl + "llms-full.txt): every page above in one file.\n", llms);
+            ], CollectionOrdering.Matching);
+        await Assert.That(llms).EndsWith("\n## Optional\n\n- [llms-full.txt](" + SiteUrl + "llms-full.txt): every page above in one file.\n");
     }
 
-    [Fact]
-    public void LlmsTxt_ListsTheAgentGuideFirst_InItsOwnSection()
+    [Test]
+    public async Task LlmsTxt_ListsTheAgentGuideFirst_InItsOwnSection()
     {
         var (output, result) = Build(withAgentGuide: true);
 
-        Assert.Empty(result.Errors);
+        await Assert.That(result.Errors).IsEmpty();
         var llms = Read(output, "llms.txt");
-        Assert.Equal(["Agent guide", "Get started", "Guide", "Optional"], Headings(llms));
-        Assert.Equal(SiteUrl + "FOR_AGENTS.md", AnyLink().Match(llms).Groups["url"].Value);
+        await Assert.That(Headings(llms)).IsEquivalentTo(["Agent guide", "Get started", "Guide", "Optional"], CollectionOrdering.Matching);
+        await Assert.That(AnyLink().Match(llms).Groups["url"].Value).IsEqualTo(SiteUrl + "FOR_AGENTS.md");
         var entries = Entries(llms);
-        Assert.Equal(("For agents", SiteUrl + "FOR_AGENTS.md", "The one way to do each task."), entries[0]);
-        Assert.Single(entries, entry => entry.Url.EndsWith("/FOR_AGENTS.md", StringComparison.Ordinal));
-        Assert.Equal(4, entries.Count);
+        await Assert.That(entries[0]).IsEqualTo(("For agents", SiteUrl + "FOR_AGENTS.md", "The one way to do each task."));
+        await Assert.That(entries).HasSingleItem(entry => entry.Url.EndsWith("/FOR_AGENTS.md", StringComparison.Ordinal));
+        await Assert.That(entries.Count).IsEqualTo(4);
     }
 
-    [Fact]
-    public void LlmsTxt_LinksResolveToPublishedMarkdown()
+    [Test]
+    public async Task LlmsTxt_LinksResolveToPublishedMarkdown()
     {
         var (output, result) = Build(withAgentGuide: true);
 
-        Assert.Empty(result.Errors);
+        await Assert.That(result.Errors).IsEmpty();
         foreach (var (_, url, _) in Entries(Read(output, "llms.txt")))
         {
-            Assert.StartsWith(SiteUrl, url);
-            Assert.EndsWith(".md", url);
-            Assert.True(File.Exists(Path.Combine(output, url[SiteUrl.Length..])), url);
+            await Assert.That(url).StartsWith(SiteUrl);
+            await Assert.That(url).EndsWith(".md");
+            await Assert.That(File.Exists(Path.Combine(output, url[SiteUrl.Length..]))).IsTrue().Because(url);
         }
     }
 
-    [Fact]
-    public void LlmsFull_HoldsEveryListedPage_InNavigationOrder()
+    [Test]
+    public async Task LlmsFull_HoldsEveryListedPage_InNavigationOrder()
     {
         var (output, result) = Build(withAgentGuide: true);
 
-        Assert.Empty(result.Errors);
+        await Assert.That(result.Errors).IsEmpty();
         var full = Read(output, "llms-full.txt");
-        Assert.StartsWith("# Lib\n\n> A small library. Not an ORM.\n", full);
-        Assert.Equal(
-            [SiteUrl + "FOR_AGENTS.md", SiteUrl + "index.md", SiteUrl + "CONNECTIONS.md", SiteUrl + "guide/READING.md"],
-            SourceLine().Matches(full).Select(match => match.Groups["url"].Value));
-        Assert.Contains("Page: Connections\nSource: " + SiteUrl + "CONNECTIONS.md\n", full);
-        Assert.DoesNotContain("Hidden page", full);
-        Assert.DoesNotContain("layout: home", full);
+        await Assert.That(full).StartsWith("# Lib\n\n> A small library. Not an ORM.\n");
+        await Assert.That(SourceLine().Matches(full).Select(match => match.Groups["url"].Value)).IsEquivalentTo([SiteUrl + "FOR_AGENTS.md", SiteUrl + "index.md", SiteUrl + "CONNECTIONS.md", SiteUrl + "guide/READING.md"], CollectionOrdering.Matching);
+        await Assert.That(full).Contains("Page: Connections\nSource: " + SiteUrl + "CONNECTIONS.md\n");
+        await Assert.That(full).DoesNotContain("Hidden page");
+        await Assert.That(full).DoesNotContain("layout: home");
 
         // Links are absolute, since the file is read away from the site.
-        Assert.Contains("[reading](" + SiteUrl + "guide/READING.md#rows)", full);
-        Assert.Contains("[the repository readme](https://github.com/owner/lib/blob/main/README.md)", full);
-        Assert.Contains("[connections](" + SiteUrl + "CONNECTIONS.md)", full);
+        await Assert.That(full).Contains("[reading](" + SiteUrl + "guide/READING.md#rows)");
+        await Assert.That(full).Contains("[the repository readme](https://github.com/owner/lib/blob/main/README.md)");
+        await Assert.That(full).Contains("[connections](" + SiteUrl + "CONNECTIONS.md)");
     }
 
-    [Fact]
-    public void LlmsFull_GivesAHomePage_AsItsTitleDescriptionAndCode_WithoutHtml()
+    [Test]
+    public async Task LlmsFull_GivesAHomePage_AsItsTitleDescriptionAndCode_WithoutHtml()
     {
         var (output, result) = Build(withAgentGuide: false);
 
-        Assert.Empty(result.Errors);
+        await Assert.That(result.Errors).IsEmpty();
         var full = Read(output, "llms-full.txt");
         var overview = full[full.IndexOf("Page: Overview\n", StringComparison.Ordinal)..full.IndexOf("Page: Connections\n", StringComparison.Ordinal)];
-        Assert.Contains("# Lib\n\nThe home page description.\n", overview);
-        Assert.Contains("```csharp\nvar db = new Db();\n```", overview);
-        Assert.DoesNotContain("<div", overview);
-        Assert.DoesNotContain("CONNECTIONS.html", overview);
+        await Assert.That(overview).Contains("# Lib\n\nThe home page description.\n");
+        await Assert.That(overview).Contains("```csharp\nvar db = new Db();\n```");
+        await Assert.That(overview).DoesNotContain("<div");
+        await Assert.That(overview).DoesNotContain("CONNECTIONS.html");
     }
 
-    [Fact]
-    public void MarkdownCopies_ArePublishedNextToEveryPage()
+    [Test]
+    public async Task MarkdownCopies_ArePublishedNextToEveryPage()
     {
         var (output, result) = Build(withAgentGuide: false);
 
-        Assert.Empty(result.Errors);
+        await Assert.That(result.Errors).IsEmpty();
         foreach (var page in new[] { "index", "CONNECTIONS", "guide/READING", "HIDDEN" })
         {
-            Assert.True(File.Exists(Path.Combine(output, page + ".html")), page + ".html");
-            Assert.True(File.Exists(Path.Combine(output, page + ".md")), page + ".md");
+            await Assert.That(File.Exists(Path.Combine(output, page + ".html"))).IsTrue().Because(page + ".html");
+            await Assert.That(File.Exists(Path.Combine(output, page + ".md"))).IsTrue().Because(page + ".md");
         }
 
         var copy = Read(output, "CONNECTIONS.md");
-        Assert.Contains("[reading](guide/READING.md#rows)", copy);
-        Assert.Contains("[the repository readme](https://github.com/owner/lib/blob/main/README.md)", copy);
-        Assert.Contains("[connections](../CONNECTIONS.md)", Read(output, "guide/READING.md"));
+        await Assert.That(copy).Contains("[reading](guide/READING.md#rows)");
+        await Assert.That(copy).Contains("[the repository readme](https://github.com/owner/lib/blob/main/README.md)");
+        await Assert.That(Read(output, "guide/READING.md")).Contains("[connections](../CONNECTIONS.md)");
     }
 
-    [Fact]
-    public void LinkChecker_ReportsBrokenLinksInTheLlmsFiles()
+    [Test]
+    public async Task LinkChecker_ReportsBrokenLinksInTheLlmsFiles()
     {
         var (output, result) = Build(withAgentGuide: false);
-        Assert.Empty(result.Errors);
+        await Assert.That(result.Errors).IsEmpty();
 
         File.AppendAllText(Path.Combine(output, "llms.txt"), "\n- [Missing](" + SiteUrl + "MISSING.md): not published\n");
         File.AppendAllText(Path.Combine(output, "llms-full.txt"), "\nSee [missing](MISSING.md).\n");
 
         var errors = LinkChecker.Check(output, [], SiteUrl);
 
-        Assert.Contains(errors, error => error.StartsWith("llms.txt:", StringComparison.Ordinal) && error.Contains("MISSING.md"));
-        Assert.Contains(errors, error => error.StartsWith("llms-full.txt:", StringComparison.Ordinal) && error.Contains("MISSING.md"));
+        await Assert.That(errors).Contains(error => error.StartsWith("llms.txt:", StringComparison.Ordinal) && error.Contains("MISSING.md"));
+        await Assert.That(errors).Contains(error => error.StartsWith("llms-full.txt:", StringComparison.Ordinal) && error.Contains("MISSING.md"));
     }
 
-    [Fact]
-    public void Playground_GetsTheSiteHeader_WithItsTabCurrent()
+    [Test]
+    public async Task Playground_GetsTheSiteHeader_WithItsTabCurrent()
     {
         var (result, playground) = BuildWithPlayground("<body>\n<!-- site:header --><p>fallback</p><!-- /site:header -->\n<div id=\"app\"></div>\n</body>");
 
-        Assert.Empty(result.Errors);
-        Assert.DoesNotContain("fallback", playground);
-        Assert.Contains("<header class=\"site-header\">", playground);
-        Assert.Contains("<a href=\"../\">Start</a><a href=\"./\" aria-current=\"true\">Playground</a>", playground);
-        Assert.Contains("<dialog class=\"search\"", playground);
+        await Assert.That(result.Errors).IsEmpty();
+        await Assert.That(playground).DoesNotContain("fallback");
+        await Assert.That(playground).Contains("<header class=\"site-header\">");
+        await Assert.That(playground).Contains("<a href=\"../\">Start</a><a href=\"./\" aria-current=\"true\">Playground</a>");
+        await Assert.That(playground).Contains("<dialog class=\"search\"");
     }
 
-    [Fact]
-    public void Playground_WithoutTheHeaderBlock_FailsTheBuild()
+    [Test]
+    public async Task Playground_WithoutTheHeaderBlock_FailsTheBuild()
     {
         var (result, _) = BuildWithPlayground("<body><div id=\"app\"></div></body>");
 
-        Assert.Contains(result.Errors, error => error.StartsWith("playground/index.html: has no", StringComparison.Ordinal));
+        await Assert.That(result.Errors).Contains(error => error.StartsWith("playground/index.html: has no", StringComparison.Ordinal));
     }
 
     /// <summary>Builds a one-page site with a published playground and header tabs; returns the playground's page after the build.</summary>
-    [Fact]
-    public void Version_IsShownNextToTheTitle_AndPutInPlaceOfThePlaceholder()
+    [Test]
+    public async Task Version_IsShownNextToTheTitle_AndPutInPlaceOfThePlaceholder()
     {
         var docs = Path.Combine(_root.FullName, "version-repo", "docs");
         var output = Path.Combine(_root.FullName, "version-site");
@@ -180,14 +175,14 @@ public sealed partial class SiteBuilderTests : IDisposable
         var result = SiteBuilder.Build(docs, output, version: "1.2.3");
         var index = Read(output, "index.html");
 
-        Assert.Empty(result.Errors);
-        Assert.Contains("Version=&quot;1.2.3&quot;", index);
-        Assert.DoesNotContain("{{version}}", index);
-        Assert.Contains("<a class=\"version\" href=\"RELEASE_NOTES.html\"", index);
+        await Assert.That(result.Errors).IsEmpty();
+        await Assert.That(index).Contains("Version=&quot;1.2.3&quot;");
+        await Assert.That(index).DoesNotContain("{{version}}");
+        await Assert.That(index).Contains("<a class=\"version\" href=\"RELEASE_NOTES.html\"");
     }
 
-    [Fact]
-    public void VersionPlaceholder_WithoutAVersion_FailsTheBuild()
+    [Test]
+    public async Task VersionPlaceholder_WithoutAVersion_FailsTheBuild()
     {
         var docs = Path.Combine(_root.FullName, "no-version-repo", "docs");
         Write(docs, "site.json", $$"""
@@ -201,7 +196,7 @@ public sealed partial class SiteBuilderTests : IDisposable
 
         var result = SiteBuilder.Build(docs, Path.Combine(_root.FullName, "no-version-site"));
 
-        Assert.Contains(result.Errors, error => error.StartsWith("index.md: uses {{version}}", StringComparison.Ordinal));
+        await Assert.That(result.Errors).Contains(error => error.StartsWith("index.md: uses {{version}}", StringComparison.Ordinal));
     }
 
     private (SiteBuildResult Result, string Playground) BuildWithPlayground(string html)

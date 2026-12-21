@@ -1,4 +1,5 @@
 using System.Collections.Immutable;
+using System.Threading.Tasks;
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp;
 using Microsoft.CodeAnalysis.Diagnostics;
@@ -13,16 +14,15 @@ namespace Net.Code.ADONet.SourceGenerators.Tests.Sql;
 public class SqlLiteralAnalyzerTests
 {
     // ---- 2.1 chain collection ----
-
-    [Fact]
+    [Test]
     public void SingleExpression_IsAnalysed()
         => AssertReports(Body("""db.Sql("DELETE FROM T WHERE Id = @id").AsNonQuery();"""), "ADONET003:id");
 
-    [Fact]
+    [Test]
     public void SingleExpression_AllSupplied_NothingReported()
         => AssertReports(Body("""db.Sql("DELETE FROM T WHERE Id = @id").WithParameter("id", 1).AsNonQuery();"""));
 
-    [Fact]
+    [Test]
     public void SqlOnDbClass_IsAnalysed()
         => AssertReports("""
             using Net.Code.ADONet;
@@ -32,15 +32,15 @@ public class SqlLiteralAnalyzerTests
             }
             """, "ADONET003:id");
 
-    [Theory]
-    [InlineData("""WithParameter("id", 1)""")]
-    [InlineData("""WithParameter("@id", 1)""")]
-    [InlineData("""WithParameter(":id", 1)""")]
-    [InlineData("""WithParameter("ID", 1)""")]
-    [InlineData("""WithParameter("id", 1, System.Data.DbType.Int32)""")]
-    [InlineData("""WithParameter("id", "x", System.Data.DbType.String, 10)""")]
-    [InlineData("""WithParameter(value: 1, name: "id")""")]
-    [InlineData("""WithParameter("id", new[] { 1, 2 }, "dbo.IdList")""")]
+    [Test]
+    [Arguments("""WithParameter("id", 1)""")]
+    [Arguments("""WithParameter("@id", 1)""")]
+    [Arguments("""WithParameter(":id", 1)""")]
+    [Arguments("""WithParameter("ID", 1)""")]
+    [Arguments("""WithParameter("id", 1, System.Data.DbType.Int32)""")]
+    [Arguments("""WithParameter("id", "x", System.Data.DbType.String, 10)""")]
+    [Arguments("""WithParameter(value: 1, name: "id")""")]
+    [Arguments("""WithParameter("id", new[] { 1, 2 }, "dbo.IdList")""")]
     public void EveryWithParameterOverload_SuppliesTheName(string call)
     {
         AssertReports(Body($$"""db.Sql("DELETE FROM T WHERE Id = @id").{{call}}.AsNonQuery();"""));
@@ -49,7 +49,7 @@ public class SqlLiteralAnalyzerTests
         AssertReports(Body($$"""db.Sql("DELETE FROM T WHERE Id = @other").{{call}}.AsNonQuery();"""), "ADONET003:other", "ADONET004:" + written);
     }
 
-    [Fact]
+    [Test]
     public void ConstantFieldAndConstantName_AreAnalysed()
         => AssertReports("""
             using Net.Code.ADONet;
@@ -61,34 +61,34 @@ public class SqlLiteralAnalyzerTests
             }
             """, "ADONET003:id", "ADONET004:name");
 
-    [Fact]
+    [Test]
     public void WithParameters_AnonymousType()
         => AssertReports(Body("""db.Sql("SELECT 1 FROM T WHERE a = @a AND b = @b").WithParameters(new { a = 1, c = 2 }).AsScalar();"""),
             "ADONET003:b", "ADONET004:c");
 
-    [Fact]
+    [Test]
     public void WithParameters_Struct()
         => AssertReports(Body("""db.Sql("SELECT 1 FROM T WHERE a = @a").WithParameters(new S { A = 1 }).AsScalar();""",
             "public struct S { public int A { get; set; } public int B { get; set; } public static int Static { get; set; } int Private { get; set; } public int this[int i] => i; }"),
             "ADONET004:B");
 
-    [Fact]
+    [Test]
     public void WithParameters_SealedClass_IncludesInheritedProperties()
         => AssertReports(Body("""db.Sql("SELECT 1 FROM T WHERE a = @a").WithParameters(new D()).AsScalar();""",
             "public class B { public int A { get; set; } public int Hidden { private get; set; } } public sealed class D : B { public int X { get; set; } }"),
             "ADONET004:X");
 
-    [Fact]
+    [Test]
     public void WithParameters_SealedRecord()
         => AssertReports(Body("""db.Sql("SELECT 1 FROM T WHERE a = @a").WithParameters(new R(1, 2)).AsScalar();""",
             "public sealed record R(int A, int B);"),
             "ADONET004:B");
 
-    [Theory]
-    [InlineData("new P()", "public class P { public int A { get; set; } }")]
-    [InlineData("(object)new { a = 1 }", "")]
-    [InlineData("(int?)1", "")]
-    [InlineData("p", "public interface IP { int A { get; } }", "IP p")]
+    [Test]
+    [Arguments("new P()", "public class P { public int A { get; set; } }")]
+    [Arguments("(object)new { a = 1 }", "")]
+    [Arguments("(int?)1", "")]
+    [Arguments("p", "public interface IP { int A { get; } }", "IP p")]
     public void WithParameters_UnknownProperties_Silent(string argument, string declarations, string parameter = "int unused")
         => AssertReports($$"""
             using Net.Code.ADONet;
@@ -99,7 +99,7 @@ public class SqlLiteralAnalyzerTests
             {{declarations}}
             """);
 
-    [Fact]
+    [Test]
     public void WithParameters_GenericArgument_Silent()
         => AssertReports("""
             using Net.Code.ADONet;
@@ -109,60 +109,60 @@ public class SqlLiteralAnalyzerTests
             }
             """);
 
-    [Fact]
+    [Test]
     public void PrebuiltParameter_Silent()
         => AssertReports(Body("""db.Sql("SELECT 1 FROM T WHERE x = @x").WithParameter(new Microsoft.Data.SqlClient.SqlParameter("y", 1)).AsScalar();"""));
 
-    [Fact]
+    [Test]
     public void NonConstantParameterName_Silent()
         => AssertReports(Body("""var n = "y"; db.Sql("SELECT 1 FROM T WHERE x = @x").WithParameter(n, 1).AsScalar();"""));
 
-    [Fact]
+    [Test]
     public void ChainSplitOverStatements_Silent()
         => AssertReports(Body("""var c = db.Sql("DELETE FROM T WHERE Id = @id"); c.WithParameter("x", 1); c.AsNonQuery();"""));
 
-    [Fact]
+    [Test]
     public void VariableSql_Silent()
         => AssertReports(Body("""var query = "DELETE FROM T WHERE Id = @id"; db.Sql(query).WithParameter("x", 1).AsNonQuery();"""));
 
-    [Fact]
+    [Test]
     public void InterpolatedSql_Silent()
         => AssertReports(Body("""var t = "T"; db.Sql($"DELETE FROM {t} WHERE Id = @id").AsNonQuery();"""));
 
-    [Fact]
+    [Test]
     public void OtherBuilderMethodInChain_Silent()
         => AssertReports(Body("""db.Sql("DELETE FROM T WHERE Id = @id").OfType(System.Data.CommandType.Text).AsNonQuery();"""));
 
-    [Fact]
+    [Test]
     public void NoExecutionMethod_Silent()
         => AssertReports(Body("""using var c = db.Sql("DELETE FROM T WHERE Id = @id").WithParameter("x", 1);"""));
 
-    [Fact]
+    [Test]
     public void TimeoutAndTransaction_AreAllowedInTheChain()
         => AssertReports(Body("""db.Sql("DELETE FROM T WHERE Id = @id").WithTimeout(System.TimeSpan.FromSeconds(1)).InTransaction(null!).AsNonQuery();"""),
             "ADONET003:id");
 
-    [Theory]
-    [InlineData("AsNonQuery()")]
-    [InlineData("AsScalar()")]
-    [InlineData("AsScalar<int>()")]
-    [InlineData("AsReader()")]
-    [InlineData("AsEnumerable(r => 1)")]
-    [InlineData("AsMultiResultSet<P, P>()")]
-    [InlineData("AsNonQueryAsync()")]
-    [InlineData("AsScalarAsync()")]
-    [InlineData("AsScalarAsync<int>()")]
-    [InlineData("AsReaderAsync()")]
-    [InlineData("AsEnumerableAsync(r => 1)")]
-    [InlineData("AsMultiResultSetAsync<P, P>()")]
-    [InlineData("AsEnumerable<P>()")]
-    [InlineData("Single<P>()")]
-    [InlineData("AsEnumerableAsync<P>()")]
-    [InlineData("SingleAsync<P>()")]
+    [Test]
+    [Arguments("AsNonQuery()")]
+    [Arguments("AsScalar()")]
+    [Arguments("AsScalar<int>()")]
+    [Arguments("AsReader()")]
+    [Arguments("AsEnumerable(r => 1)")]
+    [Arguments("AsMultiResultSet<P, P>()")]
+    [Arguments("AsNonQueryAsync()")]
+    [Arguments("AsScalarAsync()")]
+    [Arguments("AsScalarAsync<int>()")]
+    [Arguments("AsReaderAsync()")]
+    [Arguments("AsEnumerableAsync(r => 1)")]
+    [Arguments("AsMultiResultSetAsync<P, P>()")]
+    [Arguments("AsEnumerable<P>()")]
+    [Arguments("Single<P>()")]
+    [Arguments("AsEnumerableAsync<P>()")]
+    [Arguments("SingleAsync<P>()")]
     public void EveryExecutionMethod_EndsAChain(string execute)
         => AssertReports(Body($$"""_ = db.Sql("SELECT Id, Name FROM T WHERE Id = @id").{{execute}};""", PartialP), "ADONET003:id");
 
-    [Fact]
+    [Test]
     public void GeneratedCode_Skipped()
         => AssertReports("""
             // <auto-generated/>
@@ -173,52 +173,52 @@ public class SqlLiteralAnalyzerTests
             }
             """);
 
-    [Fact]
-    public void WithoutTheLibrary_NothingHappens()
+    [Test]
+    public async Task WithoutTheLibrary_NothingHappens()
     {
         var compilation = CSharpCompilation.Create("NoLibrary",
             [CSharpSyntaxTree.ParseText("public class Db { public Db Sql(string s) => this; } public static class C { public static void M(Db db) => db.Sql(\"@x\"); }")],
             Harness.FrameworkReferences, new CSharpCompilationOptions(OutputKind.DynamicallyLinkedLibrary));
-        Assert.Empty(Harness.Analyze(compilation));
+        await Assert.That(Harness.Analyze(compilation)).IsEmpty();
     }
 
     // ---- ADONET003 ----
 
-    [Fact]
+    [Test]
     public void Adonet003_MissingParameter_ReportedOnce()
         => AssertReports(Body("""db.Sql("SELECT * FROM Person WHERE Age >= @age AND City = @city OR Town = @CITY").WithParameters(new { age = 18 }).AsReader();"""),
             "ADONET003:city");
 
-    [Fact]
-    public void Adonet003_ReportedAtTheSqlArgument()
+    [Test]
+    public async Task Adonet003_ReportedAtTheSqlArgument()
     {
         var source = Body("""db.Sql("DELETE FROM T WHERE Id = @id").AsNonQuery();""");
-        var d = Assert.Single(Harness.Run(source));
-        Assert.Equal("\"DELETE FROM T WHERE Id = @id\"", d.Location.SourceTree!.ToString().Substring(d.Location.SourceSpan.Start, d.Location.SourceSpan.Length));
-        Assert.Equal(DiagnosticSeverity.Warning, d.Severity);
-        Assert.Contains("'id'", d.GetMessage());
+        var d = await Assert.That(Harness.Run(source)).HasSingleItem();
+        await Assert.That(d.Location.SourceTree!.ToString().Substring(d.Location.SourceSpan.Start, d.Location.SourceSpan.Length)).IsEqualTo("\"DELETE FROM T WHERE Id = @id\"");
+        await Assert.That(d.Severity).IsEqualTo(DiagnosticSeverity.Warning);
+        await Assert.That(d.GetMessage()).Contains("'id'");
     }
 
-    [Theory]
-    [InlineData("DECLARE @n int = 5; SELECT TOP (@n) * FROM T WHERE Id > @id")]
-    [InlineData("EXEC dbo.Archive @before = @id")]
-    [InlineData("SELECT @id::int")]
-    [InlineData("SELECT @@ROWCOUNT, @id")]
-    [InlineData("SELECT a[1:n] FROM T WHERE Id = :id")]
-    [InlineData("SELECT '@x', \"@y\", [@z] /* @w */ FROM T WHERE Id = @id -- @v")]
-    [InlineData("SET @x := 1; SELECT @x + @id")]
-    [InlineData("SELECT Name INTO @name FROM T WHERE Id = @id")]
+    [Test]
+    [Arguments("DECLARE @n int = 5; SELECT TOP (@n) * FROM T WHERE Id > @id")]
+    [Arguments("EXEC dbo.Archive @before = @id")]
+    [Arguments("SELECT @id::int")]
+    [Arguments("SELECT @@ROWCOUNT, @id")]
+    [Arguments("SELECT a[1:n] FROM T WHERE Id = :id")]
+    [Arguments("SELECT '@x', \"@y\", [@z] /* @w */ FROM T WHERE Id = @id -- @v")]
+    [Arguments("SET @x := 1; SELECT @x + @id")]
+    [Arguments("SELECT Name INTO @name FROM T WHERE Id = @id")]
     public void Adonet003_ExclusionsInTheSpec(string sql)
         => AssertReports(Body($$"""db.Sql({{Literal(sql)}}).WithParameter("id", 1).AsNonQuery();"""));
 
-    [Fact]
+    [Test]
     public void Adonet003_AndAdonet004_SilentOnMalformedSql()
         => AssertReports(Body("""db.Sql("SELECT 'unterminated, @x").WithParameter("y", 1).AsNonQuery();"""));
 
     // ---- ADONET004 ----
 
-    [Fact]
-    public void Adonet004_UnusedParameter_ReportedAtTheCall()
+    [Test]
+    public async Task Adonet004_UnusedParameter_ReportedAtTheCall()
     {
         var source = Body("""
             db.Sql("DELETE FROM Person WHERE Id = @id")
@@ -226,83 +226,83 @@ public class SqlLiteralAnalyzerTests
                 .WithParameter("name", "x")
                 .AsNonQuery();
             """);
-        var d = Assert.Single(Harness.Run(source));
-        Assert.Equal("ADONET004", d.Id);
-        Assert.Contains("'name'", d.GetMessage());
-        Assert.Equal("WithParameter(\"name\", \"x\")", d.Location.SourceTree!.ToString().Substring(d.Location.SourceSpan.Start, d.Location.SourceSpan.Length));
+        var d = await Assert.That(Harness.Run(source)).HasSingleItem();
+        await Assert.That(d.Id).IsEqualTo("ADONET004");
+        await Assert.That(d.GetMessage()).Contains("'name'");
+        await Assert.That(d.Location.SourceTree!.ToString().Substring(d.Location.SourceSpan.Start, d.Location.SourceSpan.Length)).IsEqualTo("WithParameter(\"name\", \"x\")");
     }
 
-    [Theory]
-    [InlineData("SELECT * FROM T WHERE Id = ?")]
-    [InlineData("SELECT * FROM T WHERE Id = :1")]
-    [InlineData("SELECT * FROM T WHERE Id = $1")]
+    [Test]
+    [Arguments("SELECT * FROM T WHERE Id = ?")]
+    [Arguments("SELECT * FROM T WHERE Id = :1")]
+    [Arguments("SELECT * FROM T WHERE Id = $1")]
     public void Adonet004_SilentWithPositionalParameters(string sql)
         => AssertReports(Body($$"""db.Sql({{Literal(sql)}}).WithParameter("id", 1).AsNonQuery();"""));
 
     // ---- rules from the lexer review ----
 
-    [Fact]
+    [Test]
     public void DeclaredVariable_ThatIsAlsoSupplied_NothingReported()
         => AssertReports(Body("""db.Sql("SET @p = @p + 1; SELECT @p").WithParameter("p", 1).AsScalar();"""));
 
-    [Fact]
+    [Test]
     public void DeclaredVariable_NotSupplied_NothingReported()
         => AssertReports(Body("""db.Sql("DECLARE @n int; SET @n = 1; SELECT @n").AsScalar();"""));
 
-    [Theory]
-    [InlineData("SELECT * FROM T WHERE Id = $id", "$id")]
-    [InlineData("SELECT * FROM T WHERE Id = $id", "id")]
-    [InlineData("SELECT * FROM T WHERE Id = @id OR Id = $other", "other")]
+    [Test]
+    [Arguments("SELECT * FROM T WHERE Id = $id", "$id")]
+    [Arguments("SELECT * FROM T WHERE Id = $id", "id")]
+    [Arguments("SELECT * FROM T WHERE Id = @id OR Id = $other", "other")]
     public void SqliteDollarParameters_Adonet004Silent(string sql, string name)
         => AssertReports(Body($$"""db.Sql({{Literal(sql)}}).WithParameter("id", 1).WithParameter({{Literal(name)}}, 1).AsNonQuery();"""));
 
-    [Fact]
+    [Test]
     public void SqliteDollarParameterSupplied_Adonet003StillRuns()
         => AssertReports(Body("""db.Sql("SELECT * FROM T WHERE Id = @id").WithParameter("$x", 1).AsNonQuery();"""), "ADONET003:id");
 
-    [Theory]
-    [InlineData("CREATE PROCEDURE p @a int AS SELECT @a, @b")]
-    [InlineData("CREATE OR ALTER PROC p AS SELECT @b")]
-    [InlineData("create function f(@a int) returns int as begin return @a + @b end")]
-    [InlineData("CREATE TRIGGER tr ON T AFTER INSERT AS SELECT @b")]
-    [InlineData("CREATE OR REPLACE FUNCTION f() RETURNS int AS $$ SELECT 1 $$ LANGUAGE sql; SELECT :b")]
+    [Test]
+    [Arguments("CREATE PROCEDURE p @a int AS SELECT @a, @b")]
+    [Arguments("CREATE OR ALTER PROC p AS SELECT @b")]
+    [Arguments("create function f(@a int) returns int as begin return @a + @b end")]
+    [Arguments("CREATE TRIGGER tr ON T AFTER INSERT AS SELECT @b")]
+    [Arguments("CREATE OR REPLACE FUNCTION f() RETURNS int AS $$ SELECT 1 $$ LANGUAGE sql; SELECT :b")]
     public void RoutineDefinitions_Silent(string sql)
         => AssertReports(Body($$"""db.Sql({{Literal(sql)}}).WithParameter("unused", 1).AsNonQuery();"""));
 
-    [Theory]
-    [InlineData("SELECT Id FROM T WHERE Id = @id # see @x")]
-    [InlineData("SELECT Id FROM T WHERE Id = @id #see @x")]
-    [InlineData("SELECT Id FROM T WHERE Id = @id #\n")]
+    [Test]
+    [Arguments("SELECT Id FROM T WHERE Id = @id # see @x")]
+    [Arguments("SELECT Id FROM T WHERE Id = @id #see @x")]
+    [Arguments("SELECT Id FROM T WHERE Id = @id #\n")]
     public void MySqlHashComment_NoFalsePositive(string sql)
         => AssertReports(Body($$"""db.Sql({{Literal(sql)}}).WithParameter("id", 1).AsNonQuery();"""));
 
-    [Fact]
+    [Test]
     public void TsqlTempTable_IsAnalysed()
         => AssertReports(Body("""db.Sql("INSERT INTO #t VALUES (@a)\nSELECT * FROM #t WHERE b = @b").WithParameter("a", 1).AsNonQuery();"""),
             "ADONET003:b");
 
-    [Theory]
-    [InlineData(@"SELECT 'a\' @y \'b' FROM T WHERE Id = @id")]
-    [InlineData(@"SELECT 'it\'s' FROM T WHERE Id = @id")]
-    [InlineData(@"SELECT ""a\"" @y \""b"" FROM T WHERE Id = @id")]
+    [Test]
+    [Arguments(@"SELECT 'a\' @y \'b' FROM T WHERE Id = @id")]
+    [Arguments(@"SELECT 'it\'s' FROM T WHERE Id = @id")]
+    [Arguments(@"SELECT ""a\"" @y \""b"" FROM T WHERE Id = @id")]
     public void MySqlBackslashEscape_NoFalsePositive(string sql)
         => AssertReports(Body($$"""db.Sql({{Literal(sql)}}).WithParameter("id", 1).AsNonQuery();"""));
 
-    [Theory]
-    [InlineData("SELECT q'[it's :p ok's]' FROM dual WHERE Id = :id")]
-    [InlineData("SELECT Q'{it's :p}' FROM dual WHERE Id = :id")]
-    [InlineData("SELECT nq'<it's :p>' FROM dual WHERE Id = :id")]
-    [InlineData("SELECT q'!it's :p!' FROM dual WHERE Id = :id")]
+    [Test]
+    [Arguments("SELECT q'[it's :p ok's]' FROM dual WHERE Id = :id")]
+    [Arguments("SELECT Q'{it's :p}' FROM dual WHERE Id = :id")]
+    [Arguments("SELECT nq'<it's :p>' FROM dual WHERE Id = :id")]
+    [Arguments("SELECT q'!it's :p!' FROM dual WHERE Id = :id")]
     public void OracleAlternativeQuoting_NoFalsePositive(string sql)
         => AssertReports(Body($$"""db.Sql({{Literal(sql)}}).WithParameter("id", 1).AsNonQuery();"""));
 
-    [Theory]
-    [InlineData("SELECT JSON_OBJECT('id':p.Id) FROM Product p WHERE p.Id = @id")]
-    [InlineData("SELECT JSON_OBJECT(\"id\":p.Id) FROM Product p WHERE p.Id = @id")]
+    [Test]
+    [Arguments("SELECT JSON_OBJECT('id':p.Id) FROM Product p WHERE p.Id = @id")]
+    [Arguments("SELECT JSON_OBJECT(\"id\":p.Id) FROM Product p WHERE p.Id = @id")]
     public void ColonAfterAQuote_IsNoParameter(string sql)
         => AssertReports(Body($$"""db.Sql({{Literal(sql)}}).WithParameter("id", 1).AsNonQuery();"""));
 
-    [Fact]
+    [Test]
     public void OracleAlternativeQuoting_ParametersAfterItAreFound()
         => AssertReports(Body("""db.Sql("SELECT q'[x]' FROM dual WHERE Id = :id").AsNonQuery();"""), "ADONET003:id");
 
@@ -313,71 +313,71 @@ public class SqlLiteralAnalyzerTests
         public partial record Product(int Id, string Name, decimal Price);
         """;
 
-    [Fact]
-    public void Adonet005_MissingColumn()
+    [Test]
+    public async Task Adonet005_MissingColumn()
     {
         var diagnostics = Harness.Run(Body("""_ = db.Sql("SELECT Id, Name FROM Product").AsEnumerable<Product>();""", Product));
-        var d = Assert.Single(diagnostics);
-        Assert.Equal("ADONET005", d.Id);
-        Assert.Contains("'Price'", d.GetMessage());
-        Assert.Contains("'Product'", d.GetMessage());
+        var d = await Assert.That(diagnostics).HasSingleItem();
+        await Assert.That(d.Id).IsEqualTo("ADONET005");
+        await Assert.That(d.GetMessage()).Contains("'Price'");
+        await Assert.That(d.GetMessage()).Contains("'Product'");
     }
 
-    [Theory]
-    [InlineData("AsEnumerable<Product>()")]
-    [InlineData("Single<Product>()")]
-    [InlineData("AsEnumerableAsync<Product>()")]
-    [InlineData("SingleAsync<Product>()")]
-    [InlineData("AsEnumerable(ProductMapper.ToProduct)")]
-    [InlineData("AsEnumerableAsync(ProductMapper.ToProduct)")]
+    [Test]
+    [Arguments("AsEnumerable<Product>()")]
+    [Arguments("Single<Product>()")]
+    [Arguments("AsEnumerableAsync<Product>()")]
+    [Arguments("SingleAsync<Product>()")]
+    [Arguments("AsEnumerable(ProductMapper.ToProduct)")]
+    [Arguments("AsEnumerableAsync(ProductMapper.ToProduct)")]
     public void Adonet005_EveryTypedRead(string read)
         => AssertReports(Body($$"""_ = db.Sql("SELECT Id, Name FROM Product").{{read}};""", Product), "ADONET005:Price");
 
-    [Theory]
-    [InlineData("AsEnumerable(r => r.ToProduct())")]
-    [InlineData("AsScalar()")]
-    [InlineData("AsMultiResultSet<Product, Product>()")]
+    [Test]
+    [Arguments("AsEnumerable(r => r.ToProduct())")]
+    [Arguments("AsScalar()")]
+    [Arguments("AsMultiResultSet<Product, Product>()")]
     public void Adonet005_OtherReads_Silent(string read)
         => AssertReports(Body($$"""_ = db.Sql("SELECT Id, Name FROM Product").{{read}};""", Product));
 
-    [Theory]
-    [InlineData("SELECT p.Id, p.ProductName AS Name, p.Price FROM Product p")]
-    [InlineData("SELECT id, NAME, price FROM Product")]
-    [InlineData("SELECT DISTINCT TOP (10) Id, Name, Price FROM Product")]
-    [InlineData("SELECT * FROM Product")]
-    [InlineData("SELECT p.*, 1 AS X FROM Product p")]
-    [InlineData("SELECT Id, Name, Price * 2 FROM Product")]
-    [InlineData("WITH x AS (SELECT 1 AS a) SELECT Id FROM Product")]
-    [InlineData("SELECT Id FROM Product; SELECT Name FROM Product")]
-    [InlineData("UPDATE Product SET Price = 1 OUTPUT inserted.Id")]
-    [InlineData("SELECT Id, Name #c\n FROM Product")]
-    [InlineData("SELECT Id, Name, Price # see c\n FROM Product")]
-    [InlineData("SELECT Id, 'it\\'s' AS Name FROM Product")]
+    [Test]
+    [Arguments("SELECT p.Id, p.ProductName AS Name, p.Price FROM Product p")]
+    [Arguments("SELECT id, NAME, price FROM Product")]
+    [Arguments("SELECT DISTINCT TOP (10) Id, Name, Price FROM Product")]
+    [Arguments("SELECT * FROM Product")]
+    [Arguments("SELECT p.*, 1 AS X FROM Product p")]
+    [Arguments("SELECT Id, Name, Price * 2 FROM Product")]
+    [Arguments("WITH x AS (SELECT 1 AS a) SELECT Id FROM Product")]
+    [Arguments("SELECT Id FROM Product; SELECT Name FROM Product")]
+    [Arguments("UPDATE Product SET Price = 1 OUTPUT inserted.Id")]
+    [Arguments("SELECT Id, Name #c\n FROM Product")]
+    [Arguments("SELECT Id, Name, Price # see c\n FROM Product")]
+    [Arguments("SELECT Id, 'it\\'s' AS Name FROM Product")]
     public void Adonet005_Silent(string sql)
         => AssertReports(Body($$"""_ = db.Sql({{Literal(sql)}}).AsEnumerable<Product>();""", Product));
 
-    [Fact]
+    [Test]
     public void Adonet005_NamingConvention()
         => AssertReports(Body("""_ = db.Sql("SELECT ORDER_ID FROM ORDERS").AsEnumerable<Order>();""", """
             [MapFromDataRecord(ColumnNamingConvention = NamingConvention.UPPERCASE)]
             public partial class Order { public int OrderId { get; set; } public string CustomerName { get; set; } = ""; }
             """), "ADONET005:CUSTOMER_NAME");
 
-    [Fact]
+    [Test]
     public void Adonet005_ColumnAttribute()
         => AssertReports(Body("""_ = db.Sql("SELECT order_id FROM ORDERS").AsEnumerable<Order>();""", """
             [MapFromDataRecord]
             public partial class Order { [System.ComponentModel.DataAnnotations.Schema.Column("order_id")] public int OrderId { get; set; } public int Other { get; set; } }
             """), "ADONET005:Other");
 
-    [Fact]
+    [Test]
     public void Adonet005_RecordWithOneProperty()
         => AssertReports(Body("""_ = db.Sql("SELECT Name FROM T").AsEnumerable<Tag>();""", """
             [MapFromDataRecord]
             public partial record Tag(int Id);
             """), "ADONET005:Id");
 
-    [Fact]
+    [Test]
     public void Adonet005_HandWrittenMapper_Silent()
         => AssertReports(Body("""_ = db.Sql("SELECT Id FROM T").AsEnumerable<H>();""", """
             public class H : IMapFromDataRecord<H>
@@ -389,7 +389,7 @@ public class SqlLiteralAnalyzerTests
             }
             """));
 
-    [Fact]
+    [Test]
     public void Adonet005_AndAdonet003_Together()
         => AssertReports(Body("""_ = db.Sql("SELECT Id, Name FROM Product WHERE Id = @id").AsEnumerable<Product>();""", Product),
             "ADONET003:id", "ADONET005:Price");
@@ -423,7 +423,9 @@ public class SqlLiteralAnalyzerTests
             .Select(d => $"{d.Id}:{d.Properties["Name"]}")
             .OrderBy(s => s, StringComparer.Ordinal)
             .ToArray();
-        Assert.Equal(expected.OrderBy(s => s, StringComparer.Ordinal).ToArray(), actual);
+        expected = [.. expected.OrderBy(s => s, StringComparer.Ordinal)];
+        if (!actual.SequenceEqual(expected))
+            Assert.Fail($"Expected [{string.Join(", ", expected)}] but the analyzer reported [{string.Join(", ", actual)}].");
     }
 
     internal static class Harness
@@ -455,7 +457,8 @@ public class SqlLiteralAnalyzerTests
             CSharpGeneratorDriver.Create([new MappingGenerator().AsSourceGenerator()], parseOptions: ParseOptions)
                 .RunGeneratorsAndUpdateCompilation(compilation, out var output, out _);
             var errors = output.GetDiagnostics().Where(d => d.Severity == DiagnosticSeverity.Error).ToList();
-            Assert.True(errors.Count == 0, string.Join(Environment.NewLine, errors));
+            if (errors.Count != 0)
+                Assert.Fail(string.Join(Environment.NewLine, errors));
             return Analyze(output);
         }
 
@@ -465,7 +468,8 @@ public class SqlLiteralAnalyzerTests
                 .WithAnalyzers([new SqlLiteralAnalyzer()])
                 .GetAllDiagnosticsAsync().GetAwaiter().GetResult();
             // AD0001: the analyzer threw
-            Assert.DoesNotContain(diagnostics, d => d.Id == "AD0001");
+            if (diagnostics.FirstOrDefault(d => d.Id == "AD0001") is { } thrown)
+                Assert.Fail(thrown.ToString());
             return [.. diagnostics.Where(d => d.Id is "ADONET003" or "ADONET004" or "ADONET005").OrderBy(d => d.Location.SourceSpan.Start)];
         }
     }

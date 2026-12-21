@@ -1,6 +1,5 @@
 using System.Data;
 using NSubstitute;
-using Xunit;
 
 
 namespace Net.Code.ADONet.Tests.Unit.TypeExtensionsTests
@@ -12,24 +11,24 @@ namespace Net.Code.ADONet.Tests.Unit.TypeExtensionsTests
         private const int DATARECORD_VALUE = 5;
 
 
-        [Fact]
-        public void Get_ByName_ShouldNotThrow()
+        [Test]
+        public async Task Get_ByName_ShouldNotThrow()
         {
             var dataRecord = CreateFakeDataRecord();
 
             var result = dataRecord.Get<int>(DATARECORD_COLUMN_NAME);
 
-            Assert.Equal(DATARECORD_VALUE, result);
+            await Assert.That(result).IsEqualTo(DATARECORD_VALUE);
         }
 
-        [Fact]
-        public void Get_ByIndex_ShouldNotThrow()
+        [Test]
+        public async Task Get_ByIndex_ShouldNotThrow()
         {
             var dataRecord = CreateFakeDataRecord();
 
             var result = dataRecord.Get<int>(DATARECORD_COLUMN_INDEX);
 
-            Assert.Equal(DATARECORD_VALUE, result);
+            await Assert.That(result).IsEqualTo(DATARECORD_VALUE);
         }
 
         private static IDataRecord CreateFakeDataRecord()

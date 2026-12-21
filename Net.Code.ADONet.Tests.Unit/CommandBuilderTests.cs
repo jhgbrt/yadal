@@ -6,8 +6,6 @@ using System.Text;
 using Microsoft.Data.SqlClient;
 using Net.Code.ADONet.Extensions.SqlClient;
 using NSubstitute;
-using Xunit;
-using Xunit.Abstractions;
 
 namespace Net.Code.ADONet.Tests.Unit
 {
@@ -18,31 +16,24 @@ namespace Net.Code.ADONet.Tests.Unit
 
     public class CommandBuilderTests
     {
-        ITestOutputHelper _ouput;
-
-        public CommandBuilderTests(ITestOutputHelper ouput)
-        {
-            _ouput = ouput;
-        }
-
         private string DefaultCreatePersonTable(Func<string, string> s) =>
             $"FOO {nameof(R)} (" +
             $"   {s(nameof(R))} int not null, " +
             ");";
 
 
-        [Fact]
+        [Test]
         public void Test()
         {
             var config = DbConfig.FromProviderName("SqLite");
 
             var s = DefaultCreatePersonTable(s => s);
-            _ouput.WriteLine(s);
+            Console.WriteLine(s);
         }
 
 
-        [Fact]
-        public void CommandBuilder_WithParameterOfTypeString_Adds_Parameter()
+        [Test]
+        public async Task CommandBuilder_WithParameterOfTypeString_Adds_Parameter()
         {
             var command = PrepareCommand();
 
@@ -50,12 +41,12 @@ namespace Net.Code.ADONet.Tests.Unit
 
             var result = (IDbDataParameter)b.Command.Parameters[0];
 
-            Assert.Equal("name", result.ParameterName);
-            Assert.Equal("value", result.Value);
+            await Assert.That(result.ParameterName).IsEqualTo("name");
+            await Assert.That(result.Value).IsEqualTo("value");
         }
 
-        [Fact]
-        public void CommandBuilder_WithParameterOfTypeString_WhenParameterExists_ChangesValue()
+        [Test]
+        public async Task CommandBuilder_WithParameterOfTypeString_WhenParameterExists_ChangesValue()
         {
             var command = PrepareCommand();
 
@@ -65,12 +56,12 @@ namespace Net.Code.ADONet.Tests.Unit
 
             var result = (IDbDataParameter)b.Command.Parameters[0];
 
-            Assert.Equal("name", result.ParameterName);
-            Assert.Equal("value2", result.Value);
+            await Assert.That(result.ParameterName).IsEqualTo("name");
+            await Assert.That(result.Value).IsEqualTo("value2");
         }
 
-        [Fact]
-        public void CommandBuilder_WithParameterOfTypeGuid_Adds_Parameter()
+        [Test]
+        public async Task CommandBuilder_WithParameterOfTypeGuid_Adds_Parameter()
         {
             var command = PrepareCommand();
 
@@ -79,12 +70,12 @@ namespace Net.Code.ADONet.Tests.Unit
 
             var result = (IDbDataParameter)b.Command.Parameters[0];
 
-            Assert.Equal("name", result.ParameterName);
-            Assert.Equal(newGuid, result.Value);
+            await Assert.That(result.ParameterName).IsEqualTo("name");
+            await Assert.That(result.Value).IsEqualTo(newGuid);
         }
 
-        [Fact]
-        public void CommandBuilder_WithDbDataParameter_Adds_Parameters()
+        [Test]
+        public async Task CommandBuilder_WithDbDataParameter_Adds_Parameters()
         {
             var command = PrepareCommand();
             var parameter = Substitute.For<DbParameter>();
@@ -96,12 +87,12 @@ namespace Net.Code.ADONet.Tests.Unit
             var parameters = b.Command.Parameters;
 
             IDbDataParameter param1 = (IDbDataParameter)parameters[0];
-            Assert.NotNull(param1);
-            Assert.Equal("MyParameterValue", param1.Value);
+            await Assert.That(param1).IsNotNull();
+            await Assert.That(param1.Value).IsEqualTo("MyParameterValue");
         }
 
-        [Fact]
-        public void CommandBuilder_WithParametersAnonymous_Adds_Parameters()
+        [Test]
+        public async Task CommandBuilder_WithParametersAnonymous_Adds_Parameters()
         {
             var command = PrepareCommand();
 
@@ -116,29 +107,29 @@ namespace Net.Code.ADONet.Tests.Unit
             var parameters = b.Command.Parameters;
 
             var param1 = parameters.OfType<IDbDataParameter>().FirstOrDefault(p => p.ParameterName == "Param1_Int32");
-            Assert.NotNull(param1);
-            Assert.Equal(0, param1.Value);
+            await Assert.That(param1).IsNotNull();
+            await Assert.That(param1.Value).IsEqualTo(0);
 
             var param2 = parameters.OfType<IDbDataParameter>().FirstOrDefault(p => p.ParameterName == "Param2_string");
-            Assert.NotNull(param2);
-            Assert.Equal(string.Empty, param2.Value);
+            await Assert.That(param2).IsNotNull();
+            await Assert.That(param2.Value).IsEqualTo(string.Empty);
 
             var param3 = parameters.OfType<IDbDataParameter>().FirstOrDefault(p => p.ParameterName == "Param3_DateTime");
-            Assert.NotNull(param3);
-            Assert.Equal(DateTime.MaxValue, param3.Value);
+            await Assert.That(param3).IsNotNull();
+            await Assert.That(param3.Value).IsEqualTo(DateTime.MaxValue);
         }
 
-        [Fact]
-        public void CommandBuilder_WithTimeout_SetsTimeout()
+        [Test]
+        public async Task CommandBuilder_WithTimeout_SetsTimeout()
         {
             var command = PrepareCommand();
             var b = new CommandBuilder(command, DbConfig.Default);
             b.WithTimeout(TimeSpan.FromSeconds(123));
-            Assert.Equal(123, command.CommandTimeout);
+            await Assert.That(command.CommandTimeout).IsEqualTo(123);
         }
 
-        [Fact]
-        public void WithParameter_utd()
+        [Test]
+        public async Task WithParameter_utd()
         {
             var command = PrepareCommand();
 
@@ -146,15 +137,15 @@ namespace Net.Code.ADONet.Tests.Unit
                .WithParameter("ParamName", new[] { new { ID = 123 } }, "dbo.udtname");
 
             var p = (SqlParameter)b.Command.Parameters[0];
-            Assert.Equal("ParamName", p.ParameterName);
-            Assert.True(p.Value is DataTable);
-            Assert.True(System.Data.DataTableExtensions.AsEnumerable((DataTable)p.Value).Single().Field<int>("ID") == 123);
-            Assert.Equal("dbo.udtname", p.TypeName);
-            Assert.Equal(SqlDbType.Structured, p.SqlDbType);
+            await Assert.That(p.ParameterName).IsEqualTo("ParamName");
+            await Assert.That(p.Value is DataTable).IsTrue();
+            await Assert.That(System.Data.DataTableExtensions.AsEnumerable((DataTable)p.Value).Single().Field<int>("ID") == 123).IsTrue();
+            await Assert.That(p.TypeName).IsEqualTo("dbo.udtname");
+            await Assert.That(p.SqlDbType).IsEqualTo(SqlDbType.Structured);
         }
 
-        [Fact]
-        public void InTransaction_SetsTransactionOnCommand()
+        [Test]
+        public async Task InTransaction_SetsTransactionOnCommand()
         {
             var command = PrepareCommand();
 
@@ -162,7 +153,7 @@ namespace Net.Code.ADONet.Tests.Unit
 
             new CommandBuilder(command, DbConfig.Default).InTransaction(tx);
 
-            Assert.Equal(tx, command.Transaction);
+            await Assert.That(command.Transaction).IsEqualTo(tx);
         }
 
         private static DbCommand PrepareCommand()
