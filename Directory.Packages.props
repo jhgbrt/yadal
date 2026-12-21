@@ -4,7 +4,7 @@
   </PropertyGroup>
   <ItemGroup>
     <!-- The library. -->
-    <PackageVersion Include="Microsoft.Data.SqlClient" Version="7.1.1" />
+    <PackageVersion Include="Microsoft.Data.SqlClient" Version="8.0.0" />
     <!-- Microsoft.Data.SqlClient (up to 7.1.1) depends on System.Security.Cryptography.Pkcs versions affected by
          CVE-2026-84008 / CVE-2026-70162; the library references a patched version until it does so itself. -->
     <PackageVersion Include="System.Security.Cryptography.Pkcs" Version="11.0.1" />
