@@ -1,8 +1,9 @@
+# Managed by co-creative/library-kit (kit sync): change the template there, not this file.
 name: Pages
 
-# Builds the documentation site and deploys it to GitHub Pages: tools/build-site.sh publishes the playground into
-# _site/playground, then builds the pages from docs/ with Net.Code.ADONet.Site, which gives the playground the site's
-# header and fails on any broken link or missing page. Requires Settings > Pages > Source: GitHub Actions.
+# Builds the documentation site with `kit site` (the playground, then the pages from docs/, with the latest version on
+# nuget.org) and deploys it to GitHub Pages on every push to master. Requires Settings > Pages > Source:
+# GitHub Actions.
 on:
   push:
     branches: [master]
@@ -10,6 +11,7 @@ on:
 
 permissions:
   contents: read
+  packages: read # the co-creative feed (CoCreative.DocSite, the kit)
 
 concurrency:
   group: pages
@@ -18,19 +20,19 @@ concurrency:
 jobs:
   build:
     runs-on: ubuntu-latest
+    env:
+      # The co-creative feed (nuget.config): NuGet reads the credentials from here, so nuget.config stays as kit sync wrote it.
+      NuGetPackageSourceCredentials_CoCreative: Username=${{ github.actor }};Password=${{ secrets.GITHUB_TOKEN }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: actions/configure-pages@45bfe0192ca1faeb007ade9deae92b16b8254a0d # v6.0.0
       - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
         with:
           global-json-file: global.json
-      - name: Check the examples in the documentation and the playground
-        run: dotnet test Net.Code.ADONet.Tests.Unit -c Release --filter "FullyQualifiedName~DocumentationSnippetTests|FullyQualifiedName~Playground"
-      # The playground links SQLite into its WebAssembly runtime, which needs the wasm-tools workload.
-      - name: Install the wasm-tools workload
+      - name: Install the wasm-tools workload (the playground needs it)
         run: dotnet workload install wasm-tools
       - name: Build the site
-        run: bash tools/build-site.sh _site
+        run: dotnet dnx CoCreative.LibraryKit --yes -- site _site
       - uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9 # v5.0.0
         with:
           path: _site

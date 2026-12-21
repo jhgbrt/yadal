@@ -1,0 +1,14 @@
+{
+  "repository": "co-creative/netdata",
+  "defaultBranch": "master",
+  "solution": "Net.Code.ADONet.sln",
+  "packages": ["Net.Code.ADONet"],
+  "versionProject": "Net.Code.ADONet/Net.Code.ADONet.csproj",
+  "tests": ["Net.Code.ADONet.Tests.Unit", "Net.Code.ADONet.SourceGenerators.Tests"],
+  "site": {
+    "host": "Net.Code.ADONet.Site/Net.Code.ADONet.Site.csproj",
+    "playground": "Net.Code.ADONet.Playground/Net.Code.ADONet.Playground.csproj",
+    "wasmTools": true
+  },
+  "formerRepositories": ["jhgbrt/yadal", "co-creative/yadal"]
+}

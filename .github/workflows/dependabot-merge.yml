@@ -1,0 +1,30 @@
+# Managed by co-creative/library-kit (kit sync): change the template there, not this file.
+name: Dependabot merge
+
+# Dependabot's pull requests are the only pull requests in this repository (.co-creative.yml: delivery push). This
+# merges one once CI passes on it; a failing pull request stays open for a person.
+on:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  ci:
+    if: github.actor == 'dependabot[bot]'
+    uses: ./.github/workflows/ci.yml
+    permissions:
+      contents: read
+      packages: read
+
+  merge:
+    needs: ci
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      pull-requests: write
+    steps:
+      - name: Merge
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh pr merge "${{ github.event.pull_request.html_url }}" --squash --delete-branch

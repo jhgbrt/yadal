@@ -1,0 +1,4 @@
+# Managed by co-creative/library-kit (kit sync): change the template there, not this file.
+# Repository conventions for coding agents and CI. Libraries deliver on the default branch (master);
+# Dependabot's pull requests are the only pull requests.
+delivery: push   # push | pr-auto | pr-review

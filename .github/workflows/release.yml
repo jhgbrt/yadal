@@ -1,9 +1,10 @@
+# Managed by co-creative/library-kit (kit sync): change the template there, not this file.
 name: Release
 
-# Publishes Net.Code.ADONet to nuget.org when a version tag such as v1.2.3 is pushed (RELEASING.md).
-# Authentication uses nuget.org trusted publishing: the job exchanges its GitHub OIDC token for a short-lived API key,
-# so the repository stores no NuGet API key. The matching policy on nuget.org names owner jhgbrt, repository
-# yadal, workflow file release.yml and environment release.
+# Publishes Net.Code.ADONet to nuget.org when `kit release` pushes a version tag such as v1.2.3
+# (RELEASING.md). Authentication uses nuget.org trusted publishing: the job exchanges its GitHub OIDC token for a
+# short-lived API key, so the repository stores no NuGet API key. The policy on nuget.org names owner co-creative,
+# repository netdata, workflow file release.yml and environment release.
 on:
   push:
     tags:
@@ -15,9 +16,13 @@ permissions:
 jobs:
   publish:
     runs-on: ubuntu-latest
+    env:
+      # The co-creative feed (nuget.config): NuGet reads the credentials from here, so nuget.config stays as kit sync wrote it.
+      NuGetPackageSourceCredentials_CoCreative: Username=${{ github.actor }};Password=${{ secrets.GITHUB_TOKEN }}
     environment: release
     permissions:
       contents: read
+      packages: read # the co-creative feed (CoCreative.DocSite, the kit)
       id-token: write # lets NuGet/login request the OIDC token
       actions: write # starts the Pages workflow once nuget.org serves the version
     steps:
@@ -29,17 +34,20 @@ jobs:
         run: |
           version=$(dotnet msbuild Net.Code.ADONet/Net.Code.ADONet.csproj -getProperty:Version)
           if [ "v$version" != "$GITHUB_REF_NAME" ]; then
-            echo "::error::Tag $GITHUB_REF_NAME does not match version $version (Version in Net.Code.ADONet.csproj)."
+            echo "::error::Tag $GITHUB_REF_NAME does not match version $version (Version in Directory.Build.props)."
             exit 1
           fi
       - name: Build
         run: dotnet build Net.Code.ADONet.sln -c Release
-      - name: Test
-        run: |
-          dotnet test Net.Code.ADONet.Tests.Unit -c Release --no-build
-          dotnet test Net.Code.ADONet.SourceGenerators.Tests -c Release --no-build
+      - name: Test (Net.Code.ADONet.Tests.Unit)
+        run: dotnet test Net.Code.ADONet.Tests.Unit -c Release --no-build
+      - name: Test (Net.Code.ADONet.SourceGenerators.Tests)
+        run: dotnet test Net.Code.ADONet.SourceGenerators.Tests -c Release --no-build
+      - name: Repository checks (tools/ci-extra.sh)
+        if: hashFiles('tools/ci-extra.sh') != ''
+        run: bash tools/ci-extra.sh
       - name: Pack
-        run: dotnet pack Net.Code.ADONet/Net.Code.ADONet.csproj -c Release --no-build -o artifacts
+        run: dotnet pack Net.Code.ADONet.sln -c Release --no-build -o artifacts
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: packages
@@ -57,8 +65,8 @@ jobs:
           for package in Net.Code.ADONet; do
             dotnet nuget push "artifacts/$package.${GITHUB_REF_NAME#v}.nupkg" --api-key "${{ steps.login.outputs.NUGET_API_KEY }}" --source https://api.nuget.org/v3/index.json --skip-duplicate
           done
-      # The site shows the latest version on nuget.org (tools/build-site.sh): deploy it again once nuget.org serves
-      # this one. A new version takes a few minutes, a new package ID up to an hour.
+      # The site shows the latest version on nuget.org: deploy it again once nuget.org serves this one. A new version
+      # takes a few minutes, a new package ID up to an hour.
       - name: Wait for nuget.org to serve the version
         run: |
           for attempt in $(seq 1 120); do

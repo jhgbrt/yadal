@@ -1,33 +1,49 @@
+# Managed by co-creative/library-kit (kit sync): change the template there, not this file.
 name: CI
 
-# Builds, tests and packs on every push to master and every pull request. The packages are kept as a workflow artifact
-# only: release.yml publishes them (RELEASING.md).
+# Checks the repository against the latest library kit (kit check), then builds, tests and packs: on every push to
+# master, weekly (so a new kit release shows up), and for Dependabot's pull requests through
+# dependabot-merge.yml. The packages stay a workflow artifact: release.yml publishes them (RELEASING.md).
 on:
   push:
     branches: [master]
-  pull_request:
+  schedule:
+    - cron: "17 5 * * 1"
+  workflow_dispatch:
+  workflow_call:
 
 permissions:
   contents: read
+  packages: read # the co-creative feed (CoCreative.DocSite, the kit)
 
 jobs:
   build:
     runs-on: ubuntu-latest
+    env:
+      # The co-creative feed (nuget.config): NuGet reads the credentials from here, so nuget.config stays as kit sync wrote it.
+      NuGetPackageSourceCredentials_CoCreative: Username=${{ github.actor }};Password=${{ secrets.GITHUB_TOKEN }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
         with:
           global-json-file: global.json
+      - name: Check against the library kit
+        run: dotnet dnx CoCreative.LibraryKit --yes -- check
       - name: Build
         run: dotnet build Net.Code.ADONet.sln -c Release
-      - name: Test
-        run: |
-          dotnet test Net.Code.ADONet.Tests.Unit -c Release --no-build
-          dotnet test Net.Code.ADONet.SourceGenerators.Tests -c Release --no-build
+      - name: Format (.editorconfig)
+        run: dotnet format Net.Code.ADONet.sln --verify-no-changes
+      - name: Test (Net.Code.ADONet.Tests.Unit)
+        run: dotnet test Net.Code.ADONet.Tests.Unit -c Release --no-build
+      - name: Test (Net.Code.ADONet.SourceGenerators.Tests)
+        run: dotnet test Net.Code.ADONet.SourceGenerators.Tests -c Release --no-build
+      - name: Repository checks (tools/ci-extra.sh)
+        if: hashFiles('tools/ci-extra.sh') != ''
+        run: bash tools/ci-extra.sh
       - name: Pack
-        run: dotnet pack Net.Code.ADONet/Net.Code.ADONet.csproj -c Release --no-build -o artifacts
+        run: dotnet pack Net.Code.ADONet.sln -c Release --no-build -o artifacts
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: packages
-          path: artifacts/*.nupkg
+          path: artifacts/
           if-no-files-found: error
