@@ -2,100 +2,13 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup>
     <TargetFramework>net8.0</TargetFramework>
-    <SignAssembly>False</SignAssembly>
+    <IsPackable>true</IsPackable>
     <Title>Net.Code.ADONet</Title>
     <Copyright>Copyright Jeroen Haegebaert</Copyright>
     <Description>ADO.Net helper library. Provides a fluent interface to throw some SQL or DDL at your database.</Description>
-    <Authors>Jeroen Haegebaert</Authors>
-    <Company></Company>
     <PackageLicenseExpression>MIT</PackageLicenseExpression>
-    <PackageProjectUrl>https://jhgbrt.github.io/yadal/</PackageProjectUrl>
-    <RepositoryUrl>https://github.com/jhgbrt/yadal</RepositoryUrl>
     <PackageTags>ado.net</PackageTags>
-    <PackageReleaseNotes>
-8.0.0-preview.1
-Breaking; see https://jhgbrt.github.io/yadal/MIGRATING_TO_8.html for what to write instead.
-- Targets net8.0 only; netstandard2.1 is dropped.
-- AsEnumerable&lt;T&gt;, AsEnumerableAsync&lt;T&gt;, Single&lt;T&gt;, SingleAsync&lt;T&gt; and AsMultiResultSet&lt;T1..T5&gt; require T : IMapFromDataRecord&lt;T&gt;, which the source generator implements for partial [MapFromDataRecord] types. They no longer use reflection and are AOT-safe.
-- Removed the dynamic read API (AsEnumerable(), AsEnumerable(Func&lt;dynamic,T&gt;), AsEnumerableAsync equivalents, AsMultiResultSet()), both Select overloads and Logger.Log.
-- One async method per operation, with CancellationToken cancellationToken = default (binary break; IDb.ConnectAsync also breaks IDb implementations).
-- New IDb member StartRecording: classes that implement IDb must add it.
-- The generic read methods and the CRUD helpers check the result's columns before the first row and throw MappingException (an InvalidOperationException) listing every missing or incompatible column; the provider's IndexOutOfRangeException/InvalidCastException at the first row no longer occur. In the CRUD helpers, a settable property without a column, or a column of another type category, now throws.
-New:
-- IMapFromDataRecord&lt;T&gt; (Map and Columns); MappingException; DbConfig.SQLite (no column type check; chosen for Microsoft.Data.Sqlite and System.Data.SQLite) and DbConfig.CheckColumnTypes; AsMultiResultSetAsync&lt;T1..T5&gt;; AsMultiResultSet/AsMultiResultSetAsync with one mapping function per result set; AsScalarAsync().
-- Source generator warning ADONET002: a [MapFromDataRecord] type (or a containing type) is not partial.
-- IDb.StartRecording(): records the commands a Db runs (text, parameters, rows affected or read, scalar value, exception type); CommandRecording.ToText() gives stable text for approval tests. See https://jhgbrt.github.io/yadal/TESTING.html
-- Analyzer warnings ADONET003 (SQL parameter not supplied), ADONET004 (supplied parameter not used) and ADONET005 (mapped column not selected) for constant SQL in db.Sql(...). See https://jhgbrt.github.io/yadal/ANALYZERS.html
-- A guide for coding agents, in the package as AGENTS.md and at https://jhgbrt.github.io/yadal/FOR_AGENTS.html; llms.txt on the site; a Claude Code plugin: /plugin marketplace add jhgbrt/yadal
-
-7.2.0
-Binary compatible with 7.1.0 (verified with package validation). Full notes: https://jhgbrt.github.io/yadal/RELEASE_NOTES.html
-New:
-- CRUD helpers (Insert, Update, Delete, SelectOne, SelectAll, Count and their async forms) take a DbTransaction. SqlClient requires it on every command while a transaction is active.
-- Db.LogParameterValues: parameter values are only logged when it is set.
-Changed:
-- A NULL for a non-nullable value type throws NullReferenceException naming the column, for records and generated mappers too. Records silently got default(T); generated mappers threw the provider's exception.
-- Names with a run of capitals map as one word: OrderID is ORDER_ID (was ORDER_I_D) for Oracle, DB2 and PostgreSQL, also in generated mappers. Columns named the old way are still found, through MappingConvention.FromDb, which is now used.
-- Parameter values are no longer logged by default; set Db.LogParameterValues to log them.
-- A missing column for a record constructor parameter throws InvalidOperationException naming the column (was the provider's exception).
-- Caches kept per mapping convention are bounded, so conventions built from new lambdas for every Db no longer grow memory.
-Fixed:
-- BulkCopyAsync ignored its cancellation token while opening the connection.
-
-7.1.0
-Binary compatible with 7.0.0 (verified with package validation).
-New:
-- CancellationToken overloads for all async methods; IAsyncEnumerable results also honour WithCancellation.
-- Db(DbDataSource) constructors (.NET 8+), e.g. new Db(NpgsqlDataSource.Create(...)).
-- AsReaderAsync() returning a DbDataReader; AsEnumerableAsync(Func&lt;IDataRecord, T&gt;).
-- WithParameter(name, value, DbType, size) for explicitly typed parameters.
-- Insert/Update/Delete use DbBatch when the provider supports it (e.g. SqlClient, Npgsql): one round trip per 100 rows. Only with the built-in Default, PostGreSQL and DB2 configurations; Oracle, or a custom DbConfig with a prepare action, still executes row by row.
-- BulkCopy/BulkCopyAsync overloads that take a SqlTransaction.
-- Trimming/AOT annotations: reflection-based mapping and the 'dynamic' APIs are marked [RequiresUnreferencedCode]/[RequiresDynamicCode]; source generated mappers are AOT-safe.
-Changed:
-- Commands no longer open the connection when they are created, but when they are executed (asynchronously for async methods).
-- Column to property mapping falls back to a case-insensitive match (an exact match still wins), consistent with constructor mapping and generated mappers.
-- BulkCopy uses the Db's own connection instead of opening a second one. If a transaction is active on that connection, pass it to BulkCopy.
-- Async commands log their parameters, like synchronous commands (at Trace level).
-- With batching, Npgsql runs each batch in an implicit transaction: a failing row rolls back the rows of the same batch.
-- Removed the dependencies on System.Linq.Async (conflicts with .NET 10's System.Linq.AsyncEnumerable), Microsoft.CSharp and Microsoft.Bcl.AsyncInterfaces. If your code used async LINQ operators (ToListAsync, ...) through this package, reference System.Linq.AsyncEnumerable (or use .NET 10+).
-Fixed:
-- BulkCopy failed with 'Login failed' after the Db's connection was opened (SqlClient removes the password from ConnectionString unless Persist Security Info=true).
-- WithTimeout rounded sub-second timeouts down to 0, which means 'no timeout'.
-- WithParameters threw KeyNotFoundException for types with an indexer or a property without a public getter (also in the CRUD helpers and ToDataTable).
-- Insert bound the database-generated key as an extra parameter, which Oracle (BindByName) rejects; Delete bound all properties instead of only the key.
-
-7.0.0
-Breaking:
-- Depends on Microsoft.Data.SqlClient 7. Entra ID (Azure AD) authentication now requires referencing Microsoft.Data.SqlClient.Extensions.Azure in your application.
-New:
-- net8.0 target (in addition to netstandard2.1).
-- DateOnly/TimeOnly support, including Npgsql 10, which returns DateOnly/TimeOnly for date/time columns.
-- IDataRecord extensions: GetDateOnly, GetTimeOnly, GetTimeSpan, GetDateTimeOffset, GetByteArray, GetEnum.
-- Source generator: DateOnly, TimeOnly, TimeSpan, DateTimeOffset, byte[] and enum properties; error ADONET001 for unsupported property types.
-Fixed:
-- Mapping a type with a public property with a non-public setter or getter threw NullReferenceException.
-- Generated mappers cached column ordinals across queries and did not map DBNull to null for nullable reference types.
-- Record constructor mapping conversions, enum conversion, SelectOne key handling, WithParameters with runtime types, chunked GetBytes/GetChars, thread-safety of the query cache.
-- Patched vulnerable transitive dependencies (System.Security.Cryptography.Pkcs, Microsoft.Bcl.Memory).
-    </PackageReleaseNotes>
-    <PackageReadmeFile>README.md</PackageReadmeFile>
-    <Version>8.0.0-preview.1</Version>
-    <AssemblyVersion>8.0.0</AssemblyVersion>
-    <FileVersion>8.0.0</FileVersion>
-    <!-- fail the pack on binary breaking changes compared to the last published version.
-         8.0.0 breaks compatibility on purpose and has no baseline; set it to 8.0.0 once 8.0.0 is published. -->
-    <EnablePackageValidation>true</EnablePackageValidation>
-    <LangVersion>preview</LangVersion>
     <IsAotCompatible>true</IsAotCompatible>
-    <Nullable>enable</Nullable>
-    <PublishRepositoryUrl>true</PublishRepositoryUrl>
-    <EmbedUntrackedSources>true</EmbedUntrackedSources>
-    <IncludeSymbols>true</IncludeSymbols>
-    <SymbolPackageFormat>snupkg</SymbolPackageFormat>
-  </PropertyGroup>
-  <PropertyGroup Condition="'$(GITHUB_ACTIONS)' == 'true'">
-    <ContinuousIntegrationBuild>true</ContinuousIntegrationBuild>
   </PropertyGroup>
   <ItemGroup>
     <PackageReference Include="Microsoft.Data.SqlClient" Version="7.1.1" />
@@ -105,8 +18,7 @@ Fixed:
     <PackageReference Include="Microsoft.Extensions.Logging.Abstractions" Version="10.0.14" />
     <PackageReference Include="Microsoft.SourceLink.GitHub" Version="10.0.403" PrivateAssets="All" />
     <None Include="..\Net.Code.ADONet.SourceGenerators\bin\$(Configuration)\netstandard2.0\Net.Code.ADONet.SourceGenerators.dll" Pack="true" PackagePath="analyzers/dotnet/cs" Visible="false" />
-    <None Include="..\README.md" Pack="true" PackagePath="\" />
-    <!-- the agent guide, generated from docs/FOR_AGENTS.md (see Net.Code.ADONet.Site/AgentSkill.cs), as AGENTS.md at the package root -->
+    <!-- the agent guide, generated from docs/FOR_AGENTS.md (see agentGuide in docs/site.json), as AGENTS.md at the package root -->
     <None Update="AgentGuide.md" Pack="true" PackagePath="AGENTS.md" />
   </ItemGroup>
 </Project>

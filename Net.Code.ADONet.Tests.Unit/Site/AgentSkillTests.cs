@@ -3,7 +3,6 @@
 using System;
 using System.IO;
 using System.Text.Json;
-using System.Xml.Linq;
 using Net.Code.ADONet.Site;
 using Xunit;
 
@@ -53,13 +52,13 @@ public sealed class AgentSkillTests
     }
 
     [Fact]
-    public void PluginVersion_EqualsPackageVersion()
+    public void Plugin_HasNoVersion_SoEveryCommitIsAnUpdate()
     {
-        var project = XDocument.Load(Path.Combine(Repository, "Net.Code.ADONet", "Net.Code.ADONet.csproj"));
-        var packageVersion = project.Root!.Element("PropertyGroup")!.Element("Version")!.Value;
+        // The package version lives in Directory.Build.props and kit release changes only that; a version here would
+        // fall behind. Without one, Claude Code takes the commit as the plugin's version.
         using var plugin = JsonDocument.Parse(File.ReadAllText(Path.Combine(Repository, "plugins", "yadal", ".claude-plugin", "plugin.json")));
 
-        Assert.Equal(packageVersion, plugin.RootElement.GetProperty("version").GetString());
+        Assert.False(plugin.RootElement.TryGetProperty("version", out _));
     }
 
     [Fact]

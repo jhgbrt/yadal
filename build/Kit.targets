@@ -1,0 +1,19 @@
+<Project>
+  <!-- Managed by co-creative/library-kit (kit sync): change the template there, not this file.
+       Imported by Directory.Build.targets: settings that depend on what a project is (known only after the project
+       file). -->
+  <PropertyGroup Condition="'$(IsPackable)' == 'true'">
+    <EnablePackageValidation>true</EnablePackageValidation>
+    <!-- The last version on nuget.org with the same major version; kit release sets it in Directory.Build.props. -->
+    <PackageValidationBaselineVersion Condition="'$(PackageValidationBaselineVersion)' == ''">$(KitPackageValidationBaseline)</PackageValidationBaselineVersion>
+    <PackageReadmeFile Condition="'$(PackageReadmeFile)' == ''">README.md</PackageReadmeFile>
+  </PropertyGroup>
+  <!-- Kit.props turns XML documentation on (here it would come too late); projects that don't ship turn it off again. -->
+  <PropertyGroup Condition="'$(IsPackable)' != 'true'">
+    <GenerateDocumentationFile>false</GenerateDocumentationFile>
+    <DocumentationFile />
+  </PropertyGroup>
+  <ItemGroup Condition="'$(IsPackable)' == 'true' and '$(PackageReadmeFile)' == 'README.md' and !Exists('$(MSBuildProjectDirectory)/README.md')">
+    <None Include="$(MSBuildThisFileDirectory)../README.md" Pack="true" PackagePath="\" Visible="false" />
+  </ItemGroup>
+</Project>

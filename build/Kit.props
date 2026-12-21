@@ -1,0 +1,32 @@
+<Project>
+  <!-- Managed by co-creative/library-kit (kit sync): change the template there, not this file.
+       Imported first by Directory.Build.props: the settings every co-creative library shares. The repository's own
+       Directory.Build.props sets <Version>, the target frameworks, PackageLicenseExpression and real exceptions. -->
+  <PropertyGroup>
+    <!-- `dotnet pack` runs on the solution: only the projects that ship set IsPackable to true. -->
+    <IsPackable>false</IsPackable>
+    <!-- Here rather than in Kit.targets, which is too late for the SDK to pick it up; Kit.targets turns it off again in
+         the projects that don't ship. -->
+    <GenerateDocumentationFile>true</GenerateDocumentationFile>
+    <LangVersion>latest</LangVersion>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <EnableNETAnalyzers>true</EnableNETAnalyzers>
+    <AnalysisLevel>latest</AnalysisLevel>
+    <EnforceCodeStyleInBuild>true</EnforceCodeStyleInBuild>
+    <TreatWarningsAsErrors Condition="'$(CI)' == 'true'">true</TreatWarningsAsErrors>
+    <Deterministic>true</Deterministic>
+    <ContinuousIntegrationBuild Condition="'$(GITHUB_ACTIONS)' == 'true'">true</ContinuousIntegrationBuild>
+
+    <Authors>Jeroen Haegebaert</Authors>
+    <Company>co-creative</Company>
+    <RepositoryType>git</RepositoryType>
+    <RepositoryUrl>https://github.com/co-creative/netdata</RepositoryUrl>
+    <PackageProjectUrl>https://co-creative.github.io/netdata/</PackageProjectUrl>
+    <PackageReleaseNotes>https://co-creative.github.io/netdata/RELEASE_NOTES.html</PackageReleaseNotes>
+    <PublishRepositoryUrl>true</PublishRepositoryUrl>
+    <EmbedUntrackedSources>true</EmbedUntrackedSources>
+    <IncludeSymbols>true</IncludeSymbols>
+    <SymbolPackageFormat>snupkg</SymbolPackageFormat>
+  </PropertyGroup>
+</Project>

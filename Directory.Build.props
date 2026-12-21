@@ -1,0 +1,9 @@
+<Project>
+  <Import Project="build/Kit.props" />
+
+  <PropertyGroup>
+    <!-- The package version: kit release sets it (RELEASING.md). 8.0.0 breaks compatibility on purpose: package
+         validation has no baseline until 8.0.0 is published. -->
+    <Version>8.0.0-preview.1</Version>
+  </PropertyGroup>
+</Project>

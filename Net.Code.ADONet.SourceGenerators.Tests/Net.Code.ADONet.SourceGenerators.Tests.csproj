@@ -2,10 +2,7 @@
 
   <PropertyGroup>
     <TargetFramework>net11.0</TargetFramework>
-    <ImplicitUsings>enable</ImplicitUsings>
-    <Nullable>enable</Nullable>
 
-    <IsPackable>false</IsPackable>
     <!-- The generator's internals are visible to the tests, including its netstandard2.0 polyfills
          (RuntimeHelpers, Index, Range), which the BCL also defines. -->
     <NoWarn>$(NoWarn);CS1685</NoWarn>

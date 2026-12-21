@@ -5,9 +5,6 @@
        not packable. Needs the wasm-tools workload to link SQLite (see openspec/specs/playground). -->
   <PropertyGroup>
     <TargetFramework>net11.0</TargetFramework>
-    <Nullable>enable</Nullable>
-    <ImplicitUsings>enable</ImplicitUsings>
-    <IsPackable>false</IsPackable>
     <OverrideHtmlAssetPlaceholders>true</OverrideHtmlAssetPlaceholders>
     <!-- GitHub Pages compresses responses itself and never serves .br or .gz files. -->
     <CompressionEnabled>false</CompressionEnabled>

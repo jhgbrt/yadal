@@ -3,9 +3,6 @@
     <PropertyGroup>
         <TargetFramework>netstandard2.0</TargetFramework>
         <IncludeBuildOutput>false</IncludeBuildOutput>
-        <ImplicitUsings>enable</ImplicitUsings>
-        <Nullable>enable</Nullable>
-        <LangVersion>preview</LangVersion>
         <EnforceExtendedAnalyzerRules>True</EnforceExtendedAnalyzerRules>
     </PropertyGroup>
 
