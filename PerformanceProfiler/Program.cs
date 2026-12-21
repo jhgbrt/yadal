@@ -1,4 +1,4 @@
-﻿// See https://aka.ms/new-console-template for more information
+// See https://aka.ms/new-console-template for more information
 
 using Microsoft.Data.SqlClient;
 using Microsoft.Data.Sqlite;
@@ -26,7 +26,7 @@ db.Sql(
         Counter8 int,
         Counter9 int
     )
-    """).AsNonQuery(); 
+    """).AsNonQuery();
 
 var text = new string(Enumerable.Repeat('x', 1999).ToArray());
 var items = Enumerable.Range(1, 50).Select(i => new Post
@@ -40,7 +40,7 @@ var items = Enumerable.Range(1, 50).Select(i => new Post
 db.Insert(items);
 
 
-List<Post> posts = new List<Post>();   
+List<Post> posts = new List<Post>();
 for (int i = 1; i < 5000; i++)
 {
     var post = db.Sql("select * from Post where Id = @Id").WithParameters(new { Id = i % 50 + 1 }).Single<Post>();

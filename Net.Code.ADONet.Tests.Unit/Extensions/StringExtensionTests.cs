@@ -1,4 +1,4 @@
-﻿using Xunit;
+using Xunit;
 
 namespace Net.Code.ADONet.Tests.Unit.Extensions
 {
@@ -7,7 +7,8 @@ namespace Net.Code.ADONet.Tests.Unit.Extensions
         [Fact]
         public void ToUpperRemoveSpecialChars_NullInput_ReturnsNull()
         {
-            const string s = null;
+            // The extensions are declared on string, and accept null.
+            string s = null!;
             Assert.Null(s.ToUpperRemoveSpecialChars());
         }
         [Fact]
@@ -32,7 +33,8 @@ namespace Net.Code.ADONet.Tests.Unit.Extensions
         [Fact]
         public void ToPascalCase_NullInput_ReturnsEmpty()
         {
-            const string s = null;
+            // The extensions are declared on string, and accept null.
+            string s = null!;
             Assert.Empty(s.ToPascalCase());
         }
         [Fact]

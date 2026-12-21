@@ -32,7 +32,7 @@ namespace Net.Code.ADONet.Tests.Integration.Data
                     RequiredNumber = Faker.RandomNumber.Next(short.MaxValue),
                     OptionalNumber = optionalNumber % 2 == 0 ? optionalNumber : null,
                     RegisteredAt = DateTime.Now.AddMinutes(-Faker.RandomNumber.Next(100, 10000)),
-                    BirthDate =  DateTime.Now.AddYears(-Faker.RandomNumber.Next(18, 80))
+                    BirthDate = DateTime.Now.AddYears(-Faker.RandomNumber.Next(18, 80))
                 };
             }
         }
@@ -53,7 +53,7 @@ namespace Net.Code.ADONet.Tests.Integration.Data
         {
             public static Product[] List(int n) => Enumerable.Range(1, n).Select(x => One()).ToArray();
 
-            public static Product One() => new (Id.Next(), Faker.Company.Name(), Faker.RandomNumber.Next() + .25m);
+            public static Product One() => new(Id.Next(), Faker.Company.Name(), Faker.RandomNumber.Next() + .25m);
         }
     }
 }

@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Data;
 using NSubstitute;
 using Xunit;
@@ -25,7 +25,7 @@ namespace Net.Code.ADONet.Tests.Unit.DataRecordExtensionTests
     {
         public class MyEntity
         {
-            public string MyProperty { get; set; }
+            public string? MyProperty { get; set; }
             public int? MyNullableInt1 { get; set; }
             public int? MyNullableInt2 { get; set; }
             public int MyInt1 { get; set; }
@@ -33,7 +33,7 @@ namespace Net.Code.ADONet.Tests.Unit.DataRecordExtensionTests
 
         public class SomeEntity
         {
-            public string MyProperty { get; set; }
+            public string? MyProperty { get; set; }
             public int? MyNullableInt1 { get; set; }
             public int? MyNullableInt2 { get; set; }
             public int MyInt1 { get; set; }

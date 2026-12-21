@@ -19,9 +19,9 @@ namespace Net.Code.ADONet.Tests.Unit.Extensions.Experimental
         record NullableKey(int? Id, string Label);
         class Line
         {
-            [Key] public string OrderCode { get; set; }
+            [Key] public string? OrderCode { get; set; }
             [Key] public int LineNumber { get; set; }
-            public string Description { get; set; }
+            public string? Description { get; set; }
         }
 
         [Fact]
@@ -126,7 +126,7 @@ namespace Net.Code.ADONet.Tests.Unit.Extensions.Experimental
         class ConcurrencyEntity
         {
             public int Id { get; set; }
-            public string Name { get; set; }
+            public string? Name { get; set; }
         }
 
         [Fact]

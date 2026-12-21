@@ -1,8 +1,7 @@
-using Microsoft.CodeAnalysis;
-using Microsoft.CodeAnalysis.CSharp;
 using System.Data;
 using System.Reflection;
-
+using Microsoft.CodeAnalysis;
+using Microsoft.CodeAnalysis.CSharp;
 using Generated = Net.Code.ADONet.SourceGenerators.Tests.MapFromDataRecordInterfaceTests.Generated;
 
 namespace Net.Code.ADONet.SourceGenerators.Tests;

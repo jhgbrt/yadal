@@ -11,9 +11,9 @@ namespace Net.Code.ADONet.Tests.Unit.Extensions
     {
         class Item
         {
-            public byte[] Bytes { get; set; }
-            public char[] Chars { get; set; }
-            public string Text { get; set; }
+            public byte[]? Bytes { get; set; }
+            public char[]? Chars { get; set; }
+            public string? Text { get; set; }
         }
 
         private static DbDataReader ReaderFor(Item item)

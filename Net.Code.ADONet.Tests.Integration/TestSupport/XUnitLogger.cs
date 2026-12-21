@@ -1,7 +1,7 @@
-﻿using Xunit.Abstractions;
 using System;
-using Microsoft.Extensions.Logging;
 using System.Text;
+using Microsoft.Extensions.Logging;
+using Xunit.Abstractions;
 using Xunit.Sdk;
 
 internal class XUnitLogger : ILogger
@@ -10,7 +10,7 @@ internal class XUnitLogger : ILogger
     {
         public void WriteLine(string message);
     }
-    class TestOutputHelperWriter(ITestOutputHelper output):IWriter
+    class TestOutputHelperWriter(ITestOutputHelper output) : IWriter
     {
         public void WriteLine(string message) => output.WriteLine(message);
     }
@@ -33,7 +33,7 @@ internal class XUnitLogger : ILogger
 
     public bool IsEnabled(LogLevel logLevel) => logLevel != LogLevel.None;
 
-    public IDisposable BeginScope<TState>(TState state) where TState: notnull => _scopeProvider.Push(state);
+    public IDisposable BeginScope<TState>(TState state) where TState : notnull => _scopeProvider.Push(state);
 
     public void Log<TState>(LogLevel logLevel, EventId eventId, TState state, Exception? exception, Func<TState, Exception?, string> formatter)
     {

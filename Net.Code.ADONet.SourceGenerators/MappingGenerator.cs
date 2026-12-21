@@ -1,4 +1,4 @@
-﻿using Microsoft.CodeAnalysis;
+using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
 
@@ -18,7 +18,7 @@ namespace Net.Code.ADONet.SourceGenerators
                 )
                 .Where(t => t is not null)
                 .Collect()
-                .SelectMany((x,_) => x.Distinct());
+                .SelectMany((x, _) => x.Distinct());
 
             // IMapFromDataRecord<T> has a static abstract member: implement it only where the runtime, the
             // language version and the referenced library support it. Elsewhere only <Type>Mapper is generated.
@@ -41,7 +41,7 @@ namespace Net.Code.ADONet.SourceGenerators
             var mapper = new MapperInfo(type);
             return mapper;
         }
-      
+
         internal static readonly DiagnosticDescriptor UnsupportedPropertyType = new(
             id: "ADONET001",
             title: "Unsupported property type",
@@ -77,6 +77,6 @@ namespace Net.Code.ADONet.SourceGenerators
         }
     }
 
-  
+
 
 }

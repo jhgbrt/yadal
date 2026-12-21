@@ -1,7 +1,6 @@
+using System.Diagnostics;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Abstractions;
-
-using System.Diagnostics;
 
 namespace Net.Code.ADONet;
 
@@ -11,8 +10,16 @@ namespace Net.Code.ADONet;
 public static partial class Logger
 {
 
+    /// <summary>Logs the text of a command.</summary>
+    /// <param name="logger">The logger.</param>
+    /// <param name="level">The log level.</param>
+    /// <param name="query">The command text.</param>
     [LoggerMessage(EventId = 1, Message = "SQL Query : {query}")]
     public static partial void LogQuery(ILogger logger, LogLevel level, string query);
+    /// <summary>Logs the parameters of a command.</summary>
+    /// <param name="logger">The logger.</param>
+    /// <param name="level">The log level.</param>
+    /// <param name="parameters">The parameters, as text.</param>
     [LoggerMessage(EventId = 2, Message = "Parameters: {Parameters}")]
     public static partial void LogParameters(ILogger logger, LogLevel level, string parameters);
     [LoggerMessage(EventId = 3, Level = LogLevel.Trace, Message = "SQL Batch : {count} x {query}")]

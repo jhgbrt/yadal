@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Data;
 using Xunit;
 
@@ -6,7 +6,7 @@ namespace Net.Code.ADONet.Tests.Unit.Extensions
 {
     public class EnumerableToDatatableTests
     {
-        private static readonly DataTable Datatable = new[] 
+        private static readonly DataTable Datatable = new[]
         {
             new Product {Id = 1, Name = "P1", Quantity = 10},
             new Product {Id = 2, Name = "P2", Quantity = null}
@@ -48,7 +48,7 @@ namespace Net.Code.ADONet.Tests.Unit.Extensions
     {
         // ReSharper disable UnusedAutoPropertyAccessor.Global
         public int Id { get; set; }
-        public string Name { get; set; }
+        public string? Name { get; set; }
         public int? Quantity { get; set; }
         // ReSharper restore UnusedAutoPropertyAccessor.Global
     }

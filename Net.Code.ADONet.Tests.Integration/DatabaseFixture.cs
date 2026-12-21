@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 
 using Microsoft.Data.SqlClient;
@@ -44,7 +44,7 @@ namespace IntegrationTests
                 }
             }
             catch (Exception e)
-            { 
+            {
                 ConnectionFailureException = e;
                 IsAvailable = false;
             }

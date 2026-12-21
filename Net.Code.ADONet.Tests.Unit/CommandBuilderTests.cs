@@ -1,9 +1,9 @@
-﻿using System;
+using System;
 using System.Data;
 using System.Data.Common;
-using Microsoft.Data.SqlClient;
 using System.Linq;
 using System.Text;
+using Microsoft.Data.SqlClient;
 using Net.Code.ADONet.Extensions.SqlClient;
 using NSubstitute;
 using Xunit;
@@ -25,7 +25,7 @@ namespace Net.Code.ADONet.Tests.Unit
             _ouput = ouput;
         }
 
-        private string DefaultCreatePersonTable(Func<string,string> s) =>
+        private string DefaultCreatePersonTable(Func<string, string> s) =>
             $"FOO {nameof(R)} (" +
             $"   {s(nameof(R))} int not null, " +
             ");";
@@ -95,7 +95,7 @@ namespace Net.Code.ADONet.Tests.Unit
 
             var parameters = b.Command.Parameters;
 
-            IDbDataParameter param1 = (IDbDataParameter) parameters[0];
+            IDbDataParameter param1 = (IDbDataParameter)parameters[0];
             Assert.NotNull(param1);
             Assert.Equal("MyParameterValue", param1.Value);
         }
@@ -107,11 +107,11 @@ namespace Net.Code.ADONet.Tests.Unit
 
             var b = new CommandBuilder(command, DbConfig.Default)
                 .WithParameters(new
-                                    {
-                                        Param1_Int32 = 0,
-                                        Param2_string = string.Empty,
-                                        Param3_DateTime = DateTime.MaxValue
-                                    });
+                {
+                    Param1_Int32 = 0,
+                    Param2_string = string.Empty,
+                    Param3_DateTime = DateTime.MaxValue
+                });
 
             var parameters = b.Command.Parameters;
 

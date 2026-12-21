@@ -49,6 +49,6 @@ namespace Net.Code.ADONet.Tests.Unit.ConvertToTests
             Assert.Equal(1, result);
         }
 
-        private static int? Convert(object o) => ConvertTo<int?>.From(o);
+        private static int? Convert(object? o) => ConvertTo<int?>.From(o);
     }
 }

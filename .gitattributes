@@ -1,3 +1,25 @@
+# >>> library-kit: managed block (kit sync), change it in co-creative/library-kit
+* text=auto eol=lf
+*.cmd text eol=crlf
+*.bat text eol=crlf
+*.ps1 text eol=crlf
+*.sln text eol=crlf
+*.png binary
+*.jpg binary
+*.gif binary
+*.ico binary
+*.pdf binary
+*.ttf binary
+*.otf binary
+*.woff binary
+*.woff2 binary
+*.zip binary
+*.snk binary
+*.xlsx binary
+*.db binary
+*.sqlite binary
+# <<< library-kit
+
 # BEGIN apm generated files: /
 /.agents/skills/roslynk/SKILL.md linguist-generated
 /.agents/skills/roslynk/references/tools.md linguist-generated

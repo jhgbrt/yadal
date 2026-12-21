@@ -1,9 +1,9 @@
-﻿using BenchmarkDotNet.Attributes;
+using System.Data.Common;
+using BenchmarkDotNet.Attributes;
 using BenchmarkDotNet.Running;
 using Dapper;
-using Net.Code.ADONet;
 using Microsoft.Data.Sqlite;
-using System.Data.Common;
+using Net.Code.ADONet;
 
 var summary = BenchmarkRunner.Run<Benchmarks>();
 
@@ -11,7 +11,7 @@ public class Benchmarks
 {
     //private const int N = 10000;
     private readonly IDb _db;
-    private readonly DbConnection  _connection;
+    private readonly DbConnection _connection;
 
     public Benchmarks()
     {
@@ -53,7 +53,7 @@ public class Benchmarks
     }
 
     [Benchmark]
-    public PostD Dapper() 
+    public PostD Dapper()
     {
         return _connection.Query<PostD>("select * from Post where Id=@Id", new { Id = 42 }, buffered: false).First();
     }

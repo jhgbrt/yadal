@@ -1,4 +1,4 @@
-﻿using Xunit;
+using Xunit;
 
 namespace Net.Code.ADONet.Tests.Unit.MappingConventionTests
 {

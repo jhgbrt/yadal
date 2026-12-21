@@ -1,8 +1,7 @@
-using Net.Code.ADONet.Tests.Integration.Data;
-
 using System;
 using System.Collections.Generic;
 using System.Data.Common;
+using Net.Code.ADONet.Tests.Integration.Data;
 
 namespace Net.Code.ADONet.Tests.Integration.Databases
 {
@@ -46,10 +45,10 @@ namespace Net.Code.ADONet.Tests.Integration.Databases
 
         public virtual string CreateAddressTable => $"""
             CREATE TABLE {typeof(Address).GetTableName(Config.MappingConvention)} (
-                {GetColumnName<Address>(nameof(Address.Id     ))} int not null,
-                {GetColumnName<Address>(nameof(Address.Street ))} varchar(100),
+                {GetColumnName<Address>(nameof(Address.Id))} int not null,
+                {GetColumnName<Address>(nameof(Address.Street))} varchar(100),
                 {GetColumnName<Address>(nameof(Address.ZipCode))} varchar(20),
-                {GetColumnName<Address>(nameof(Address.City   ))} varchar(100) not null,
+                {GetColumnName<Address>(nameof(Address.City))} varchar(100) not null,
                 {GetColumnName<Address>(nameof(Address.Country))} varchar(100)
             );
             """;

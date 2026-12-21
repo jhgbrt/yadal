@@ -1,8 +1,8 @@
-﻿using System;
+using System;
 using System.Data;
-using Microsoft.Data.SqlClient;
 using System.Linq;
 using System.Text;
+using Microsoft.Data.SqlClient;
 using Net.Code.ADONet.Extensions.SqlClient;
 using Xunit;
 
@@ -82,10 +82,10 @@ namespace Net.Code.ADONet.Tests.Unit.DbTests
         public void WithParameters_AnonymousObject_AddsParameterWithCorrectNameAndValue()
         {
             _builder.WithParameters(new
-                                    {
-                                        myparam1 = "myvalue",
-                                        myparam2 = 999
-                                    });
+            {
+                myparam1 = "myvalue",
+                myparam2 = 999
+            });
             Assert.Equal(2, _sqlCommand.Parameters.Count);
             Assert.Equal("myparam1", _sqlCommand.Parameters[0].ParameterName);
             Assert.Equal("myvalue", _sqlCommand.Parameters[0].Value);
@@ -104,7 +104,7 @@ namespace Net.Code.ADONet.Tests.Unit.DbTests
         [Fact]
         public void WithParameter_TableValued_SetsParameter()
         {
-            var input = new[] {1, 2, 3};
+            var input = new[] { 1, 2, 3 };
             _builder.WithParameter("tableValuedParameter", input, "arrayOfInt");
             Assert.Equal(1, _sqlCommand.Parameters.Count);
             Assert.Equal("tableValuedParameter", _sqlCommand.Parameters[0].ParameterName);

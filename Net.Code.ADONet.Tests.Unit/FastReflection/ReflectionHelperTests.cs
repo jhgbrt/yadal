@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using Xunit;
 
@@ -6,8 +6,8 @@ namespace Net.Code.ADONet.Tests.Unit.FastReflection
 {
     public class MyTestEntity
     {
-        public string SomeProperty { get; set; }
-        public object DbNullValueProperty { get; set; }
+        public string? SomeProperty { get; set; }
+        public object? DbNullValueProperty { get; set; }
         public int IntProperty { get; set; }
         public int? NullableIntProperty { get; set; }
 #pragma warning disable CA1822 // Mark members as static
@@ -26,7 +26,7 @@ namespace Net.Code.ADONet.Tests.Unit.FastReflection
             NullableIntProperty = 2,
             WriteOnly = "WriteOnly"
         };
-        private readonly IReadOnlyDictionary<string, Func<MyTestEntity, object>> getters
+        private readonly IReadOnlyDictionary<string, Func<MyTestEntity, object?>> getters
             = FastReflection<MyTestEntity>.Instance.GetGettersForType();
 
         [Fact]
@@ -70,7 +70,7 @@ namespace Net.Code.ADONet.Tests.Unit.FastReflection
     {
         private readonly MyTestEntity _entity = new MyTestEntity();
 
-        private readonly IReadOnlyDictionary<string, Action<MyTestEntity,object>> setters = FastReflection<MyTestEntity>.Instance.GetSettersForType(MappingConvention.Default);
+        private readonly IReadOnlyDictionary<string, Action<MyTestEntity, object?>> setters = FastReflection<MyTestEntity>.Instance.GetSettersForType(MappingConvention.Default);
 
         [Fact]
         public void Setter_ForStringProperty_ReturnsCorrectValue()

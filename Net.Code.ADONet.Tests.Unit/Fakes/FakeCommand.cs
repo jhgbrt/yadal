@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using System.Data;
 using System.Data.Common;
+using System.Diagnostics.CodeAnalysis;
 
 namespace Net.Code.ADONet.Tests.Unit
 {
@@ -13,8 +14,8 @@ namespace Net.Code.ADONet.Tests.Unit
 
     class FakeCommand : DbCommand
     {
-        private IDataReader _dataReader;
-        private object _scalarValue;
+        private IDataReader? _dataReader;
+        private object? _scalarValue;
         private int _nonQueryResult;
 
         public FakeCommand(FakeConnection fakeConnection)
@@ -26,15 +27,16 @@ namespace Net.Code.ADONet.Tests.Unit
         {
         }
 
-        public override string CommandText { get; set; }
+        [AllowNull]
+        public override string CommandText { get; set; } = string.Empty;
         public override int CommandTimeout { get; set; }
         public override CommandType CommandType { get; set; }
         public override UpdateRowSource UpdatedRowSource { get; set; }
-        protected override DbConnection DbConnection { get; set; }
+        protected override DbConnection? DbConnection { get; set; }
 
         protected override DbParameterCollection DbParameterCollection { get; } = new FakeParameterCollection();
 
-        protected override DbTransaction DbTransaction { get; set; }
+        protected override DbTransaction? DbTransaction { get; set; }
 
         public override bool DesignTimeVisible { get; set; }
 
@@ -46,7 +48,7 @@ namespace Net.Code.ADONet.Tests.Unit
 
         public void SetNonQueryResult(int nonQueryResult) => _nonQueryResult = nonQueryResult;
 
-        public override void Cancel() {}
+        public override void Cancel() { }
 
         protected override DbParameter CreateDbParameter() => new FakeParameter();
 
@@ -54,10 +56,10 @@ namespace Net.Code.ADONet.Tests.Unit
         {
             Mode = CommandMode.Reader;
             OnExecute?.Invoke(this);
-            return (DbDataReader) _dataReader;
+            return (DbDataReader)_dataReader!;
         }
 
-        public List<(string name, object value)[]> ExecutedNonQueries { get; } = new();
+        public List<(string name, object? value)[]> ExecutedNonQueries { get; } = new();
 
         public override int ExecuteNonQuery()
         {
@@ -70,10 +72,10 @@ namespace Net.Code.ADONet.Tests.Unit
         public CommandMode Mode { get; set; }
 
         /// <summary>Called when the command executes, e.g. to set output parameters.</summary>
-        public System.Action<FakeCommand> OnExecute { get; set; }
-        public string Comment { get; set; }
+        public System.Action<FakeCommand>? OnExecute { get; set; }
+        public string? Comment { get; set; }
 
-        public override object ExecuteScalar()
+        public override object? ExecuteScalar()
         {
             Mode = CommandMode.Scalar;
             OnExecute?.Invoke(this);

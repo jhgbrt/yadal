@@ -28,19 +28,19 @@ namespace Net.Code.ADONet.Tests.Integration.Databases
         public override string CreateAddressTable
             => $"""
                CREATE TABLE {GetTableName<Address>()} (
-                   {GetColumnName<Address>(nameof(Address.Id)       )} NUMBER(8,0) NOT NULL
-               ,   {GetColumnName<Address>(nameof(Address.Street)   )} VARCHAR2(100) NOT NULL
-               ,   {GetColumnName<Address>(nameof(Address.ZipCode)  )} VARCHAR2(20) NOT NULL
-               ,   {GetColumnName<Address>(nameof(Address.City)     )} VARCHAR2(100) NOT NULL
-               ,   {GetColumnName<Address>(nameof(Address.Country)  )} VARCHAR2(100) NOT NULL
+                   {GetColumnName<Address>(nameof(Address.Id))} NUMBER(8,0) NOT NULL
+               ,   {GetColumnName<Address>(nameof(Address.Street))} VARCHAR2(100) NOT NULL
+               ,   {GetColumnName<Address>(nameof(Address.ZipCode))} VARCHAR2(20) NOT NULL
+               ,   {GetColumnName<Address>(nameof(Address.City))} VARCHAR2(100) NOT NULL
+               ,   {GetColumnName<Address>(nameof(Address.Country))} VARCHAR2(100) NOT NULL
                )
                """;
 
         public override string CreateProductTable
             => $"""
                CREATE TABLE {GetTableName<Product>()} (
-                   {GetColumnName<Product>(nameof(Product.Id   ))} NUMBER(8,0) NOT NULL
-               ,   {GetColumnName<Product>(nameof(Product.Name ))} VARCHAR2(100) NOT NULL
+                   {GetColumnName<Product>(nameof(Product.Id))} NUMBER(8,0) NOT NULL
+               ,   {GetColumnName<Product>(nameof(Product.Name))} VARCHAR2(100) NOT NULL
                ,   {GetColumnName<Product>(nameof(Product.Price))} NUMBER(16,2) NOT NULL
                )
                """;

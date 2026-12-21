@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections;
 using System.Collections.ObjectModel;
 using System.Data.Common;
@@ -38,13 +38,13 @@ namespace Net.Code.ADONet.Tests.Unit
 
         public override object SyncRoot => _innerCollection;
 
-        public override int IndexOf(string parameterName) => _innerCollection.Select((x, i) => new {((DbParameter) x).ParameterName, i}).FirstOrDefault(x => x.ParameterName == parameterName)?.i ?? -1;
+        public override int IndexOf(string parameterName) => _innerCollection.Select((x, i) => new { ((DbParameter)x).ParameterName, i }).FirstOrDefault(x => x.ParameterName == parameterName)?.i ?? -1;
 
         public override IEnumerator GetEnumerator() => _innerCollection.GetEnumerator();
 
-        protected override DbParameter GetParameter(int index) => (DbParameter) _innerCollection[index];
+        protected override DbParameter GetParameter(int index) => (DbParameter)_innerCollection[index];
 
-        protected override DbParameter GetParameter(string parameterName) => (DbParameter) _innerCollection[IndexOf(parameterName)];
+        protected override DbParameter GetParameter(string parameterName) => (DbParameter)_innerCollection[IndexOf(parameterName)];
 
         public override bool Contains(string value) => IndexOf(value) != -1;
 

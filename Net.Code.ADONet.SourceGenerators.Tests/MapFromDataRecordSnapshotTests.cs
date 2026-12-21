@@ -1,8 +1,8 @@
-﻿using Microsoft.CodeAnalysis.CSharp;
-using Microsoft.CodeAnalysis;
-using System.Runtime.CompilerServices;
 using System.ComponentModel.DataAnnotations.Schema;
 using System.Data;
+using System.Runtime.CompilerServices;
+using Microsoft.CodeAnalysis;
+using Microsoft.CodeAnalysis.CSharp;
 
 namespace Net.Code.ADONet.SourceGenerators.Tests;
 
@@ -44,7 +44,7 @@ public static class ModuleInitializer
 
 public class MapFromDataRecordSnapshotTests
 {
-    
+
     [Theory]
     [InlineData(NamingConvention.PascalCase)]
     [InlineData(NamingConvention.lowercase)]

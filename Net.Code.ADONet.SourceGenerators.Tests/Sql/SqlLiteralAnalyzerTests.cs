@@ -1,7 +1,7 @@
+using System.Collections.Immutable;
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp;
 using Microsoft.CodeAnalysis.Diagnostics;
-using System.Collections.Immutable;
 using Net.Code.ADONet.SourceGenerators.Sql;
 
 namespace Net.Code.ADONet.SourceGenerators.Tests.Sql;

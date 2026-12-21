@@ -5,6 +5,7 @@ using Microsoft.Data.SqlClient;
 
 namespace Net.Code.ADONet.Extensions.SqlClient;
 
+/// <summary>Extensions for SQL Server (Microsoft.Data.SqlClient): table-valued parameters and bulk copy.</summary>
 public static class DbExtensions
 {
     /// <param name="commandBuilder"></param>

@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections;
 using System.Collections.Generic;
 using System.Data;
@@ -22,7 +22,7 @@ namespace Net.Code.ADONet.Tests.Unit
         public static int SizeOf(Type type)
         {
             Type t = typeof(SizeOfCache<>).MakeGenericType(type);
-            return (int)t.GetField("SizeOf").GetValue(null);
+            return (int)t.GetField("SizeOf")!.GetValue(null)!;
         }
 
         private static class SizeOfCache<T>
@@ -60,22 +60,15 @@ namespace Net.Code.ADONet.Tests.Unit
     public class ListDataReader<T> : DbDataReader
     {
         private readonly IEnumerable<IEnumerable<T>> _lists;
-        private IEnumerator<IEnumerable<T>> _listEnumerator;
-        private IEnumerator<T> _enumerator;
+        private IEnumerator<IEnumerable<T>>? _listEnumerator;
+        private IEnumerator<T> _enumerator = null!;
         private bool _disposed;
 
         // ReSharper disable StaticFieldInGenericType
-        private static readonly PropertyInfo[] Properties;
+        private static readonly PropertyInfo[] Properties = typeof(T).GetProperties();
         private static readonly Lazy<IDictionary<string, int>> PropertyIndexesByName
             = new Lazy<IDictionary<string, int>>(() => Properties.Select((p, i) => new { p, i }).ToDictionary(x => x.p.Name, x => x.i));
         // ReSharper restore StaticFieldInGenericType
-
-        static ListDataReader()
-        {
-            var propertyInfos = typeof (T).GetProperties();
-
-            Properties = propertyInfos.ToArray();
-        }
 
         public ListDataReader(IEnumerable<T> list)
             : this(new[] { list })
@@ -113,15 +106,15 @@ namespace Net.Code.ADONet.Tests.Unit
 
         public override byte GetByte(int i) => this.Get<byte>(i);
 
-        public override long GetBytes(int i, long dataOffset, byte[] buffer, int bufferoffset, int length)
+        public override long GetBytes(int i, long dataOffset, byte[]? buffer, int bufferoffset, int length)
         {
             return Get(i, dataOffset, buffer, bufferoffset, length);
         }
 
-        long Get<TElem>(int i, long dataOffset, TElem[] buffer, int bufferoffset, int length)
+        long Get<TElem>(int i, long dataOffset, TElem[]? buffer, int bufferoffset, int length)
         {
-            var data = this.Get<TElem[]>(i);
-            var maxLength = Math.Min((long)buffer.Length - bufferoffset, length);
+            var data = this.Get<TElem[]>(i)!;
+            var maxLength = Math.Min((long)buffer!.Length - bufferoffset, length);
             maxLength = Math.Min(data.Length - dataOffset, maxLength);
             Array.Copy(data, dataOffset, buffer, bufferoffset, length);
             return maxLength;
@@ -129,7 +122,7 @@ namespace Net.Code.ADONet.Tests.Unit
 
         public override char GetChar(int i) => this.Get<char>(i);
 
-        public override long GetChars(int i, long dataOffset, char[] buffer, int bufferoffset, int length)
+        public override long GetChars(int i, long dataOffset, char[]? buffer, int bufferoffset, int length)
         {
             return Get(i, dataOffset, buffer, bufferoffset, length);
         }
@@ -146,7 +139,7 @@ namespace Net.Code.ADONet.Tests.Unit
 
         public override double GetDouble(int i) => this.Get<double>(i);
 
-        public override string GetString(int i) => this.Get<string>(i);
+        public override string GetString(int i) => this.Get<string>(i)!;
 
         public override decimal GetDecimal(int i) => this.Get<decimal>(i);
 

@@ -1,4 +1,4 @@
-﻿using System.Linq;
+using System.Linq;
 
 using Xunit;
 
@@ -9,7 +9,7 @@ namespace Net.Code.ADONet.Tests.Unit.Extensions
         class SomeClass
         {
             public int Id { get; set; }
-            public char[] CharArray { get; set; }
+            public char[]? CharArray { get; set; }
             public bool Bool { get; set; }
         }
 

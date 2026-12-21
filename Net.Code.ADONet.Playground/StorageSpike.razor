@@ -45,6 +45,9 @@
 
     private static Db Open() => new($"Data Source={PathName};Pooling=False", SqliteFactory.Instance);
     private static int Count() { using var db = Open(); return db.Sql("SELECT COUNT(*) FROM SpikeEntry").AsScalar<int>(); }
+    // BL0016: every JS interop call below runs inside a try/catch, in OnAfterRenderAsync or in Run, which reports the
+    // failure in the status line; the analyzer only sees a try/catch around the call itself.
+#pragma warning disable BL0016
     private async Task Persist() => await JS.InvokeVoidAsync("spikeStorage.save", await File.ReadAllBytesAsync(PathName));
 
     private async Task Add() => await Run(async () =>
@@ -91,6 +94,8 @@
         count = Count();
         status = "Database imported and saved.";
     });
+
+#pragma warning restore BL0016
 
     private async Task Run(Func<Task> action)
     {

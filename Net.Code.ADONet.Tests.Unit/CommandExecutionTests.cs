@@ -7,7 +7,7 @@ namespace Net.Code.ADONet.Tests.Unit
 {
     public class CommandExecutionTests
     {
-        [Fact] 
+        [Fact]
         public void AsDatatable_WhenCalled_ReturnsResults()
         {
             var command = PrepareCommand();
@@ -109,7 +109,7 @@ namespace Net.Code.ADONet.Tests.Unit
             var commandBuilder = new CommandBuilder(command, DbConfig.Default);
 
             var result = commandBuilder.AsNonQuery();
-            
+
             Assert.Equal(1, result);
         }
 
@@ -215,9 +215,9 @@ namespace Net.Code.ADONet.Tests.Unit
             var command = PrepareCommand();
             command.SetNonQueryResult(1);
             var commandBuilder = new CommandBuilder(command, DbConfig.Default);
-            
+
             var result = await commandBuilder.AsNonQueryAsync();
-            
+
             Assert.Equal(1, result);
         }
 

@@ -2,6 +2,10 @@ using System.Threading;
 
 namespace Net.Code.ADONet;
 
+/// <summary>
+/// A database: its connection, and the commands (<see cref="Sql(string)"/>, <see cref="StoredProcedure(string)"/>)
+/// that run on it. <see cref="Db"/> implements it.
+/// </summary>
 public interface IDb : IDisposable, IAsyncDisposable
 {
     /// <summary>

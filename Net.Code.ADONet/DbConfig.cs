@@ -51,6 +51,8 @@ public class DbConfig(Action<IDbCommand> prepareCommand, MappingConvention mappi
         _ => Default
     };
 
+    /// <summary>The configuration for a provider, chosen by the type name of its factory.</summary>
+    /// <param name="factory">The provider's factory, such as <c>SqlClientFactory.Instance</c>.</param>
     public static DbConfig FromProviderFactory(DbProviderFactory factory)
         => FromProviderName(factory.GetType().FullName ?? factory.GetType().Name);
 
@@ -58,23 +60,27 @@ public class DbConfig(Action<IDbCommand> prepareCommand, MappingConvention mappi
     // one has to set the BindByName property on the OracleDbCommand.
     // Mapping: 
     // Oracle convention is to work with UPPERCASE_AND_UNDERSCORE instead of BookTitleCase
+    /// <summary>Oracle: binds parameters by name, maps PascalCase properties to UPPER_CASE columns, prefix ':'.</summary>
     public static readonly DbConfig Oracle
-        = new (
+        = new(
             SetBindByName,
             new MappingConvention(StringExtensions.ToUpperWithUnderscores, StringExtensions.ToPascalCase, ':')
             );
+    /// <summary>IBM DB2: maps PascalCase properties to UPPER_CASE columns, prefix '@'.</summary>
     public static readonly DbConfig DB2
-        = new (
+        = new(
             NoOp,
             new MappingConvention(StringExtensions.ToUpperWithUnderscores, StringExtensions.ToPascalCase, '@')
             );
+    /// <summary>PostgreSQL: maps PascalCase properties to lower_case columns, prefix '@'.</summary>
     public static readonly DbConfig PostGreSQL
-        = new (
+        = new(
             NoOp,
             new MappingConvention(StringExtensions.ToLowerWithUnderscores, StringExtensions.ToPascalCase, '@')
             );
+    /// <summary>Any other provider (SQL Server, MySQL, ...): columns named like the properties, prefix '@'.</summary>
     public static readonly DbConfig Default
-        = new (
+        = new(
             NoOp,
             new MappingConvention(StringExtensions.NoOp, StringExtensions.NoOp, '@')
             );
@@ -85,7 +91,7 @@ public class DbConfig(Action<IDbCommand> prepareCommand, MappingConvention mappi
     /// columns are reported. To customize it, set <see cref="CheckColumnTypes"/> to false on your own configuration.
     /// </summary>
     public static readonly DbConfig SQLite
-        = new (
+        = new(
             NoOp,
             new MappingConvention(StringExtensions.NoOp, StringExtensions.NoOp, '@')
             )

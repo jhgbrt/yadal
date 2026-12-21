@@ -1,4 +1,4 @@
-﻿using System.Collections.Generic;
+using System.Collections.Generic;
 using System.ComponentModel.DataAnnotations;
 using System.ComponentModel.DataAnnotations.Schema;
 using Xunit;
@@ -9,23 +9,23 @@ namespace Net.Code.ADONet.Tests.Unit.Extensions.Experimental
     {
         [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
         public int Id { get; set; }
-        public string Name { get; set; }
-        public string Description { get; set; }
+        public string? Name { get; set; }
+        public string? Description { get; set; }
     }
 
     class MyEntity
     {
         public int MyEntityId { get; set; }
-        public string Name { get; set; }
-        public string Description { get; set; }
+        public string? Name { get; set; }
+        public string? Description { get; set; }
     }
     class MyEntityWithCompositeKey
     {
         [Key]
-        public string Parent { get; set; }
+        public string? Parent { get; set; }
         [Key]
-        public string Name { get; set; }
-        public string Description { get; set; }
+        public string? Name { get; set; }
+        public string? Description { get; set; }
     }
 
 
@@ -222,7 +222,7 @@ namespace Net.Code.ADONet.Tests.Unit.Extensions.Experimental
         [Fact]
         public void CompositeKeyValue()
         {
-            var key = QueryFactory<PersonAddress>.ToKey(new {PersonId = 5, AddressId = 6});
+            var key = QueryFactory<PersonAddress>.ToKey(new { PersonId = 5, AddressId = 6 });
             Assert.True(key.values.Equals(new[] { ("PersonId", (object)5), ("AddressId", (object)6) }));
         }
 
@@ -263,14 +263,14 @@ namespace Net.Code.ADONet.Tests.Unit.Extensions.Experimental
         [Fact]
         public void Equals_SameUnderlyingTypeDefinedAsObjectAndSameValues_Succeeds()
         {
-            List<object> other = [1, 2, null, 3];
+            List<object?> other = [1, 2, null, 3];
             Assert.True(list.Equals(other));
         }
 
         [Fact]
         public void Equals_SameUnderlyingTypeDefinedAsObjectAndOtherValues_Fails()
         {
-            List<object> other = [1, 2, null, 4];
+            List<object?> other = [1, 2, null, 4];
             Assert.False(list.Equals(other));
         }
     }

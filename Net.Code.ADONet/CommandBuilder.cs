@@ -7,6 +7,13 @@ using Microsoft.Extensions.Logging.Abstractions;
 
 namespace Net.Code.ADONet;
 
+/// <summary>
+/// Builds and runs one command: set its text, parameters, timeout and transaction, then execute it with one of the
+/// <c>As...</c> methods. <see cref="IDb.Sql(string)"/> and <see cref="IDb.StoredProcedure(string)"/> create it.
+/// </summary>
+/// <param name="command">The ADO.NET command to build and run.</param>
+/// <param name="config">The provider's configuration (parameter prefix, naming convention, command preparation).</param>
+/// <param name="logger">Where the command text and parameters are logged; nothing is logged when it is null.</param>
 public partial class CommandBuilder(DbCommand command, DbConfig config, ILogger? logger = null) : IDisposable
 {
     /// <summary>
@@ -127,12 +134,20 @@ public partial class CommandBuilder(DbCommand command, DbConfig config, ILogger?
         return p;
     }
 
+    /// <summary>
+    /// Adds a parameter created by the caller, such as a provider-specific parameter with its own type or direction.
+    /// </summary>
+    /// <param name="p">The parameter to add.</param>
     public CommandBuilder WithParameter<T>(T p) where T : IDbDataParameter
     {
         Command.Parameters.Add(p);
         return this;
     }
 
+    /// <summary>
+    /// Runs the command in the given transaction.
+    /// </summary>
+    /// <param name="tx">The transaction, begun on the command's connection.</param>
     public CommandBuilder InTransaction(DbTransaction tx)
     {
         Command.Transaction = tx;
@@ -602,8 +617,8 @@ public partial class CommandBuilder(DbCommand command, DbConfig config, ILogger?
             (IReadOnlyCollection<T1>, IReadOnlyCollection<T2>) result;
             await using (reader.ConfigureAwait(false))
             {
-                    var (r1, hasResult1) = await GetCheckedResultSetAsync<T1>(reader, true, cancellationToken).ConfigureAwait(false);
-                    var (r2, _) = await GetCheckedResultSetAsync<T2>(reader, hasResult1, cancellationToken).ConfigureAwait(false);
+                var (r1, hasResult1) = await GetCheckedResultSetAsync<T1>(reader, true, cancellationToken).ConfigureAwait(false);
+                var (r2, _) = await GetCheckedResultSetAsync<T2>(reader, hasResult1, cancellationToken).ConfigureAwait(false);
                 result = (r1, r2);
             }
             entry?.CompleteRowsRead([result.Item1.Count, result.Item2.Count]);
@@ -628,9 +643,9 @@ public partial class CommandBuilder(DbCommand command, DbConfig config, ILogger?
             (IReadOnlyCollection<T1>, IReadOnlyCollection<T2>, IReadOnlyCollection<T3>) result;
             await using (reader.ConfigureAwait(false))
             {
-                    var (r1, hasResult1) = await GetCheckedResultSetAsync<T1>(reader, true, cancellationToken).ConfigureAwait(false);
-                    var (r2, hasResult2) = await GetCheckedResultSetAsync<T2>(reader, hasResult1, cancellationToken).ConfigureAwait(false);
-                    var (r3, _) = await GetCheckedResultSetAsync<T3>(reader, hasResult2, cancellationToken).ConfigureAwait(false);
+                var (r1, hasResult1) = await GetCheckedResultSetAsync<T1>(reader, true, cancellationToken).ConfigureAwait(false);
+                var (r2, hasResult2) = await GetCheckedResultSetAsync<T2>(reader, hasResult1, cancellationToken).ConfigureAwait(false);
+                var (r3, _) = await GetCheckedResultSetAsync<T3>(reader, hasResult2, cancellationToken).ConfigureAwait(false);
                 result = (r1, r2, r3);
             }
             entry?.CompleteRowsRead([result.Item1.Count, result.Item2.Count, result.Item3.Count]);
@@ -656,10 +671,10 @@ public partial class CommandBuilder(DbCommand command, DbConfig config, ILogger?
             (IReadOnlyCollection<T1>, IReadOnlyCollection<T2>, IReadOnlyCollection<T3>, IReadOnlyCollection<T4>) result;
             await using (reader.ConfigureAwait(false))
             {
-                    var (r1, hasResult1) = await GetCheckedResultSetAsync<T1>(reader, true, cancellationToken).ConfigureAwait(false);
-                    var (r2, hasResult2) = await GetCheckedResultSetAsync<T2>(reader, hasResult1, cancellationToken).ConfigureAwait(false);
-                    var (r3, hasResult3) = await GetCheckedResultSetAsync<T3>(reader, hasResult2, cancellationToken).ConfigureAwait(false);
-                    var (r4, _) = await GetCheckedResultSetAsync<T4>(reader, hasResult3, cancellationToken).ConfigureAwait(false);
+                var (r1, hasResult1) = await GetCheckedResultSetAsync<T1>(reader, true, cancellationToken).ConfigureAwait(false);
+                var (r2, hasResult2) = await GetCheckedResultSetAsync<T2>(reader, hasResult1, cancellationToken).ConfigureAwait(false);
+                var (r3, hasResult3) = await GetCheckedResultSetAsync<T3>(reader, hasResult2, cancellationToken).ConfigureAwait(false);
+                var (r4, _) = await GetCheckedResultSetAsync<T4>(reader, hasResult3, cancellationToken).ConfigureAwait(false);
                 result = (r1, r2, r3, r4);
             }
             entry?.CompleteRowsRead([result.Item1.Count, result.Item2.Count, result.Item3.Count, result.Item4.Count]);
@@ -686,11 +701,11 @@ public partial class CommandBuilder(DbCommand command, DbConfig config, ILogger?
             (IReadOnlyCollection<T1>, IReadOnlyCollection<T2>, IReadOnlyCollection<T3>, IReadOnlyCollection<T4>, IReadOnlyCollection<T5>) result;
             await using (reader.ConfigureAwait(false))
             {
-                    var (r1, hasResult1) = await GetCheckedResultSetAsync<T1>(reader, true, cancellationToken).ConfigureAwait(false);
-                    var (r2, hasResult2) = await GetCheckedResultSetAsync<T2>(reader, hasResult1, cancellationToken).ConfigureAwait(false);
-                    var (r3, hasResult3) = await GetCheckedResultSetAsync<T3>(reader, hasResult2, cancellationToken).ConfigureAwait(false);
-                    var (r4, hasResult4) = await GetCheckedResultSetAsync<T4>(reader, hasResult3, cancellationToken).ConfigureAwait(false);
-                    var (r5, _) = await GetCheckedResultSetAsync<T5>(reader, hasResult4, cancellationToken).ConfigureAwait(false);
+                var (r1, hasResult1) = await GetCheckedResultSetAsync<T1>(reader, true, cancellationToken).ConfigureAwait(false);
+                var (r2, hasResult2) = await GetCheckedResultSetAsync<T2>(reader, hasResult1, cancellationToken).ConfigureAwait(false);
+                var (r3, hasResult3) = await GetCheckedResultSetAsync<T3>(reader, hasResult2, cancellationToken).ConfigureAwait(false);
+                var (r4, hasResult4) = await GetCheckedResultSetAsync<T4>(reader, hasResult3, cancellationToken).ConfigureAwait(false);
+                var (r5, _) = await GetCheckedResultSetAsync<T5>(reader, hasResult4, cancellationToken).ConfigureAwait(false);
                 result = (r1, r2, r3, r4, r5);
             }
             entry?.CompleteRowsRead([result.Item1.Count, result.Item2.Count, result.Item3.Count, result.Item4.Count, result.Item5.Count]);
@@ -812,6 +827,7 @@ public partial class CommandBuilder(DbCommand command, DbConfig config, ILogger?
         return list;
     }
 
+    /// <summary>Disposes the underlying command.</summary>
     public void Dispose() => Command.Dispose();
 
     private AsyncExecutor ExecuteAsync => new(Command, logger ?? NullLogger.Instance, LogParameterValues);

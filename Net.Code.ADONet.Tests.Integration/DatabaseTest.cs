@@ -1,14 +1,14 @@
-﻿using System;
+using System;
 using System.Data;
 using System.Linq;
 using System.Threading.Tasks;
+using System.Windows.Markup;
+using Net.Code.ADONet;
 using Net.Code.ADONet.Tests.Integration.Data;
 using Net.Code.ADONet.Tests.Integration.Databases;
 using Net.Code.ADONet.Tests.Integration.TestSupport;
 using Xunit;
 using Xunit.Abstractions;
-using Net.Code.ADONet;
-using System.Windows.Markup;
 
 // ReSharper disable UnusedMember.Local
 // ReSharper disable InconsistentNaming
@@ -285,7 +285,7 @@ namespace IntegrationTests
         {
             public SqlServer(DatabaseFixture<SqlServerDb> fixture, ITestOutputHelper output)
             : base(output, fixture) { }
-            
+
         }
         [Trait("Database", "ORACLE")]
         public class Oracle : DatabaseTest<OracleDb>, IClassFixture<DatabaseFixture<OracleDb>>

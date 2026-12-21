@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Data;
 using System.Data.Common;
+using System.Diagnostics.CodeAnalysis;
 
 namespace Net.Code.ADONet.Tests.Unit
 {
@@ -14,7 +15,7 @@ namespace Net.Code.ADONet.Tests.Unit
             OnDispose = () => { };
         }
 
-        private string _database;
+        private string _database = string.Empty;
         private ConnectionState _state;
 
         protected override DbTransaction BeginDbTransaction(IsolationLevel isolationLevel) => new FakeTransaction(this, isolationLevel);
@@ -31,13 +32,14 @@ namespace Net.Code.ADONet.Tests.Unit
 
         public override void Open() => _state = ConnectionState.Open;
 
-        public override string ConnectionString { get; set; }
+        [AllowNull]
+        public override string ConnectionString { get; set; } = string.Empty;
 
         public override string Database => _database;
 
         public override ConnectionState State => _state;
 
-        public override string DataSource { get; }
+        public override string DataSource { get; } = string.Empty;
 
         public override string ServerVersion => string.Empty;
 

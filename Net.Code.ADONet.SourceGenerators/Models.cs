@@ -1,4 +1,4 @@
-﻿namespace Net.Code.ADONet.SourceGenerators
+namespace Net.Code.ADONet.SourceGenerators
 {
     internal record SourceCode(string Text, string HintName);
 }

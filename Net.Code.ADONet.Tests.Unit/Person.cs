@@ -10,8 +10,8 @@ namespace Net.Code.ADONet.Tests.Unit
     {
         public int Id { get; set; }
         // ReSharper disable UnusedAutoPropertyAccessor.Local
-        public string FirstName { get; set; }
-        public string LastName { get; set; }
+        public string FirstName { get; set; } = null!;
+        public string LastName { get; set; } = null!;
         public static IEnumerable<Person> GetList() => GetMultiResultSet().SelectMany(p => p);
         public static Person[][] GetMultiResultSet()
         {
@@ -63,7 +63,7 @@ namespace Net.Code.ADONet.Tests.Unit
 
         public static void VerifyResult(Person result)
         {
-            VerifyIds(new[] {result.Id});
+            VerifyIds(new[] { result.Id });
         }
 
         public static void VerifyMultiResultSet(

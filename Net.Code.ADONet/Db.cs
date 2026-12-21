@@ -24,6 +24,7 @@ namespace Net.Code.ADONet;
 public class Db : IDb
 {
     internal DbConfig Config { get; }
+    /// <summary>The naming convention of the Db's configuration, used to map columns and parameters to properties.</summary>
     public MappingConvention MappingConvention => Config.MappingConvention;
 
     private DbConnection _connection;
@@ -137,17 +138,20 @@ public class Db : IDb
             _recording = null;
     }
 
+    /// <inheritdoc/>
     public void Connect()
     {
         if (_connection.State != ConnectionState.Open)
             _connection.Open();
     }
+    /// <inheritdoc/>
     public void Disconnect()
     {
         if (_connection.State != ConnectionState.Closed)
             _connection.Close();
     }
 
+    /// <inheritdoc/>
     public async Task ConnectAsync(CancellationToken cancellationToken = default)
     {
         if (_connection.State != ConnectionState.Open)
@@ -167,6 +171,7 @@ public class Db : IDb
         }
     }
 
+    /// <inheritdoc/>
     public string ConnectionString => _connection.ConnectionString;
 
     // The transaction begun through this Db. It ends when it is committed, rolled back or disposed through its
@@ -241,6 +246,7 @@ public class Db : IDb
         return active;
     }
 
+    /// <summary>Disposes the connection, unless it was passed in by the caller.</summary>
     public void Dispose()
     {
         _scope = null;
@@ -249,6 +255,7 @@ public class Db : IDb
         _connection = null!;
     }
 
+    /// <summary>Disposes the connection asynchronously, unless it was passed in by the caller.</summary>
     public async ValueTask DisposeAsync()
     {
         _scope = null;

@@ -1,15 +1,15 @@
+using System;
 using System.Collections.Generic;
 using System.Data;
 using System.Linq;
+using System.Linq.Expressions;
 using System.Threading.Tasks;
+using Microsoft.VisualBasic;
 using Net.Code.ADONet.Extensions.SqlClient;
 using Net.Code.ADONet.Tests.Integration.Data;
 using Net.Code.ADONet.Tests.Integration.Databases;
-using Xunit.Abstractions;
 using Xunit;
-using Microsoft.VisualBasic;
-using System.Linq.Expressions;
-using System;
+using Xunit.Abstractions;
 
 namespace Net.Code.ADONet.Tests.Integration.TestSupport
 {
@@ -281,7 +281,7 @@ namespace Net.Code.ADONet.Tests.Integration.TestSupport
             if (_target.SupportsBulkInsert)
                 await _db.BulkCopyAsync(list);
             else
-                await  _db.InsertAsync(list);
+                await _db.InsertAsync(list);
         }
 
         public string GetTableName<TEntity>() => typeof(TEntity).GetTableName(_config.MappingConvention);

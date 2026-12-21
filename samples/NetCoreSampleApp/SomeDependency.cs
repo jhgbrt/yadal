@@ -1,6 +1,5 @@
-﻿using Net.Code.ADONet;
-
 using System;
+using Net.Code.ADONet;
 #pragma warning disable
 
 namespace NetCoreSampleApp;

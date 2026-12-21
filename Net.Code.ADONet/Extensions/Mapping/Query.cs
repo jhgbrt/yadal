@@ -5,6 +5,13 @@ using System.Linq;
 
 namespace Net.Code.ADONet;
 
+/// <summary>The SQL statements the CRUD helpers generate for a type.</summary>
+/// <param name="Insert">INSERT of one row (without database-generated keys).</param>
+/// <param name="Update">UPDATE of one row by its key.</param>
+/// <param name="Delete">DELETE of one row by its key.</param>
+/// <param name="Select">SELECT of one row by its key.</param>
+/// <param name="SelectAll">SELECT of all rows.</param>
+/// <param name="Count">SELECT COUNT(*) of all rows.</param>
 public record Query(string Insert, string Update, string Delete, string Select, string SelectAll, string Count);
 internal record DbKey(ValueList<(string name, object value)> values)
 {
@@ -130,11 +137,11 @@ internal static class QueryFactory<T>
         var tableName = typeof(T).GetTableName(convention);
 
         return new Query(
-            $"INSERT INTO {tableName} ({insertColumns}) VALUES ({insertValues})", 
-            $"UPDATE {tableName} SET {updateColumns} WHERE {whereClause}", 
-            $"DELETE FROM {tableName} WHERE {whereClause}", 
-            $"SELECT {allColumns} FROM {tableName} WHERE {whereClause}", 
-            $"SELECT {allColumns} FROM {tableName}", 
+            $"INSERT INTO {tableName} ({insertColumns}) VALUES ({insertValues})",
+            $"UPDATE {tableName} SET {updateColumns} WHERE {whereClause}",
+            $"DELETE FROM {tableName} WHERE {whereClause}",
+            $"SELECT {allColumns} FROM {tableName} WHERE {whereClause}",
+            $"SELECT {allColumns} FROM {tableName}",
             $"SELECT COUNT(*) FROM {tableName}");
     }
 

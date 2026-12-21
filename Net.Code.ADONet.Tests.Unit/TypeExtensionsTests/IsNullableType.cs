@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using Xunit;
 
 
@@ -9,7 +9,7 @@ namespace Net.Code.ADONet.Tests.Unit.TypeExtensionsTests
         [Fact]
         public void IsNullable_ForNullableType_ShouldBeFalse()
         {
-            Assert.True(typeof (int?).IsNullableType());
+            Assert.True(typeof(int?).IsNullableType());
         }
 
         [Fact]
@@ -27,7 +27,7 @@ namespace Net.Code.ADONet.Tests.Unit.TypeExtensionsTests
         [Fact]
         public void IsNull_NullObject_ShouldBeTrue()
         {
-            object o = null;
+            object? o = null;
             Assert.True(DBNullHelper.IsNull(o));
         }
 
@@ -68,16 +68,16 @@ namespace Net.Code.ADONet.Tests.Unit.TypeExtensionsTests
         [Fact]
         public void FromDb_DBNullValue_ShouldBeNull()
         {
-            object o = DBNullHelper.FromDb(DBNull.Value);
+            object? o = DBNullHelper.FromDb(DBNull.Value);
             Assert.Null(o);
         }
 
         [Fact]
         public void FromDb_NullReference_ShouldBeNull()
         {
-            object input = null;
+            object? input = null;
             // ReSharper disable ConditionIsAlwaysTrueOrFalse
-            object o = DBNullHelper.FromDb(input);
+            object? o = DBNullHelper.FromDb(input);
             // ReSharper restore ConditionIsAlwaysTrueOrFalse
             Assert.Null(o);
         }
@@ -86,7 +86,7 @@ namespace Net.Code.ADONet.Tests.Unit.TypeExtensionsTests
         public void FromDb_NonNullString_ShouldStaySame()
         {
             object input = "xyz";
-            object o = DBNullHelper.FromDb(input);
+            object? o = DBNullHelper.FromDb(input);
             Assert.Equal(input, o);
         }
 
@@ -94,7 +94,7 @@ namespace Net.Code.ADONet.Tests.Unit.TypeExtensionsTests
         public void FromDb_BoxedInteger_ShouldStaySame()
         {
             object input = 1;
-            object o = DBNullHelper.FromDb(input);
+            object? o = DBNullHelper.FromDb(input);
             Assert.Equal(input, o);
         }
 
@@ -108,7 +108,7 @@ namespace Net.Code.ADONet.Tests.Unit.TypeExtensionsTests
         [Fact]
         public void ToDb_NullReference_ShouldBecomeDBNull()
         {
-            object input = null;
+            object? input = null;
             // ReSharper disable ConditionIsAlwaysTrueOrFalse
             object o = DBNullHelper.ToDb(input);
             // ReSharper restore ConditionIsAlwaysTrueOrFalse
@@ -136,7 +136,7 @@ namespace Net.Code.ADONet.Tests.Unit.TypeExtensionsTests
         {
             int? value = null;
             // ReSharper disable ExpressionIsAlwaysNull
-            object input = value;
+            object? input = value;
             object o = DBNullHelper.ToDb(input);
             // ReSharper enable ExpressionIsAlwaysNull
             Assert.Equal(DBNull.Value, o);

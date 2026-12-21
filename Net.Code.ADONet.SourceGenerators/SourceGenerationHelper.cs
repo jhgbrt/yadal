@@ -1,13 +1,12 @@
-using Microsoft.CodeAnalysis;
-using Microsoft.CodeAnalysis.CSharp;
-using Microsoft.CodeAnalysis.CSharp.Syntax;
-using Microsoft.CodeAnalysis.Operations;
-
 using System.Data;
 using System.Diagnostics;
 using System.Reflection;
 using System.Text;
 using System.Text.RegularExpressions;
+using Microsoft.CodeAnalysis;
+using Microsoft.CodeAnalysis.CSharp;
+using Microsoft.CodeAnalysis.CSharp.Syntax;
+using Microsoft.CodeAnalysis.Operations;
 
 namespace Net.Code.ADONet.SourceGenerators
 {
@@ -90,7 +89,7 @@ namespace Net.Code.ADONet.SourceGenerators
             }
 
             var containers = string.Concat(mapper.ContainingTypes.Select(c => c.Name.Split('<')[0] + "."));
-            return new(builder.ToString(), $"{mapper.Namespace??"global"}.{containers}{mapper.Name}MapFromDataRecordExtension.g.cs");
+            return new(builder.ToString(), $"{mapper.Namespace ?? "global"}.{containers}{mapper.Name}MapFromDataRecordExtension.g.cs");
 
         }
 
@@ -224,7 +223,7 @@ namespace Net.Code.ADONet.SourceGenerators
             var convention = ColumnNames.GetNamingConvention(type);
             if (type.IsRecord && type is INamedTypeSymbol s)
             {
-                var properties = type.GetMembers().OfType<IPropertySymbol>().Where(p => p is { SetMethod.IsInitOnly: true,  GetMethod: not null }).ToList();
+                var properties = type.GetMembers().OfType<IPropertySymbol>().Where(p => p is { SetMethod.IsInitOnly: true, GetMethod: not null }).ToList();
                 // not the copy constructor, which also has one parameter when the record has one property
                 var parameters = s.InstanceConstructors
                     .Where(c => c.Parameters.Length == properties.Count)

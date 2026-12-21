@@ -31,8 +31,8 @@ namespace Net.Code.ADONet.Tests.Integration.Data
         }
     }
 
-    public record Address(int? Id, string? Street, string? ZipCode, string? City, string? Country); 
-    
+    public record Address(int? Id, string? Street, string? ZipCode, string? City, string? Country);
+
     [MapFromDataRecord]
     public partial record Product(int Id, string Name, decimal Price);
 

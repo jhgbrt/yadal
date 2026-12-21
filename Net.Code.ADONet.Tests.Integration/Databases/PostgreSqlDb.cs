@@ -32,6 +32,6 @@ namespace Net.Code.ADONet.Tests.Integration.Databases
             yield return $"DROP DATABASE IF EXISTS {databaseName};";
             yield return $"CREATE DATABASE {databaseName};";
         }
-       
+
     }
 }

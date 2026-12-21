@@ -67,7 +67,7 @@ namespace Net.Code.ADONet.Tests.Unit
         {
             var b = Create().WithParameters(new WithIndexerAndWriteOnlyProperty { Id = 5 });
             var p = b.Command.Parameters.Cast<IDbDataParameter>().Select(x => (x.ParameterName, x.Value)).ToArray();
-            Assert.Equal(new (string, object)[] { ("Id", 5) }, p);
+            Assert.Equal(new (string, object?)[] { ("Id", 5) }, p);
         }
 
         [Fact]
@@ -155,17 +155,17 @@ namespace Net.Code.ADONet.Tests.Unit
         public class Source
         {
             public int id { get; set; }
-            public string NAME { get; set; }
+            public string? NAME { get; set; }
         }
         public class Target
         {
             public int Id { get; set; }
-            public string Name { get; set; }
+            public string? Name { get; set; }
         }
         public class TargetWithCaseVariants
         {
-            public string Name { get; set; }
-            public string NAME { get; set; }
+            public string? Name { get; set; }
+            public string? NAME { get; set; }
         }
 
         [Fact]
@@ -217,7 +217,7 @@ namespace Net.Code.ADONet.Tests.Unit
             [Key]
             [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
             public int Id { get; set; }
-            public string Name { get; set; }
+            public string? Name { get; set; }
             public string this[int i] => i.ToString();
         }
 
@@ -227,7 +227,7 @@ namespace Net.Code.ADONet.Tests.Unit
             return (new Db(connection, DbConfig.Default), connection);
         }
 
-        private static (string, object)[][] Executed(FakeConnection connection)
+        private static (string, object?)[][] Executed(FakeConnection connection)
             => connection.Commands.SelectMany(c => c.ExecutedNonQueries).Select(p => p.OrderBy(x => x.name).ToArray()).ToArray();
 
         [Fact]
@@ -235,7 +235,7 @@ namespace Net.Code.ADONet.Tests.Unit
         {
             var (db, connection) = CreateDb();
             db.Insert(new[] { new Item { Id = 1, Name = "a" }, new Item { Id = 2, Name = "b" } });
-            Assert.Equal(new[] { new (string, object)[] { ("Name", "a") }, new (string, object)[] { ("Name", "b") } }, Executed(connection));
+            Assert.Equal(new[] { new (string, object?)[] { ("Name", "a") }, new (string, object?)[] { ("Name", "b") } }, Executed(connection));
         }
 
         [Fact]
@@ -243,7 +243,7 @@ namespace Net.Code.ADONet.Tests.Unit
         {
             var (db, connection) = CreateDb();
             db.Update(new[] { new Item { Id = 1, Name = "a" } });
-            Assert.Equal(new[] { new (string, object)[] { ("Id", 1), ("Name", "a") } }, Executed(connection));
+            Assert.Equal(new[] { new (string, object?)[] { ("Id", 1), ("Name", "a") } }, Executed(connection));
         }
 
         [Fact]
@@ -251,7 +251,7 @@ namespace Net.Code.ADONet.Tests.Unit
         {
             var (db, connection) = CreateDb();
             db.Delete(new[] { new Item { Id = 1, Name = "a" } });
-            Assert.Equal(new[] { new (string, object)[] { ("Id", 1) } }, Executed(connection));
+            Assert.Equal(new[] { new (string, object?)[] { ("Id", 1) } }, Executed(connection));
         }
 
         [Fact]
@@ -259,7 +259,7 @@ namespace Net.Code.ADONet.Tests.Unit
         {
             var (db, connection) = CreateDb();
             await db.InsertAsync(new[] { new Item { Id = 1, Name = "a" } }, CancellationToken.None);
-            Assert.Equal(new[] { new (string, object)[] { ("Name", "a") } }, Executed(connection));
+            Assert.Equal(new[] { new (string, object?)[] { ("Name", "a") } }, Executed(connection));
         }
 
         [Fact]

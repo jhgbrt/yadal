@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using Xunit;
 
 namespace Net.Code.ADONet.Tests.Unit.ConvertToTests
@@ -8,7 +8,7 @@ namespace Net.Code.ADONet.Tests.Unit.ConvertToTests
         [Fact]
         public void FromNull_ShouldReturnNull()
         {
-            string result = Convert(null);
+            string? result = Convert(null);
             Assert.Null(result);
         }
 
@@ -49,6 +49,6 @@ namespace Net.Code.ADONet.Tests.Unit.ConvertToTests
             Assert.Null(result);
         }
 
-        private static string Convert(object o) => ConvertTo<string>.From(o);
+        private static string? Convert(object? o) => ConvertTo<string>.From(o);
     }
 }

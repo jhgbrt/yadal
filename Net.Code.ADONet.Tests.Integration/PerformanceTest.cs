@@ -13,7 +13,7 @@ namespace IntegrationTests.Performance
 {
 
     [Collection("Database collection")]
-    public abstract class PerformanceTest<T> : IDisposable where T: IDatabaseImpl, new()
+    public abstract class PerformanceTest<T> : IDisposable where T : IDatabaseImpl, new()
     {
         private ITestOutputHelper _output;
         protected PerformanceTest(ITestOutputHelper output, DatabaseFixture<T> target)
@@ -75,7 +75,7 @@ namespace IntegrationTests.Performance
             public SqLite(DatabaseFixture<SqLiteDb> fixture, ITestOutputHelper output) : base(output, fixture) { }
         }
         [Trait("Database", "SQLSERVER")]
-        public class SqlServer: PerformanceTest<SqlServerDb>, IClassFixture<DatabaseFixture<SqlServerDb>>
+        public class SqlServer : PerformanceTest<SqlServerDb>, IClassFixture<DatabaseFixture<SqlServerDb>>
         {
             public SqlServer(DatabaseFixture<SqlServerDb> fixture, ITestOutputHelper output) : base(output, fixture) { }
         }

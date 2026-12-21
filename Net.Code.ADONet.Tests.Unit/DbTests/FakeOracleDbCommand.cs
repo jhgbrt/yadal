@@ -1,5 +1,6 @@
-﻿using System;
+using System;
 using System.Data;
+using System.Diagnostics.CodeAnalysis;
 
 namespace Net.Code.ADONet.Tests.Unit.DbTests
 {
@@ -48,12 +49,13 @@ namespace Net.Code.ADONet.Tests.Unit.DbTests
             throw new NotImplementedException();
         }
 
-        public IDbConnection Connection { get; set; }
-        public IDbTransaction Transaction { get; set; }
-        public string CommandText { get; set; }
+        public IDbConnection? Connection { get; set; }
+        public IDbTransaction? Transaction { get; set; }
+        [AllowNull]
+        public string CommandText { get; set; } = string.Empty;
         public int CommandTimeout { get; set; }
         public CommandType CommandType { get; set; }
-        public IDataParameterCollection Parameters { get; set; }
+        public IDataParameterCollection Parameters { get; set; } = null!;
         public UpdateRowSource UpdatedRowSource { get; set; }
         #endregion
     }

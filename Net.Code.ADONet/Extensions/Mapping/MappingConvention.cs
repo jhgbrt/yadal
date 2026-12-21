@@ -20,5 +20,7 @@ public record struct MappingConvention(Func<string, string> ToDb, Func<string, s
     /// </summary>
     public static readonly MappingConvention Default = new(StringExtensions.NoOp, StringExtensions.NoOp, '@');
 
+    /// <summary>The parameter name for a name, with the escape character in front, such as <c>@Id</c>.</summary>
+    /// <param name="s">The name.</param>
     public string Parameter(string s) => $"{Escape}{s}";
 }

@@ -67,7 +67,7 @@ namespace Net.Code.ADONet.Extensions.SqlClient
             return _decorated.GetByte(i);
         }
 
-        public long GetBytes(int i, long fieldOffset, byte[] buffer, int bufferoffset, int length)
+        public long GetBytes(int i, long fieldOffset, byte[]? buffer, int bufferoffset, int length)
         {
             Log();
             return _decorated.GetBytes(i, fieldOffset, buffer, bufferoffset, length);
@@ -79,7 +79,7 @@ namespace Net.Code.ADONet.Extensions.SqlClient
             return _decorated.GetChar(i);
         }
 
-        public long GetChars(int i, long fieldoffset, char[] buffer, int bufferoffset, int length)
+        public long GetChars(int i, long fieldoffset, char[]? buffer, int bufferoffset, int length)
         {
             Log();
             return _decorated.GetChars(i, fieldoffset, buffer, bufferoffset, length);
@@ -127,11 +127,11 @@ namespace Net.Code.ADONet.Extensions.SqlClient
             return _decorated.GetString(i);
         }
 
-        private void Log([CallerMemberName] string name = null)
+        private void Log([CallerMemberName] string? name = null)
         {
             Console.WriteLine(name);
         }
-        private void Log(object arg, [CallerMemberName] string name = null)
+        private void Log(object arg, [CallerMemberName] string? name = null)
         {
             Console.WriteLine($"{name}({arg})");
         }
@@ -194,7 +194,7 @@ namespace Net.Code.ADONet.Extensions.SqlClient
             _decorated.Close();
         }
 
-        public DataTable GetSchemaTable()
+        public DataTable? GetSchemaTable()
         {
             Log();
 

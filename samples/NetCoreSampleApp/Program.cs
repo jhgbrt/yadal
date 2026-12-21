@@ -1,4 +1,4 @@
-﻿/*
+/*
  * This sample shows how the Db class can be configured with DI in a standard .Net Core
  * application that is based on the generic host.
  * 
@@ -7,14 +7,14 @@
  * 
  */
 
-using Microsoft.Extensions.Hosting;
-using Microsoft.Extensions.DependencyInjection;
-using Microsoft.Extensions.Configuration;
-using Net.Code.ADONet;
-using System.Data.SQLite;
-using NetCoreSampleApp;
 using System;
+using System.Data.SQLite;
 using System.IO;
+using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Hosting;
+using Net.Code.ADONet;
+using NetCoreSampleApp;
 
 #pragma warning disable
 
