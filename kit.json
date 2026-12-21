@@ -10,5 +10,8 @@
     "playground": "Net.Code.ADONet.Playground/Net.Code.ADONet.Playground.csproj",
     "wasmTools": true
   },
-  "formerRepositories": ["jhgbrt/yadal", "co-creative/yadal"]
+  "formerRepositories": ["jhgbrt/yadal", "co-creative/yadal"],
+  // CSharp: a source generator loads only in compilers at least as new as the Roslyn it is built against.
+  // Verify.TUnit: newer versions need a sponsor licence property.
+  "dependabotIgnore": ["Microsoft.CodeAnalysis.CSharp", "Verify.TUnit"]
 }

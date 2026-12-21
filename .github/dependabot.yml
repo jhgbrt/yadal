@@ -15,3 +15,7 @@ updates:
       minor-and-patch:
         patterns: ["*"]
         update-types: [minor, patch]
+    # Versions chosen on purpose (dependabotIgnore in kit.json).
+    ignore:
+      - dependency-name: "Microsoft.CodeAnalysis.CSharp"
+      - dependency-name: "Verify.TUnit"
