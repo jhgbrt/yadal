@@ -2,22 +2,26 @@ schema: spec-driven
 
 # Project context, shown to agents when they create change artifacts.
 context: |
-  Net.Code.ADONet (YaDal): a small fluent API over ADO.NET, not an ORM, released on nuget.org (8.x, semantic
-  versioning). The library (Net.Code.ADONet) targets net8.0 and is AOT compatible except for WithParameters(object),
-  the CRUD helpers and the other reflection-based helpers; package validation checks binary compatibility against
-  the previous release. Net.Code.ADONet.SourceGenerators (netstandard2.0) generates [MapFromDataRecord] mappers and
-  the IMapFromDataRecord<T> implementation that the generic read methods require.
-  Tests: xUnit in Net.Code.ADONet.Tests.Unit (includes DocumentationSnippetTests, which compile and run every
-  csharp block in docs/) and Net.Code.ADONet.SourceGenerators.Tests; Net.Code.ADONet.Tests.Integration needs running
-  databases (SQL Server, SQLite, Oracle, MySQL, PostgreSQL; start_databases.cmd locally; .github/workflows/integration.yml runs it in CI).
-  Docs: docs/, built into a GitHub Pages site by tools/build-site.sh with Net.Code.ADONet.Site (navigation in
-  docs/site.json), release notes in docs/RELEASE_NOTES.md. Net.Code.ADONet.Playground (Blazor WebAssembly, published
-  to /playground/ on the site, needs the wasm-tools workload to publish) compiles and runs the docs examples in the
-  browser. Rules: see AGENTS.md.
-  Delivery: no branches or pull requests; commits go straight to master, and every push deploys the site and playground.
-  A release is an explicit step (tools/release.sh <version>, RELEASING.md): it dates the '## Unreleased' section of
-  docs/RELEASE_NOTES.md, tags v<version>, and release.yml publishes to nuget.org. Changes users notice go under
-  '## Unreleased'; docs write {{version}} instead of a version number.
+  Net.Code.ADONet (yadal; repository co-creative/netdata): a small fluent API over ADO.NET, not an ORM, released on
+  nuget.org (8.x, semantic versioning). The library (Net.Code.ADONet) targets net8.0 and is AOT compatible except for
+  WithParameters(object), the CRUD helpers and the other reflection-based helpers; package validation checks binary
+  compatibility against the previous release. Net.Code.ADONet.SourceGenerators (netstandard2.0, shipped in the
+  package) generates [MapFromDataRecord] mappers and the IMapFromDataRecord<T> implementation that the generic read
+  methods require.
+  Build, CI, site and release come from the co-creative library kit (kit.json; kit sync, kit check, kit site, kit
+  release; RELEASING.md). Tests: TUnit in Net.Code.ADONet.Tests.Unit (includes DocumentationSnippetTests, which
+  compile and run every csharp block in docs/) and Net.Code.ADONet.SourceGenerators.Tests (Verify snapshots);
+  Net.Code.ADONet.Tests.Integration needs running databases (SQL Server, SQLite, Oracle, MySQL, PostgreSQL;
+  start_databases.cmd locally; .github/workflows/integration.yml runs it in CI).
+  Docs: docs/, built into the GitHub Pages site (https://co-creative.github.io/netdata/) by kit site with
+  Net.Code.ADONet.Site (CoCreative.DocSite; navigation and options in docs/site.json), release notes in
+  docs/RELEASE_NOTES.md. Net.Code.ADONet.Playground (Blazor WebAssembly, published to /playground/ on the site,
+  needs the wasm-tools workload to publish) compiles and runs the docs examples in the browser. Rules: see AGENTS.md
+  (compiled by apm from .apm/instructions/netdata.instructions.md and the co-creative-library harness package).
+  Delivery: no branches or pull requests; commits go straight to master, and every push deploys the site and
+  playground. A release is an explicit step (kit release <version>, RELEASING.md): it dates the '## Unreleased'
+  section of docs/RELEASE_NOTES.md, tags v<version>, and release.yml publishes to nuget.org. Changes users notice go
+  under '## Unreleased'; docs write {{version}} instead of a version number.
 
 rules:
   proposal:

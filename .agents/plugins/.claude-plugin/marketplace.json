@@ -1,0 +1,12 @@
+{
+  "name": "apm-p-b3651823",
+  "owner": {
+    "name": "APM"
+  },
+  "plugins": [
+    {
+      "name": "dotnet-test",
+      "source": "./dotnet-test"
+    }
+  ]
+}
