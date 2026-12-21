@@ -23,3 +23,6 @@ apm_modules/
 node_modules/
 # The playground's vendored editor bundle (tools/playground-editor), not build output.
 !Net.Code.ADONet.Playground/wwwroot/lib/
+
+# Microsoft.Testing.Platform reports
+TestResults/
