@@ -62,8 +62,8 @@
       "searchWeight": 0.8,
       "title": "Reference",
       "pages": [
-        { "path": "RELEASE_NOTES.md", "title": "Release notes" },
         { "path": "MIGRATING_TO_8.md", "title": "Migrating to 8.0" },
+        { "path": "RELEASE_NOTES.md", "title": "Release notes" },
         { "path": "README.md", "title": "All pages" }
       ]
     }

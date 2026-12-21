@@ -8,7 +8,7 @@ description: A small fluent API over ADO.NET. Run SQL, bind parameters and map r
 <section class="hero">
 <div class="wrap">
 <div>
-<span class="badge"><b>8.0</b> · .NET 8 and later · MIT</span>
+<span class="badge"><b>{{version}}</b> · .NET 8 and later · MIT</span>
 <h1>ADO.NET, <em>without the ceremony</em>.</h1>
 <p>Write the SQL yourself and let Net.Code.ADONet do the rest: open the connection, bind the parameters, read the rows into records or classes, and turn <code>DBNull</code> into <code>null</code>. It works with any ADO.NET provider: SQL Server, PostgreSQL, SQLite, MySQL, Oracle and DB2. It is not an ORM: there is no change tracking and no LINQ to SQL.</p>
 <div class="actions">
