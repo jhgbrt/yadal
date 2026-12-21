@@ -7,12 +7,12 @@
     <ProjectReference Include="..\Net.Code.ADONet\Net.Code.ADONet.csproj" />
     <!-- DocumentationSnippetTests runs the generator on the examples in docs/; the tests also use generated mappers -->
     <ProjectReference Include="..\Net.Code.ADONet.SourceGenerators\Net.Code.ADONet.SourceGenerators.csproj" OutputItemType="Analyzer" ReferenceOutputAssembly="true" />
-    <!-- SiteBuilderTests builds a small site; the Site project is internal, see its InternalsVisibleTo -->
-    <ProjectReference Include="..\Net.Code.ADONet.Site\Net.Code.ADONet.Site.csproj" />
     <!-- PlaygroundTests compiles and runs the playground's samples with its compiler; internal, see its InternalsVisibleTo -->
     <ProjectReference Include="..\Net.Code.ADONet.Playground\Net.Code.ADONet.Playground.csproj" />
   </ItemGroup>
   <ItemGroup>
+    <!-- AgentSkillTests and the "Try it" links of PlaygroundTests use the site builder the site host runs -->
+    <PackageReference Include="CoCreative.DocSite" />
     <PackageReference Include="Markdig" />
     <PackageReference Include="Microsoft.CodeAnalysis.CSharp" />
     <PackageReference Include="Microsoft.Data.Sqlite" />

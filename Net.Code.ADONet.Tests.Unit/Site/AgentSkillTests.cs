@@ -3,46 +3,51 @@
 using System;
 using System.IO;
 using System.Text.Json;
-using Net.Code.ADONet.Site;
+using CoCreative.DocSite;
 
 namespace Net.Code.ADONet.Tests.Unit.Site;
 
 /// <summary>
 /// The Claude Code skill (<c>plugins/yadal/skills/yadal/SKILL.md</c>) and the guide packed as <c>AGENTS.md</c> are
-/// generated from <c>docs/FOR_AGENTS.md</c> and checked in. These tests fail when they are out of date, and when the
-/// plugin version differs from the package version.
+/// generated from <c>docs/FOR_AGENTS.md</c> by CoCreative.DocSite (<c>agentGuide</c> in <c>docs/site.json</c>) and
+/// checked in. These tests fail when they are out of date, and when the plugin carries a version.
 /// </summary>
 public sealed class AgentSkillTests
 {
+    private const string SkillPath = "plugins/yadal/skills/yadal/SKILL.md";
+    private const string GuidePath = "Net.Code.ADONet/AgentGuide.md";
+    private const string RegenerateCommand =
+        "dotnet run --project Net.Code.ADONet.Site -- docs --skill " + SkillPath + " --guide " + GuidePath;
+
     private static readonly string Repository = FindRepository();
+    private static readonly string Docs = Path.Combine(Repository, "docs");
 
     [Test]
     public async Task Skill_IsUpToDate()
     {
-        var expected = AgentSkill.Skill(Path.Combine(Repository, "docs"));
-        var actual = File.ReadAllText(Path.Combine(Repository, AgentSkill.SkillPath));
+        var expected = AgentGuide.Skill(Docs);
+        var actual = File.ReadAllText(Path.Combine(Repository, SkillPath));
 
-        await Assert.That(Normalize(expected) == Normalize(actual)).IsTrue().Because($"{AgentSkill.SkillPath} is out of date. Regenerate it with: {AgentSkill.RegenerateCommand}");
+        await Assert.That(Normalize(expected) == Normalize(actual)).IsTrue().Because($"{SkillPath} is out of date. Regenerate it with: {RegenerateCommand}");
     }
 
     [Test]
     public async Task PackageGuide_IsUpToDate_AndIsTheSkillBody()
     {
-        var docs = Path.Combine(Repository, "docs");
-        var actual = File.ReadAllText(Path.Combine(Repository, AgentSkill.GuidePath));
+        var actual = File.ReadAllText(Path.Combine(Repository, GuidePath));
 
-        await Assert.That(Normalize(AgentSkill.Guide(docs)) == Normalize(actual)).IsTrue().Because($"{AgentSkill.GuidePath} is out of date. Regenerate it with: {AgentSkill.RegenerateCommand}");
-        await Assert.That(Normalize(AgentSkill.Skill(docs))).EndsWith(Normalize(actual));
+        await Assert.That(Normalize(AgentGuide.Guide(Docs)) == Normalize(actual)).IsTrue().Because($"{GuidePath} is out of date. Regenerate it with: {RegenerateCommand}");
+        await Assert.That(Normalize(AgentGuide.Skill(Docs))).EndsWith(Normalize(actual));
     }
 
     [Test]
     public async Task Skill_HasFrontMatter_AndAbsoluteLinks()
     {
-        var skill = Normalize(AgentSkill.Skill(Path.Combine(Repository, "docs")));
+        var skill = Normalize(AgentGuide.Skill(Docs));
 
         await Assert.That(skill).StartsWith("---\nname: yadal\ndescription: \"");
         await Assert.That(skill[..skill.IndexOf("\n---\n", 4, StringComparison.Ordinal)]).Contains("[MapFromDataRecord]");
-        await Assert.That(skill).Contains("](https://jhgbrt.github.io/yadal/READING.md)");
+        await Assert.That(skill).Contains("](https://co-creative.github.io/netdata/READING.md)");
         await Assert.That(skill).DoesNotContain("](READING.md)");
     }
 

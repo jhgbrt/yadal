@@ -1,12 +1,26 @@
 {
-  // The documentation website: built by Net.Code.ADONet.Site from this folder, published by .github/workflows/pages.yml
-  // (tools/build-site.sh adds the playground).
+  // The documentation website: built by Net.Code.ADONet.Site (CoCreative.DocSite) from this folder; kit site
+  // publishes the playground and builds it, .github/workflows/pages.yml publishes it.
   // Every Markdown page must be listed in a section or match an "unlisted" pattern; the build fails otherwise.
   "title": "Net.Code.ADONet",
   "description": "A small fluent API over ADO.NET for .NET: run SQL, bind parameters, map rows to your own types, without the DBNull noise. Not an ORM.",
-  "repository": "https://github.com/jhgbrt/yadal",
+  "repository": "https://github.com/co-creative/netdata",
   "branch": "master",
-  "siteUrl": "https://jhgbrt.github.io/yadal/",
+  "siteUrl": "https://co-creative.github.io/netdata/",
+  "nuget": "Net.Code.ADONet",
+  "license": "MIT",
+  "favicon": "<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='8' fill='#5b3fd9'/><ellipse cx='16' cy='10' rx='7' ry='3' fill='none' stroke='white' stroke-width='2.2'/><path d='M9 10v12c0 1.7 3.1 3 7 3s7-1.3 7-3V10M9 16c0 1.7 3.1 3 7 3s7-1.3 7-3' fill='none' stroke='white' stroke-width='2.2'/></svg>",
+  "llms": true,
+  "search": { "examples": ["parameter", "mapping"] },
+  // "Try it" on the C# examples that run on an in-memory SQLite database: the playground's samples.
+  "tryIt": { "contains": "Data Source=:memory:" },
+  // The Claude Code skill and the guide the package carries as AGENTS.md, made from FOR_AGENTS.md (AgentSkillTests).
+  "agentGuide": {
+    "page": "FOR_AGENTS.md",
+    "skillName": "yadal",
+    "skillDescription": "Use when writing, reviewing or fixing C# code that uses the Net.Code.ADONet library (yadal): code that references Net.Code.ADONet, IDb, Db, db.Sql(, db.StoredProcedure(, [MapFromDataRecord], AsEnumerable, the CRUD helpers or StartRecording, or a build with an ADONET001 to ADONET005 diagnostic or a MappingException. Gives the 8.0 call for each task, the rules to follow, and the fix for each error.",
+    "command": "dotnet run --project Net.Code.ADONet.Site -- docs --skill plugins/yadal/skills/yadal/SKILL.md --guide Net.Code.ADONet/AgentGuide.md"
+  },
   "tabs": [
     { "title": "Get started", "section": "start" },
     { "title": "Guide", "section": "guide" },
@@ -54,6 +68,6 @@
       ]
     }
   ],
-  // Published by tools/build-site.sh, not built from docs/: a docs-only build passes without it.
+  // Published by kit site, not built from docs/: a docs-only build passes without it.
   "optionalFolders": ["playground"]
 }

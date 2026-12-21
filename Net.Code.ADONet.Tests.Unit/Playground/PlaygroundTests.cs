@@ -4,11 +4,12 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
+using System.Text.Json;
 using System.Threading.Tasks;
+using CoCreative.DocSite;
 using Markdig;
 using Markdig.Syntax;
 using Net.Code.ADONet.Playground;
-using Net.Code.ADONet.Site;
 using Net.Code.ADONet.Tests.Unit.Documentation;
 
 namespace Net.Code.ADONet.Tests.Unit.Playground;
@@ -247,12 +248,12 @@ public sealed class PlaygroundTests
         var linked = new List<string>();
         foreach (var (page, block, code) in Blocks())
         {
-            if (!SiteCodeBlockRenderer.Runnable(block, code))
+            if (!TryItRuleAccepts(block, code))
             {
                 continue;
             }
 
-            var query = SiteCodeBlockRenderer.PlaygroundQuery(code);
+            var query = SiteCodeBlock.CodeQuery(code);
             var sample = Samples.Matching(PlaygroundLink.Parse(query).Code ?? string.Empty);
             await Assert.That(sample is not null).IsTrue().Because($"The Try it link of {page}:{block.Line + 1} opens no sample.");
             await Assert.That(sample!.Page).IsEqualTo(page);
@@ -263,6 +264,22 @@ public sealed class PlaygroundTests
     }
 
     // ---- helpers ----
+
+    /// <summary>
+    /// The "Try it" rule of CoCreative.DocSite with the <c>tryIt</c> of <c>docs/site.json</c>: C#, not marked
+    /// <c>fragment</c>, and holding the rule's text.
+    /// </summary>
+    private static bool TryItRuleAccepts(FencedCodeBlock block, string code) =>
+        block.Info is "csharp" or "cs" &&
+        !(block.Arguments ?? string.Empty).Contains("fragment", StringComparison.Ordinal) &&
+        code.Contains(TryItContains.Value, StringComparison.Ordinal);
+
+    private static readonly Lazy<string> TryItContains = new(() =>
+    {
+        using var site = JsonDocument.Parse(File.ReadAllText(Path.Combine(Docs, "site.json")),
+            new JsonDocumentOptions { CommentHandling = JsonCommentHandling.Skip, AllowTrailingCommas = true });
+        return site.RootElement.GetProperty("tryIt").GetProperty("contains").GetString()!;
+    });
 
     private static IEnumerable<(string Page, string Code)> RunnableBlocks() =>
         Blocks()
