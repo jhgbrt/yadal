@@ -1,7 +1,7 @@
 <Project Sdk="Microsoft.NET.Sdk.BlazorWebAssembly">
 
   <!-- The playground on the documentation site (/playground/): compiles C# with Roslyn, the mapping generator and the
-       SQL analyzer in the browser, and runs it against an in-memory SQLite database. Published by tools/build-site.sh;
+       SQL analyzer in the browser, and runs it against an in-memory SQLite database. Published by kit site;
        not packable. Needs the wasm-tools workload to link SQLite (see openspec/specs/playground). -->
   <PropertyGroup>
     <TargetFramework>net11.0</TargetFramework>

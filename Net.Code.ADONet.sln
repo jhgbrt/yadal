@@ -13,18 +13,6 @@ Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "samples", "samples", "{4590
 EndProject
 Project("{9A19103F-16F7-4668-BE54-9A1E7A4F7556}") = "NetCoreSampleApp", "samples\NetCoreSampleApp\NetCoreSampleApp.csproj", "{EA8243C9-5108-4272-A6D5-1C74A5CDD504}"
 EndProject
-Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "Solution Items", "Solution Items", "{73BB3183-A238-4473-AB47-55ED94E72855}"
-	ProjectSection(SolutionItems) = preProject
-		azure-pipelines.yml = azure-pipelines.yml
-		ci-build.yml = ci-build.yml
-	EndProjectSection
-EndProject
-Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "github workflows", "github workflows", "{46F3C7FC-D1C9-463D-B7F0-3B39BA1ED5FE}"
-	ProjectSection(SolutionItems) = preProject
-		.github\workflows\buildandtest.yml = .github\workflows\buildandtest.yml
-		.github\workflows\buildtestpublish.yml = .github\workflows\buildtestpublish.yml
-	EndProjectSection
-EndProject
 Project("{9A19103F-16F7-4668-BE54-9A1E7A4F7556}") = "benchmark", "samples\benchmark\benchmark.csproj", "{021BB4B6-29DA-4D63-82E3-6F3846800AB6}"
 EndProject
 Project("{9A19103F-16F7-4668-BE54-9A1E7A4F7556}") = "PerformanceProfiler", "PerformanceProfiler\PerformanceProfiler.csproj", "{FF209812-F518-4F54-9AAD-6182A1126E14}"
@@ -173,7 +161,6 @@ Global
 	EndGlobalSection
 	GlobalSection(NestedProjects) = preSolution
 		{EA8243C9-5108-4272-A6D5-1C74A5CDD504} = {459081E4-A8C4-4914-8C83-F4EF5BD1F993}
-		{46F3C7FC-D1C9-463D-B7F0-3B39BA1ED5FE} = {73BB3183-A238-4473-AB47-55ED94E72855}
 		{021BB4B6-29DA-4D63-82E3-6F3846800AB6} = {459081E4-A8C4-4914-8C83-F4EF5BD1F993}
 		{FF209812-F518-4F54-9AAD-6182A1126E14} = {459081E4-A8C4-4914-8C83-F4EF5BD1F993}
 	EndGlobalSection

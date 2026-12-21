@@ -9,7 +9,7 @@ packages in it:
 - `Net.Code.ADONet.Playground/wwwroot/lib/codemirror/LICENSES.txt`: the licence of each of those packages.
 
 Because the bundle is committed, building, testing and publishing the playground (`dotnet build`, CI,
-`tools/build-site.sh`) need no Node.js. Nothing is loaded from a CDN, so the playground keeps working offline once it
+`kit site`) need no Node.js. Nothing is loaded from a CDN, so the playground keeps working offline once it
 has loaded.
 
 ## What is here
@@ -44,7 +44,7 @@ Commit the changed `editor.js` and `LICENSES.txt`.
 
 Publishing the playground needs the wasm-tools workload, which links SQLite into the WebAssembly runtime
 (`dotnet workload install wasm-tools`, from an elevated prompt when .NET is installed for all users). Then
-`tools/build-site.sh` (writes `_site/`), serve that folder with any static file server, such as
+`dotnet dnx CoCreative.LibraryKit -- site _site` (writes `_site/`; see `RELEASING.md` for the feed credentials), serve that folder with any static file server, such as
 `python -m http.server 8080 --directory _site`, and open `http://localhost:8080/playground/`.
 
 Without the workload the playground still builds (so the solution builds anywhere), but SQLite is missing when it
