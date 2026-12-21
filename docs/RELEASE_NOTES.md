@@ -39,7 +39,13 @@ Breaking: source and binary. [Migrating to 8.0](MIGRATING_TO_8.md) gives what to
 - The generator supports `[MapFromDataRecord]` types nested in other (`partial`) types.
 - **SQL checks at compile time.** An analyzer checks constant SQL passed to `db.Sql(...)` against the rest of the call chain: warning `ADONET003` for a parameter the SQL uses but the chain does not supply, `ADONET004` for a supplied parameter the SQL does not use, and `ADONET005` for a column a `[MapFromDataRecord]` type maps but the `SELECT` list does not return. It stays silent when it cannot see the whole call. A project that treats warnings as errors can fail to build on upgrade; suppress a rule with `#pragma warning disable`, `<NoWarn>` or `dotnet_diagnostic.ADONET004.severity = none` in `.editorconfig`. See [Analyzer warnings](ANALYZERS.md).
 - **A playground on the documentation site.** The [playground](https://jhgbrt.github.io/yadal/playground/) compiles C# in the browser, with the source generator and the analyzer warnings, and runs it against an in-memory SQLite database. Its samples are the runnable examples of these pages, and each of them has a "Try it" link.
-- **A guide for coding agents.** [For agents](FOR_AGENTS.md) gives the call for each task, the rules, and the fix for each diagnostic and exception. The package contains it as `AGENTS.md`. The site publishes `llms.txt` (an index of the pages), `llms-full.txt` (every page in one file) and the Markdown of each page. For Claude Code, the repository is a plugin marketplace: `/plugin marketplace add jhgbrt/yadal`, then `/plugin install yadal@yadal`, installs the guide as the skill `yadal`.
+- **A guide for coding agents.** [For agents](FOR_AGENTS.md) gives the call for each task, the rules, and the fix for each diagnostic and exception. The package contains it as `AGENTS.md`. The site publishes `llms.txt` (an index of the pages), `llms-full.txt` (every page in one file) and the Markdown of each page. For Claude Code, the repository is a plugin marketplace: `/plugin marketplace add co-creative/netdata`, then `/plugin install yadal@yadal`, installs the guide as the skill `yadal`.
+
+### Changed
+
+- **The repository moved and was renamed.** `jhgbrt/yadal` is now [co-creative/netdata](https://github.com/co-creative/netdata), one of the co-creative .NET libraries. GitHub redirects the old repository address. The package ID `Net.Code.ADONet`, the namespaces and the Claude Code plugin and skill `yadal` do not change; add the plugin marketplace as `co-creative/netdata`.
+- **The documentation site moved** to [co-creative.github.io/netdata](https://co-creative.github.io/netdata/), the playground with it. The package's project, repository and release-notes links point there.
+- **The site links to the other co-creative libraries**: the header leads to all co-creative projects, and the footer lists the libraries.
 
 ### Fixed
 
