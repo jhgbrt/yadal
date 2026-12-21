@@ -30,7 +30,7 @@ The site build SHALL write `llms.txt` at the site root: an H1 with the library n
 The repository SHALL contain a Claude Code plugin marketplace with one plugin, `yadal`, whose skill `yadal` has a description that triggers on writing or reviewing code that uses Net.Code.ADONet, and whose body is `FOR_AGENTS.md` with relative links rewritten to absolute links on the documentation site. The plugin version SHALL equal the package version.
 
 #### Scenario: Install
-- **WHEN** a user runs `/plugin marketplace add jhgbrt/yadal` and installs `yadal`
+- **WHEN** a user runs `/plugin marketplace add co-creative/netdata` and installs `yadal`
 - **THEN** the `yadal` skill is available in Claude Code
 
 #### Scenario: Skill out of date
@@ -50,5 +50,5 @@ The NuGet package SHALL contain the agent guide as `AGENTS.md` at the package ro
 
 #### Scenario: README links
 - **WHEN** the package README is read
-- **THEN** it contains links to `FOR_AGENTS.html`, `llms.txt` and the text `/plugin marketplace add jhgbrt/yadal`
+- **THEN** it contains links to `FOR_AGENTS.html`, `llms.txt` and the text `/plugin marketplace add co-creative/netdata`
 

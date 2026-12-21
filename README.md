@@ -1,5 +1,5 @@
-[![CI](https://github.com/jhgbrt/yadal/actions/workflows/ci.yml/badge.svg)](https://github.com/jhgbrt/yadal/actions/workflows/ci.yml)
-[![Docs](https://github.com/jhgbrt/yadal/actions/workflows/pages.yml/badge.svg)](https://jhgbrt.github.io/yadal/)
+[![CI](https://github.com/co-creative/netdata/actions/workflows/ci.yml/badge.svg)](https://github.com/co-creative/netdata/actions/workflows/ci.yml)
+[![Docs](https://github.com/co-creative/netdata/actions/workflows/pages.yml/badge.svg)](https://co-creative.github.io/netdata/)
 [![NuGet](https://img.shields.io/nuget/v/Net.Code.ADONet.svg)](https://www.nuget.org/packages/Net.Code.ADONet)
 [![Downloads](https://img.shields.io/nuget/dt/Net.Code.ADONet.svg)](https://www.nuget.org/packages/Net.Code.ADONet)
 
@@ -63,24 +63,24 @@ var points = db.Sql("SELECT X, Y FROM Point").AsEnumerable(r => new Point(r.GetI
 These read methods need no reflection and are safe for trimming and Native AOT. `WithParameters(object)` and the CRUD
 helpers use reflection and are annotated as not trimming/AOT compatible.
 
-Version 8.0 targets .NET 8 and later. Upgrading from 7.x: see [Migrating to 8.0](https://jhgbrt.github.io/yadal/MIGRATING_TO_8.html).
+Version 8.0 targets .NET 8 and later. Upgrading from 7.x: see [Migrating to 8.0](https://co-creative.github.io/netdata/MIGRATING_TO_8.html).
 
-Documentation: **[jhgbrt.github.io/yadal](https://jhgbrt.github.io/yadal/)**, with a [quickstart](https://jhgbrt.github.io/yadal/QUICKSTART.html),
-a guide to every part of the API and the [release notes](https://jhgbrt.github.io/yadal/RELEASE_NOTES.html).
+Documentation: **[co-creative.github.io/netdata](https://co-creative.github.io/netdata/)**, with a [quickstart](https://co-creative.github.io/netdata/QUICKSTART.html),
+a guide to every part of the API and the [release notes](https://co-creative.github.io/netdata/RELEASE_NOTES.html).
 
-Try it without installing anything: the [playground](https://jhgbrt.github.io/yadal/playground/) compiles C# with the
+Try it without installing anything: the [playground](https://co-creative.github.io/netdata/playground/) compiles C# with the
 source generator and the analyzers and runs it against SQLite, all in the browser. Each runnable example in the
 documentation has a "Try it" link that opens it there.
 
 ## For coding agents
 
-The [agent guide](https://jhgbrt.github.io/yadal/FOR_AGENTS.html) gives the call for each task, the rules and the fix
-for each error. [llms.txt](https://jhgbrt.github.io/yadal/llms.txt) lists every page of the documentation as Markdown,
+The [agent guide](https://co-creative.github.io/netdata/FOR_AGENTS.html) gives the call for each task, the rules and the fix
+for each error. [llms.txt](https://co-creative.github.io/netdata/llms.txt) lists every page of the documentation as Markdown,
 for any agent. The package contains the same guide as `AGENTS.md`.
 
 For Claude Code, install the guide as a skill:
 
 ```
-/plugin marketplace add jhgbrt/yadal
+/plugin marketplace add co-creative/netdata
 /plugin install yadal@yadal
 ```

@@ -87,7 +87,7 @@ builder.Services.AddNpgsqlDataSource(connectionString);
 builder.Services.AddScoped<IDb>(services => new Db(services.GetRequiredService<NpgsqlDataSource>()));
 ```
 
-The [sample application](https://github.com/jhgbrt/yadal/tree/master/samples/NetCoreSampleApp) shows the same with the generic host.
+The [sample application](https://github.com/co-creative/netdata/tree/master/samples/NetCoreSampleApp) shows the same with the generic host.
 
 ## IDb or Db
 

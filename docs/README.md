@@ -1,6 +1,6 @@
 # All pages
 
-The Net.Code.ADONet documentation, published at [jhgbrt.github.io/yadal](https://jhgbrt.github.io/yadal/). The Markdown files in this folder are the source of the site; `site.json` sets the order of the navigation. Every C# example is compiled by the unit tests, and the ones that show their output are run against SQLite.
+The Net.Code.ADONet documentation, published at [co-creative.github.io/netdata](https://co-creative.github.io/netdata/). The Markdown files in this folder are the source of the site; `site.json` sets the order of the navigation. Every C# example is compiled by the unit tests, and the ones that show their output are run against SQLite.
 
 ## Get started
 
