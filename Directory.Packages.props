@@ -4,20 +4,20 @@
   </PropertyGroup>
   <ItemGroup>
     <!-- The library. -->
-    <PackageVersion Include="Microsoft.Data.SqlClient" Version="7.1.1" />
+    <PackageVersion Include="Microsoft.Data.SqlClient" Version="7.1.2" />
     <!-- Microsoft.Data.SqlClient (up to 7.1.1) depends on System.Security.Cryptography.Pkcs versions affected by
          CVE-2026-84008 / CVE-2026-70162; the library references a patched version until it does so itself. -->
     <PackageVersion Include="System.Security.Cryptography.Pkcs" Version="11.0.1" />
-    <PackageVersion Include="Microsoft.Extensions.Logging.Abstractions" Version="10.0.14" />
+    <PackageVersion Include="Microsoft.Extensions.Logging.Abstractions" Version="10.0.16" />
     <PackageVersion Include="Microsoft.SourceLink.GitHub" Version="11.0.101" />
     <!-- The source generator. -->
-    <PackageVersion Include="Microsoft.CodeAnalysis.Analyzers" Version="5.9.0" />
-    <PackageVersion Include="Microsoft.CodeAnalysis.CSharp" Version="5.0.0" />
+    <PackageVersion Include="Microsoft.CodeAnalysis.Analyzers" Version="5.13.0" />
+    <PackageVersion Include="Microsoft.CodeAnalysis.CSharp" Version="5.13.0" />
     <!-- The playground and the documentation site. -->
     <PackageVersion Include="Microsoft.AspNetCore.Components.Gateway" Version="11.0.1" />
     <PackageVersion Include="Microsoft.AspNetCore.Components.WebAssembly" Version="11.0.1" />
     <PackageVersion Include="Markdig" Version="1.8.0" />
-    <PackageVersion Include="CoCreative.DocSite" Version="1.0.12" />
+    <PackageVersion Include="CoCreative.DocSite" Version="1.0.13" />
     <!-- The tests. -->
     <PackageVersion Include="Newtonsoft.Json" Version="13.0.4" />
     <PackageVersion Include="NSubstitute" Version="6.2.0" />
@@ -33,15 +33,15 @@
     <PackageVersion Include="Microsoft.Data.Sqlite.Core" Version="11.0.1" />
     <PackageVersion Include="MySql.Data" Version="26.10.0" />
     <PackageVersion Include="Npgsql" Version="11.0.0" />
-    <PackageVersion Include="Oracle.ManagedDataAccess.Core" Version="23.26.400" />
+    <PackageVersion Include="Oracle.ManagedDataAccess.Core" Version="23.26.401" />
     <PackageVersion Include="SQLitePCLRaw.bundle_e_sqlite3" Version="3.0.5" />
-    <PackageVersion Include="System.Data.SQLite" Version="2.0.4" />
+    <PackageVersion Include="System.Data.SQLite" Version="2.0.5" />
     <PackageVersion Include="System.Data.SQLite.Core" Version="1.0.119" />
     <PackageVersion Include="System.Linq.Async" Version="7.0.1" />
     <PackageVersion Include="Validation" Version="2.6.68" />
     <!-- The samples. -->
     <PackageVersion Include="BenchmarkDotNet" Version="0.15.8" />
-    <PackageVersion Include="Dapper" Version="2.1.89" />
+    <PackageVersion Include="Dapper" Version="2.1.100" />
     <PackageVersion Include="Microsoft.Extensions.Configuration" Version="11.0.1" />
     <PackageVersion Include="Microsoft.Extensions.Configuration.FileExtensions" Version="11.0.1" />
     <PackageVersion Include="Microsoft.Extensions.Configuration.Json" Version="11.0.1" />
