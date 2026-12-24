@@ -23,7 +23,7 @@
     <PackageVersion Include="NSubstitute" Version="6.2.0" />
     <PackageVersion Include="Verify.SourceGenerators" Version="2.5.0" />
     <PackageVersion Include="Verify.TUnit" Version="31.12.5" />
-    <PackageVersion Include="TUnit" Version="1.95.9" />
+    <PackageVersion Include="TUnit" Version="1.95.10" />
     <!-- the TRX report of the integration workflow -->
     <PackageVersion Include="Microsoft.Testing.Extensions.TrxReport" Version="2.5.3" />
     <!-- The providers: the integration tests, the playground, the samples and the profiler. -->
