@@ -109,13 +109,6 @@ namespace Net.Code.ADONet.Tests.Integration.TestSupport
                 .AsEnumerableByReflection<Person>()
                 .ToList();
         }
-        public List<Person> GetAllPeopleGenericLegacy()
-        {
-            return _db
-                .Sql(_personQuery.SelectAll)
-                .AsEnumerableLegacy<Person>(((Db)_db).Config)
-                .ToList();
-        }
 
         public DataTable? GetSchemaTable()
         {
