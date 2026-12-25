@@ -59,7 +59,7 @@ var line = db.SelectOne<OrderLine>(new { OrderId = 10, LineNumber = 2 });
 
 ## Batching
 
-On .NET 8 and later, when the provider supports `DbBatch` (SqlClient and Npgsql do), `Insert`, `Update` and `Delete` send their statements in batches of 100, one round trip per batch. Otherwise, and with Oracle, they reuse one command and run it per item.
+When the provider supports `DbBatch` (SqlClient and Npgsql do), `Insert`, `Update` and `Delete` send their statements in batches of 100, one round trip per batch. Otherwise, and with Oracle, they reuse one command and run it per item.
 
 With Npgsql, each batch runs in an implicit transaction: when one row fails, the other rows of the same batch are rolled back too, while earlier batches stay. To make the whole operation all-or-nothing, run it in a [transaction](TRANSACTIONS.md); the batches then run in it.
 

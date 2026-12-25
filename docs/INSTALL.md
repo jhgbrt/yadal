@@ -1,6 +1,6 @@
 # Install
 
-Net.Code.ADONet is one NuGet package, [Net.Code.ADONet](https://www.nuget.org/packages/Net.Code.ADONet). It targets .NET 8, so it runs on .NET 8 and every later version. It does not run on .NET Framework. Projects on .NET Core 3.x, Mono, Xamarin or Unity can use version 7.x, which also targets .NET Standard 2.1.
+Net.Code.ADONet is one NuGet package, [Net.Code.ADONet](https://www.nuget.org/packages/Net.Code.ADONet). It targets .NET 10, so it runs on .NET 10 and every later version. It does not run on .NET Framework. Projects on .NET 8 or 9, .NET Core 3.x, Mono, Xamarin or Unity can use version 7.x, which targets .NET 8 and .NET Standard 2.1.
 
 ## Add the package
 
@@ -43,12 +43,12 @@ Net.Code.ADONet works through the ADO.NET provider of your database; it does not
 
 ## What comes with the package
 
-- The library, `Net.Code.ADONet.dll`, for `net8.0`.
+- The library, `Net.Code.ADONet.dll`, for `net10.0`.
 - The source generator for [`[MapFromDataRecord]`](SOURCE_GENERATOR.md). It is part of the package; there is nothing else to install.
-- Dependencies: `Microsoft.Data.SqlClient` (for the [SQL Server extras](SQL_SERVER.md)) and `Microsoft.Extensions.Logging.Abstractions` (for [logging](LOGGING.md)).
+- Dependencies: `Microsoft.Data.SqlClient` (for the [SQL Server extras](SQL_SERVER.md)), `Microsoft.Extensions.Logging.Abstractions` (for [logging](LOGGING.md)) and, because `Microsoft.Data.SqlClient` asks for older versions of them, `Microsoft.Bcl.Cryptography` and `System.Security.Cryptography.Pkcs`.
 
 Microsoft.Data.SqlClient 7 moved Entra ID (Azure AD) authentication to a separate package. If you connect to Azure SQL with Entra ID, also reference `Microsoft.Data.SqlClient.Extensions.Azure`.
 
 ## Async LINQ
 
-The async methods return `IAsyncEnumerable<T>`. To use `ToListAsync()`, `FirstAsync()` and other LINQ operators on it, use .NET 10 or later, where they are built in, or reference the `System.Linq.AsyncEnumerable` package on earlier versions. `await foreach` needs neither.
+The async methods return `IAsyncEnumerable<T>`. `ToListAsync()`, `FirstAsync()` and the other async LINQ operators are built into .NET 10 and later; they need no extra package.

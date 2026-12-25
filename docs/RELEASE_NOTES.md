@@ -14,7 +14,8 @@ Breaking: source and binary. [Migrating to 8.0](MIGRATING_TO_8.md) gives what to
 
 ### Breaking
 
-- **.NET 8 and later only.** The `netstandard2.1` target is removed, and with it the dependency on `System.ComponentModel.Annotations`. Projects on .NET Core 3.x, Mono, Xamarin or Unity stay on 7.x.
+- **.NET 10 and later only.** The `net8.0` and `netstandard2.1` targets are removed, and with them the dependency on `System.ComponentModel.Annotations`. 8.0.0-preview.1 still targeted `net8.0`; .NET 8 and 9 are out of support, and SqlClient 8 does not run on them. Projects on .NET Core 3.x, Mono, Xamarin or Unity stay on 7.x.
+- **Dependencies:** `Microsoft.Data.SqlClient` 8, `Microsoft.Extensions.Logging.Abstractions` 11, and `Microsoft.Bcl.Cryptography` and `System.Security.Cryptography.Pkcs` 11, which replace vulnerable versions. SqlClient 8 changes connection defaults for SQL Server; see [Migrating to 8.0](MIGRATING_TO_8.md#microsoftdatasqlclient-8).
 - **The generic read methods need a generated mapper.** `AsEnumerable<T>()`, `AsEnumerableAsync<T>()`, `Single<T>()`, `SingleAsync<T>()` and `AsMultiResultSet<T1, ...>()` (two to five types) require `T : IMapFromDataRecord<T>`, which the source generator implements for `partial` types marked `[MapFromDataRecord]`. A call with another type fails with CS0311 (CS0315 for a struct). They no longer use reflection, and no longer carry `[RequiresUnreferencedCode]` and `[RequiresDynamicCode]`. Their column names come from the attribute's `ColumnNamingConvention`, not from the `Db`'s `DbConfig`: on Oracle, DB2 and PostgreSQL, a type with multi-word property names needs `NamingConvention.UPPERCASE` or `lowercase` on its attribute (see [Migrating to 8.0](MIGRATING_TO_8.md)).
 - **The `dynamic` read API is removed:** `AsEnumerable()`, `AsEnumerable<T>(Func<dynamic, T>)`, `AsEnumerableAsync()`, `AsEnumerableAsync<T>(Func<dynamic, T>)` (with and without a token) and `AsMultiResultSet()`. An untyped lambda now binds to `AsEnumerable(Func<IDataRecord, T>)`.
 - **Both `Select` overloads on `CommandBuilder` are removed**, and with them LINQ query syntax over a command. Use `AsEnumerable(Func<IDataRecord, T>)`.
@@ -84,7 +85,7 @@ Binary compatible with 7.0.0.
 ### New
 
 - **Cancellation.** Every async method has an overload with a `CancellationToken`. The methods that return `IAsyncEnumerable<T>` also honour `WithCancellation`.
-- **`DbDataSource`.** On .NET 8 and later, `new Db(dataSource)` creates the `Db` from a data source, such as `NpgsqlDataSource`. See [Connections and lifetime](CONNECTIONS.md#from-a-dbdatasource-net-8-and-later).
+- **`DbDataSource`.** On .NET 8 and later, `new Db(dataSource)` creates the `Db` from a data source, such as `NpgsqlDataSource`. See [Connections and lifetime](CONNECTIONS.md#from-a-dbdatasource).
 - `AsReaderAsync()`, returning a `DbDataReader`, and `AsEnumerableAsync(Func<IDataRecord, T>)`.
 - `WithParameter(name, value, DbType, size)` for parameters with an explicit type.
 - **Batching.** `Insert`, `Update` and `Delete` use `DbBatch` when the provider supports it (SqlClient, Npgsql): one round trip per 100 rows. Only with the built-in Default, PostgreSQL and DB2 configurations; Oracle, or a custom `DbConfig` with a command hook, still runs row by row. See [Batching](CRUD.md#batching).

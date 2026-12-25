@@ -3,7 +3,7 @@ schema: spec-driven
 # Project context, shown to agents when they create change artifacts.
 context: |
   Net.Code.ADONet (yadal; repository co-creative/netdata): a small fluent API over ADO.NET, not an ORM, released on
-  nuget.org (8.x, semantic versioning). The library (Net.Code.ADONet) targets net8.0 and is AOT compatible except for
+  nuget.org (8.x, semantic versioning). The library (Net.Code.ADONet) targets net10.0 and is AOT compatible except for
   WithParameters(object), the CRUD helpers and the other reflection-based helpers; package validation checks binary
   compatibility against the previous release. Net.Code.ADONet.SourceGenerators (netstandard2.0, shipped in the
   package) generates [MapFromDataRecord] mappers and the IMapFromDataRecord<T> implementation that the generic read

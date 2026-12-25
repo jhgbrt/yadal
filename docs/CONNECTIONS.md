@@ -20,7 +20,7 @@ await using var db = new Db(connectionString, SqlClientFactory.Instance);
 
 The type of the factory also selects the [database configuration](PROVIDERS.md): the naming convention and parameter prefix for Oracle, PostgreSQL and DB2.
 
-### From a DbDataSource (.NET 8 and later)
+### From a DbDataSource
 
 Providers such as Npgsql configure connections through a `DbDataSource`. The `Db` creates a connection from it and disposes that connection, but not the data source. A data source is usually a singleton that lives as long as the application.
 

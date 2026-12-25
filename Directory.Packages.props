@@ -4,11 +4,12 @@
   </PropertyGroup>
   <ItemGroup>
     <!-- The library. -->
-    <PackageVersion Include="Microsoft.Data.SqlClient" Version="7.1.2" />
-    <!-- Microsoft.Data.SqlClient (up to 7.1.1) depends on System.Security.Cryptography.Pkcs versions affected by
-         CVE-2026-84008 / CVE-2026-70162; the library references a patched version until it does so itself. -->
-    <PackageVersion Include="System.Security.Cryptography.Pkcs" Version="10.0.16" />
-    <PackageVersion Include="Microsoft.Extensions.Logging.Abstractions" Version="10.0.16" />
+    <PackageVersion Include="Microsoft.Data.SqlClient" Version="8.0.0" />
+    <!-- Dependencies of Microsoft.Data.SqlClient; the library references them to raise them to the latest version
+         (older ones are affected by CVE-2026-84008 / CVE-2026-70162 and GHSA-jhxf-6qff-p2jg). -->
+    <PackageVersion Include="Microsoft.Bcl.Cryptography" Version="11.0.1" />
+    <PackageVersion Include="System.Security.Cryptography.Pkcs" Version="11.0.1" />
+    <PackageVersion Include="Microsoft.Extensions.Logging.Abstractions" Version="11.0.1" />
     <PackageVersion Include="Microsoft.SourceLink.GitHub" Version="11.0.101" />
     <!-- The source generator. -->
     <PackageVersion Include="Microsoft.CodeAnalysis.Analyzers" Version="5.9.0" />

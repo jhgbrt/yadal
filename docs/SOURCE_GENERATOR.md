@@ -60,7 +60,7 @@ public static partial class Queries
 
 When the type or a containing type is not `partial`, the generator reports warning `ADONET002`, which names that type. `ProductMapper` is still generated and can be passed as a mapping function, but `AsEnumerable<Product>()` does not compile.
 
-The interface is only implemented when the target runtime supports static abstract interface members (.NET 7 and later) and the language version is C# 11 or later. The library targets .NET 8, so this holds for any project that uses it.
+The interface is only implemented when the target runtime supports static abstract interface members (.NET 7 and later) and the language version is C# 11 or later. The library targets .NET 10, so this holds for any project that uses it.
 
 ## Column names
 

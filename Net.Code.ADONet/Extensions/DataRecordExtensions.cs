@@ -141,6 +141,7 @@ internal static class DataRecordExtensions
 
     private static readonly MethodInfo CreateConverterMethod = typeof(DataRecordExtensions).GetMethod(nameof(CreateConverterFor), BindingFlags.NonPublic | BindingFlags.Static)!;
 
+    [RequiresUnreferencedCode(Trimming.ReflectionMessage)]
     [RequiresDynamicCode(Trimming.DynamicCodeMessage)]
     private static Func<object?, object?> CreateConverter(Type type)
         => (Func<object?, object?>)CreateConverterMethod.MakeGenericMethod(type).Invoke(null, null)!;

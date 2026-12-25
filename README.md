@@ -18,7 +18,7 @@ Install it from NuGet: `dotnet add package Net.Code.ADONet`
 ```csharp
 // from a connection string and provider factory...
 await using var db = new Db(connectionString, SqlClientFactory.Instance);
-// ...or (.NET 8+) from a DbDataSource; the Db does not own the data source, so dispose it yourself
+// ...or from a DbDataSource; the Db does not own the data source, so dispose it yourself
 // (typically it is a singleton): await using var dataSource = NpgsqlDataSource.Create(connectionString);
 //                                 await using var db = new Db(dataSource);
 
@@ -63,7 +63,7 @@ var points = db.Sql("SELECT X, Y FROM Point").AsEnumerable(r => new Point(r.GetI
 These read methods need no reflection and are safe for trimming and Native AOT. `WithParameters(object)` and the CRUD
 helpers use reflection and are annotated as not trimming/AOT compatible.
 
-Version 8.0 targets .NET 8 and later. Upgrading from 7.x: see [Migrating to 8.0](https://co-creative.github.io/netdata/MIGRATING_TO_8.html).
+Version 8.0 targets .NET 10 and later. Upgrading from 7.x: see [Migrating to 8.0](https://co-creative.github.io/netdata/MIGRATING_TO_8.html).
 
 Documentation: **[co-creative.github.io/netdata](https://co-creative.github.io/netdata/)**, with a [quickstart](https://co-creative.github.io/netdata/QUICKSTART.html),
 a guide to every part of the API and the [release notes](https://co-creative.github.io/netdata/RELEASE_NOTES.html).

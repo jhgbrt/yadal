@@ -4,7 +4,18 @@ Version 8.0 removes the `dynamic` read API and the reflection behind `AsEnumerab
 
 ## Target framework
 
-8.0 targets `net8.0` only; `netstandard2.1` is gone. Projects on .NET 8 or later upgrade as below. Projects on .NET Core 3.x, Mono, Xamarin or Unity stay on 7.x.
+8.0 targets `net10.0` only; `net8.0` and `netstandard2.1` are gone. Projects on .NET 10 or later upgrade as below. Projects on .NET 8 or 9, which are out of support, move to .NET 10 or later first. Projects on .NET Core 3.x, Mono, Xamarin or Unity stay on 7.x.
+
+## Microsoft.Data.SqlClient 8
+
+8.0 depends on `Microsoft.Data.SqlClient` 8, which itself needs .NET 10. For SQL Server, check these changes of the driver:
+
+- Waiting for a pooled connection now counts towards `Connect Timeout`, so opening a connection can time out sooner when the pool is busy.
+- `MultiSubnetFailover` is on by default for eligible TCP connections, and a remote connection may no longer fall back to Named Pipes.
+- `Type System Version=SQL Server 2005` is removed; delete it from the connection string.
+- If you reference `Microsoft.Data.SqlClient.Extensions.Azure`, use the same version as `Microsoft.Data.SqlClient`.
+
+The [release notes of SqlClient 8.0](https://github.com/dotnet/SqlClient/releases/tag/v8.0.0) give the full list. Other databases are not affected.
 
 ## Generic read methods need a generated mapper
 
