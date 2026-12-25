@@ -29,6 +29,11 @@ it is picked up. Remove an entry when its change is created.
 - **Agent rule files for other tools** (Copilot instructions, Cursor rules) generated from `docs/FOR_AGENTS.md`, if
   `llms.txt` turns out not to be enough.
 
+## After 8.0.0 is published
+
+- **Package validation baseline.** Check that the baseline is 8.0.0 (task 7.4 of `streamline-api-v8`): `kit release`
+  sets `KitPackageValidationBaseline` in `Directory.Build.props`, according to `build/Kit.targets`.
+
 ## Open questions
 
 - Should 8.0.0 go through a public preview on nuget.org, or only local and CI builds before release?
