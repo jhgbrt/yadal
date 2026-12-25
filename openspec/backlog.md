@@ -29,10 +29,12 @@ it is picked up. Remove an entry when its change is created.
 - **Agent rule files for other tools** (Copilot instructions, Cursor rules) generated from `docs/FOR_AGENTS.md`, if
   `llms.txt` turns out not to be enough.
 
-## After 8.0.0 is published
+## Before and after 8.0.0
 
-- **Package validation baseline.** Check that the baseline is 8.0.0 (task 7.4 of `streamline-api-v8`): `kit release`
-  sets `KitPackageValidationBaseline` in `Directory.Build.props`, according to `build/Kit.targets`.
+- **Before `kit release 8.0.0`:** delete `Net.Code.ADONet/CompatibilitySuppressions.xml` and set
+  `KitPackageValidationBaseline` to 8.0.0-preview.2 in the same commit. Against preview 2 the suppression is
+  unnecessary, which fails the pack in `release.yml`, after the tag is pushed.
+- **After 8.0.0 is published:** the next `kit release` sets the baseline to 8.0.0 (task 7.4 of `streamline-api-v8`).
 
 ## Open questions
 

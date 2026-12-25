@@ -8,9 +8,9 @@ The playground can also open a selected SQLite file as a temporary local copy at
 
 ## Unreleased
 
-First published as 8.0.0-preview.1, to try the migration before the final release.
+A preview, to try the migration before the final release. New since 8.0.0-preview.1: the library targets .NET 10 instead of .NET 8 and depends on SqlClient 8.
 
-Breaking: source and binary. [Migrating to 8.0](MIGRATING_TO_8.md) gives what to write instead of each removed or changed member. There is no package validation baseline for this release.
+Breaking: source and binary. [Migrating to 8.0](MIGRATING_TO_8.md) gives what to write instead of each removed or changed member.
 
 ### Breaking
 
