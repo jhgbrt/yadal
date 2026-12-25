@@ -4,7 +4,7 @@
   <PropertyGroup>
     <!-- The package version: kit release sets it (RELEASING.md), and the version that package validation compares
          with. Net.Code.ADONet/CompatibilitySuppressions.xml allows dropping net8.0 since 8.0.0-preview.1. -->
-    <Version>8.0.0-preview.1</Version>
+    <Version>8.0.0-preview.2</Version>
     <KitPackageValidationBaseline>8.0.0-preview.1</KitPackageValidationBaseline>
   </PropertyGroup>
 </Project>
